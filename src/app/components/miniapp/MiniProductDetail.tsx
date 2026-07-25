@@ -1,0 +1,994 @@
+import { useState } from 'react';
+import { motion } from 'motion/react';
+import { toast } from 'sonner';
+import { 
+  Share2, Heart, Star, TrendingUp, 
+  ShieldCheck, Package, Clock, Copy, ChevronRight, 
+  Zap, ShoppingBag, Store, AlertCircle, CheckCircle,
+  Download, BarChart3, MessageSquare, DollarSign, Layers, Tag, Target, Sparkles, Building2
+} from 'lucide-react';
+import { ImageWithFallback } from '../figma/ImageWithFallback';
+import { getPlatformLogoStyle, SPRITE_CONFIG } from '../../config/platformLogos';
+
+interface ProductDetailProps {
+  productId: string | null;
+  productData?: any;
+  onBack: () => void;
+  onAuthAction?: (product: any, action: string) => void;
+  role?: 'agent' | 'supplier' | 'platform'; // 用户角色：代理/供应商/平台
+  auditMode?: {
+    score: number;
+    issueCount: number;
+    reason: string;
+    onSupplement: () => void;
+    onBlacklist: () => void;
+    onApprove: () => void;
+    onAssetAssistant?: (action: 'optimize' | 'create', target: string) => void;
+  };
+}
+
+// 产品类型配置系统
+const productTypeConfig: Record<string, {
+  name: string;
+  emoji: string;
+  priceLayout: 'standard' | 'cross-border' | 'cps' | 'knowledge' | 'service';
+  showStock: boolean;
+  showLogistics: boolean;
+  specialFields: string[];
+}> = {
+  'normal': {
+    name: '普通商品',
+    emoji: '📦',
+    priceLayout: 'standard',
+    showStock: true,
+    showLogistics: true,
+    specialFields: []
+  },
+  'cross-border': {
+    name: '跨境电商',
+    emoji: '🌏',
+    priceLayout: 'cross-border',
+    showStock: true,
+    showLogistics: true,
+    specialFields: ['关税', '清关', '海外仓']
+  },
+  'cps': {
+    name: 'CPS分销',
+    emoji: '💰',
+    priceLayout: 'cps',
+    showStock: false,
+    showLogistics: false,
+    specialFields: ['佣金率', '推广链接']
+  },
+  'knowledge': {
+    name: '知识付费',
+    emoji: '📚',
+    priceLayout: 'knowledge',
+    showStock: false,
+    showLogistics: false,
+    specialFields: ['课程时长', '课程大纲']
+  },
+  'medicine': {
+    name: '药品保健',
+    emoji: '💊',
+    priceLayout: 'standard',
+    showStock: true,
+    showLogistics: true,
+    specialFields: ['成分', '功效', '禁忌']
+  },
+  'local-life': {
+    name: '本地生活',
+    emoji: '🏪',
+    priceLayout: 'service',
+    showStock: false,
+    showLogistics: false,
+    specialFields: ['门店地址', '营业时间']
+  },
+  'business-service': {
+    name: '企业服务',
+    emoji: '🏢',
+    priceLayout: 'service',
+    showStock: false,
+    showLogistics: false,
+    specialFields: ['服务周期', '交付方式']
+  }
+};
+
+// 产品类型列表（与筛选器保持一致）
+const productTypes = [
+  { id: 'all', name: '全部' },
+  { id: 'normal', name: '普通商品' },
+  { id: 'cross-border', name: '跨境电商' },
+  { id: 'cps', name: 'CPS分销' },
+  { id: 'knowledge', name: '知识付费' },
+  { id: 'medicine', name: '药品保健' },
+  { id: 'local-life', name: '本地生活' },
+  { id: 'business-service', name: '企业服务' },
+];
+
+const toPriceNumber = (value: unknown) => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string') {
+    const parsed = Number(value.replace(/[^\d.-]/g, ''));
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+};
+
+const pickPriceNumber = (...values: unknown[]) => {
+  for (const value of values) {
+    const normalized = toPriceNumber(value);
+    if (normalized !== null) return normalized;
+  }
+  return null;
+};
+
+const fallbackHeroImages = {
+  cup: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=900&h=900&fit=crop',
+  home: 'https://images.unsplash.com/photo-1594587849698-3ec29a4b7da4?w=900&h=900&fit=crop',
+  beauty: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=900&h=900&fit=crop',
+  electronics: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=900&h=900&fit=crop',
+  default: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=900&h=900&fit=crop',
+};
+
+const pickHeroImage = (rawProduct: any) => {
+  const source = rawProduct.image || rawProduct.images?.[0];
+  if (source && typeof source === 'string' && !source.startsWith('figma:asset')) {
+    return source;
+  }
+
+  const haystack = `${rawProduct.name || rawProduct.title || ''} ${rawProduct.category || ''} ${rawProduct.productCategory || ''}`;
+  if (/杯|水壶|保温|瓶/.test(haystack)) return fallbackHeroImages.cup;
+  if (/家纺|家居|床|四件套/.test(haystack)) return fallbackHeroImages.home;
+  if (/美妆|护肤|面膜|香水/.test(haystack)) return fallbackHeroImages.beauty;
+  if (/耳机|手机|数码|电子/.test(haystack)) return fallbackHeroImages.electronics;
+  return fallbackHeroImages.default;
+};
+
+export function MiniProductDetail({ productId, productData, onBack, onAuthAction, role = 'supplier', auditMode }: ProductDetailProps) {
+  const [activeTab, setActiveTab] = useState('商品详情');
+  const detailTabs = auditMode ? ['商品详情', '推广素材', '履约价格'] : ['商品详情', '推广素材', '销售数据'];
+  
+  // Mock数据
+  const mockProduct = {
+    id: productId || 'P001',
+    title: '智能温控保温杯 Pro Max',
+    subtitle: '24h长效保温 | 智能显温 | 316不锈钢',
+    images: [
+      'figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png',
+      'figma:asset/5d3fee927c44645f7c5429915f33183ceaa9f5d9.png'
+    ],
+    price: {
+      distribution: 89.00,
+      retail: 199.00,
+      market: 299.00,
+      profit: 110.00,
+      margin: 55
+    },
+    stats: {
+      sales: '3.2w+',
+      rating: 4.9,
+      reviewCount: 856,
+      rank: 1
+    },
+    supplier: {
+      name: '极客优品供应链',
+      level: 'KA核心商家',
+      score: 4.9
+    },
+    aiAnalysis: {
+      score: 92,
+      tags: ['高利润', '复购强', '季节性爆品'],
+      reason: '随着气温降低，保温杯品类搜索量环比上涨 300%。该产品具备智能显温差异化功能，建议作为冬季引流款。'
+    },
+    productType: 'normal'
+  };
+
+  // 数据标准化处理
+  const rawProduct = productData || mockProduct;
+  const priceObject = typeof rawProduct.price === 'object' && rawProduct.price !== null ? rawProduct.price : {};
+  const singlePrice = typeof rawProduct.price === 'object' ? null : rawProduct.price;
+  const basePrice = pickPriceNumber(rawProduct.bulkPrice, rawProduct.cost, singlePrice, rawProduct.pricing?.cost, (priceObject as any).cost, 89) || 89;
+  
+  const product = {
+    id: rawProduct.id,
+    title: rawProduct.name || rawProduct.title,
+    subtitle: rawProduct.subtitle || '',
+    images: [pickHeroImage(rawProduct)],
+    productType: rawProduct.productType || 'normal',
+    price: {
+      distribution: pickPriceNumber(rawProduct.pricing?.distribution, (priceObject as any).distribution, rawProduct.distributionPrice, basePrice) || 89,
+      retail: pickPriceNumber(rawProduct.pricing?.retail, (priceObject as any).retail, rawProduct.retailPrice, 199) || 199,
+      market: pickPriceNumber(rawProduct.pricing?.market, (priceObject as any).market, rawProduct.marketPrice, 299) || 299,
+      profit: pickPriceNumber(rawProduct.pricing?.profit, (priceObject as any).profit, rawProduct.profit, 110) || 110,
+      margin: pickPriceNumber(rawProduct.pricing?.margin, (priceObject as any).margin, rawProduct.profitMargin, 55) || 55,
+      cost: pickPriceNumber(rawProduct.pricing?.cost, (priceObject as any).cost, rawProduct.cost, basePrice) || 89,
+      commission: pickPriceNumber(rawProduct.pricing?.commission, rawProduct.commission, rawProduct.profit, 0) || 0,
+      commissionRate: pickPriceNumber(rawProduct.pricing?.commissionRate, rawProduct.commissionRate, 0) || 0,
+      // S2B2C价格体系：进货价、一件代发、CPS佣金
+      bulkPrice: pickPriceNumber(rawProduct.bulkPrice, rawProduct.cost, (priceObject as any).bulkPrice, (priceObject as any).cost, singlePrice, basePrice) || 89,
+      dropshipPrice: pickPriceNumber(rawProduct.dropshipPrice, (priceObject as any).dropshipPrice) || Math.round(basePrice * 1.3), // 一件代发比进货价高30%
+      listPrice: pickPriceNumber(rawProduct.listPrice, (priceObject as any).listPrice, rawProduct.retailPrice, 199) || 199,
+    },
+    stats: {
+      sales: rawProduct.stats?.sales || rawProduct.sales || '3.2w+',
+      salesNumber: typeof (rawProduct.stats?.sales || rawProduct.sales) === 'number' 
+        ? (rawProduct.stats?.sales || rawProduct.sales) 
+        : 32000,
+      rating: rawProduct.stats?.rating || rawProduct.rating || 4.9,
+      reviewCount: rawProduct.stats?.reviewCount || rawProduct.reviews || 856,
+      rank: rawProduct.stats?.rank || 1,
+      stock: rawProduct.stats?.stock || rawProduct.stock || 1250,
+      presale: rawProduct.stats?.presale || rawProduct.presaleStock || 5000,
+    },
+    supplier: {
+      name: rawProduct.supplier?.name || rawProduct.supplier || '优质供应链',
+      level: rawProduct.supplier?.level || 'KA核心商家',
+      score: rawProduct.supplier?.score || rawProduct.supplierScore || 4.9,
+      avatar: rawProduct.supplierAvatar || '',
+      wechat: rawProduct.supplierWechat || '店长'
+    },
+    aiAnalysis: {
+      score: rawProduct.aiScore || rawProduct.aiAnalysis?.score || 92,
+      tags: rawProduct.tags || rawProduct.aiAnalysis?.tags || ['高利润', '复购强'],
+      reason: rawProduct.aiAnalysis?.reason || '该产品具有较高的市场潜力和利润空间，建议重点关注。'
+    },
+    sourceMode: rawProduct.sourceMode || '一件代发',
+    productCategory: rawProduct.productCategory || '',
+    supplyMethods: rawProduct.supplyMethods || [rawProduct.sourceMode || '一件代发'], // 支持的多个进货形式
+    cpsChannels: rawProduct.cpsChannels || [],
+    officialChannels: rawProduct.officialChannels || [],
+    needsAuth: Boolean(rawProduct.needsAuth || rawProduct.authStatus === 'unauthorized' || rawProduct.authStatus === 'applying'),
+    authStatus: rawProduct.authStatus || (rawProduct.needsAuth ? 'unauthorized' : 'authorized'),
+    authProject: rawProduct.authProject || rawProduct.projectName || rawProduct.project?.name || '',
+    projectName: rawProduct.projectName || rawProduct.authProject || rawProduct.project?.name || '',
+    authMessage: rawProduct.authMessage || rawProduct.authorizationMessage || '',
+  };
+
+  // 获取产品类型配置
+  const typeConfig = productTypeConfig[product.productType] || productTypeConfig['normal'];
+  const isApplyingAuth = product.needsAuth && product.authStatus === 'applying';
+  const isAuthBlocked = product.needsAuth && product.authStatus !== 'authorized';
+  const authProjectName = product.authProject || product.projectName || '当前项目';
+  const authActionLabel = isApplyingAuth ? '查看进度' : '申请授权';
+  const authStatusLabel = isApplyingAuth ? '申请中' : isAuthBlocked ? '未授权' : '已授权';
+  const authTone = isApplyingAuth
+    ? {
+      wrap: 'bg-amber-50 border-amber-200',
+      icon: 'bg-amber-100 text-amber-700',
+      pill: 'bg-amber-100 text-amber-700 border-amber-200',
+      text: 'text-amber-800',
+    }
+    : isAuthBlocked
+      ? {
+        wrap: 'bg-gray-50 border-gray-200',
+        icon: 'bg-gray-900 text-[#CCFF00]',
+        pill: 'bg-gray-900 text-[#CCFF00] border-gray-900',
+        text: 'text-gray-700',
+      }
+      : {
+        wrap: 'bg-emerald-50 border-emerald-200',
+        icon: 'bg-emerald-100 text-emerald-700',
+        pill: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+        text: 'text-emerald-800',
+      };
+
+  const categoryName = product.productCategory ||
+    productTypes.find((type) => type.id === product.productType)?.name ||
+    typeConfig.name;
+
+  const detailFields = [
+    { label: '商品货号', value: rawProduct.sku || rawProduct.spu || rawProduct.productCode || product.id },
+    { label: '商品分类', value: categoryName },
+    { label: '商品类型', value: typeConfig.name },
+    { label: '供货方式', value: product.supplyMethods?.join(' / ') || product.sourceMode },
+    { label: '供应商', value: product.supplier.name },
+    { label: '发货时效', value: typeConfig.showLogistics ? '24H现货 / 3-7天预售' : '无需物流' },
+    { label: '库存能力', value: typeConfig.showStock ? `现货 ${product.stats.stock} · 预售 ${product.stats.presale}` : '服务/虚拟交付' },
+    { label: '授权项目', value: authProjectName },
+  ].filter((item) => item.value);
+
+  const handleAuthClick = () => {
+    if (onAuthAction) {
+      onAuthAction(product, authActionLabel);
+      return;
+    }
+
+    toast.info(isApplyingAuth ? '授权申请审核中' : '请先申请项目授权', {
+      description: `${authProjectName} · 授权通过后可经营当前商品`,
+    });
+  };
+
+  // 价格展示逻辑
+  const renderPriceSection = () => {
+    if (typeConfig.priceLayout === 'cross-border') {
+      return (
+        <div className="flex items-end justify-between px-0.5 gap-1">
+          {/* 左列：囤货模式（推荐） */}
+          {product.price.bulkPrice != null && (
+            <div className="flex flex-col items-start gap-0.5">
+              <div className="flex items-center gap-1 mb-0.5">
+                <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black]">进货价</span>
+              </div>
+              <span className="font-black text-black leading-none font-mono text-[16px] tracking-tight">¥{product.price.bulkPrice}</span>
+            </div>
+          )}
+          
+          {/* 新增列：一件代发模式 */}
+          {product.price.dropshipPrice != null && (
+            <div className="flex flex-col items-center gap-0.5">
+              <div className="flex items-center gap-1 mb-0.5">
+                <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black]">一件代发</span>
+              </div>
+              <span className="text-[16px] font-bold text-black leading-none font-mono">¥{product.price.dropshipPrice}</span>
+            </div>
+          )}
+          
+          {/* 中列：CPS代发模式 */}
+          {product.price.commission != null && product.price.commission > 0 && (
+            <div className="flex flex-col items-center gap-0.5">
+              <div className="flex items-center gap-1 mb-0.5">
+                <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black]">CPS佣金</span>
+                {product.price.commissionRate != null && (
+                  <span className="text-[7px] font-black bg-black text-[#CCFF00] px-1 py-0.5 rounded-[2px] leading-none">{product.price.commissionRate}%</span>
+                )}
+              </div>
+              <span className="text-[16px] font-bold text-black leading-none font-mono">¥{product.price.commission}</span>
+            </div>
+          )}
+          
+          {/* 右列：成交价 */}
+          {product.price.retail != null && (
+            <div className="flex flex-col items-center gap-0.5">
+              <span className="text-[9px] text-gray-600 leading-none scale-90 mx-[0px] my-[4px] font-bold">成交价</span>
+              <span className="text-[14px] font-bold text-gray-600 leading-none font-mono">¥{product.price.retail}</span>
+            </div>
+          )}
+          
+          {/* 最右列：零售价（划掉） */}
+          {product.price.listPrice != null && (
+            <div className="flex flex-col items-end gap-0.5">
+              <span className="text-[9px] text-gray-400 leading-none scale-90 mx-[0px] my-[4px] font-bold">零售价</span>
+              <span className="text-[14px] font-bold text-gray-400 leading-none font-mono line-through">¥{product.price.listPrice}</span>
+            </div>
+          )}
+        </div>
+      );
+    } else if (typeConfig.priceLayout === 'cps') {
+      return (
+        <div className="flex items-end justify-between px-1 gap-2">
+          <div className="flex flex-col items-start gap-0.5">
+            <div className="flex items-center gap-1 mb-0.5">
+              <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black]">推广佣金</span>
+              <span className="text-[7px] font-black bg-black text-[#CCFF00] px-1 py-0.5 rounded-[2px] leading-none">{product.price.commissionRate?.toFixed(0)}%</span>
+            </div>
+            <span className="font-black text-black leading-none font-mono text-[20px] tracking-tight">¥{product.price.commission}</span>
+          </div>
+          <div className="flex flex-col items-center gap-0.5">
+            <span className="text-[10px] text-black leading-none font-bold mb-1">商品价</span>
+            <span className="text-[16px] font-bold text-black leading-none font-mono">¥{product.price.retail}</span>
+          </div>
+          <div className="flex flex-col items-center gap-0.5">
+            <div className="px-1.5 py-0.5 rounded bg-[#CCFF00] mb-0.5 border border-black/10">
+              <span className="text-[8px] font-bold text-black leading-none">零成本</span>
+            </div>
+            <span className="text-[16px] font-bold text-gray-800 leading-none font-mono">¥0</span>
+          </div>
+        </div>
+      );
+    } else {
+      return (
+        <div className="flex items-end justify-between px-0.5 gap-1">
+          {/* 左列：囤货模式（推荐） */}
+          {product.price.bulkPrice != null && (
+            <div className="flex flex-col items-start gap-0.5">
+              <div className="flex items-center gap-1 mb-0.5">
+                <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black]">进货价</span>
+              </div>
+              <span className="font-black text-black leading-none font-mono text-[16px] tracking-tight">¥{product.price.bulkPrice}</span>
+            </div>
+          )}
+          
+          {/* 新增列：一件代发模式 */}
+          {product.price.dropshipPrice != null && (
+            <div className="flex flex-col items-center gap-0.5">
+              <div className="flex items-center gap-1 mb-0.5">
+                <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black]">一件代发</span>
+              </div>
+              <span className="text-[16px] font-bold text-black leading-none font-mono">¥{product.price.dropshipPrice}</span>
+            </div>
+          )}
+          
+          {/* 中列：CPS代发模式 */}
+          {product.price.commission != null && product.price.commission > 0 && (
+            <div className="flex flex-col items-center gap-0.5">
+              <div className="flex items-center gap-1 mb-0.5">
+                <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black]">CPS佣金</span>
+                {product.price.commissionRate != null && (
+                  <span className="text-[7px] font-black bg-black text-[#CCFF00] px-1 py-0.5 rounded-[2px] leading-none">{product.price.commissionRate}%</span>
+                )}
+              </div>
+              <span className="text-[16px] font-bold text-black leading-none font-mono">¥{product.price.commission}</span>
+            </div>
+          )}
+          
+          {/* 右列：成交价 */}
+          {product.price.retail != null && (
+            <div className="flex flex-col items-center gap-0.5">
+              <span className="text-[9px] text-gray-600 leading-none scale-90 mx-[0px] my-[4px] font-bold">成交价</span>
+              <span className="text-[14px] font-bold text-gray-600 leading-none font-mono">¥{product.price.retail}</span>
+            </div>
+          )}
+          
+          {/* 最右列：零售价（划掉） */}
+          {product.price.listPrice != null && (
+            <div className="flex flex-col items-end gap-0.5">
+              <span className="text-[9px] text-gray-400 leading-none scale-90 mx-[0px] my-[4px] font-bold">零售价</span>
+              <span className="text-[14px] font-bold text-gray-400 leading-none font-mono line-through">¥{product.price.listPrice}</span>
+            </div>
+          )}
+        </div>
+      );
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-[#F5F7F9] relative overflow-hidden">
+      {/* Product quick actions */}
+      <div className="absolute top-[122px] right-4 z-20 flex gap-2 pointer-events-auto">
+          <button className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-gray-600 active:scale-95 transition-transform shadow-sm border border-gray-100">
+            <Share2 className="w-4 h-4" />
+          </button>
+          <button className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-gray-600 active:scale-95 transition-transform shadow-sm border border-gray-100">
+            <Heart className="w-4 h-4" />
+          </button>
+      </div>
+
+      {/* Main Scrollable Content */}
+      <div className="flex-1 overflow-y-auto pb-28 no-scrollbar">
+        {/* Product Image */}
+        <div className="relative aspect-square w-full bg-white overflow-hidden">
+          <ImageWithFallback src={product.images[0]} className="w-full h-full object-cover object-top" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/35 via-white/10 to-transparent" />
+          {isAuthBlocked && (
+            <div className="absolute inset-0 bg-gray-100/45 backdrop-grayscale-[0.2]" />
+          )}
+          <div className="absolute bottom-3 left-4 bg-black/80 backdrop-blur-md text-[#CCFF00] px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg border border-[#CCFF00]/20">
+            <Zap className="w-3.5 h-3.5 fill-current" />
+            <span className="text-xs font-black italic">{auditMode ? `准入 ${auditMode.score}` : `AI 严选指数 ${product.aiAnalysis.score}`}</span>
+          </div>
+        </div>
+
+        {/* Price & Title Section */}
+        <div className="bg-white -mt-3 rounded-t-[20px] relative z-10 p-4 shadow-sm mb-2">
+           <div className="mb-4">
+               <div className="flex items-start justify-between gap-3 mb-2.5">
+                 <h1 className="text-xl font-black text-gray-900 leading-tight min-w-0">
+                   {product.title}
+                 </h1>
+                 {auditMode ? (
+                   <span className="shrink-0 mt-0.5 rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-black leading-none text-amber-700">待审核</span>
+                 ) : (
+                   <span className={`shrink-0 mt-0.5 px-2 py-1 rounded-full border text-[10px] font-black leading-none whitespace-nowrap ${authTone.pill}`}>
+                     {authStatusLabel}
+                   </span>
+                 )}
+               </div>
+               
+               <div className="flex flex-col gap-1.5 mt-1">
+                  <div className="flex flex-wrap gap-1.5 items-center">
+                      <span className="text-[10px] px-1.5 py-1 rounded-[4px] font-bold border border-[#CCFF00] bg-[#CCFF00]/10 text-black leading-none flex items-center gap-1">
+                          {typeConfig.emoji} {typeConfig.name}
+                      </span>
+                      
+                      {product.aiAnalysis.tags.slice(0, 1).map((tag: string) => (
+                         <span key={tag} className="text-[10px] px-1.5 py-1 rounded-[4px] font-bold border border-gray-100 bg-white text-gray-400 leading-none">
+                            {tag}
+                         </span>
+                      ))}
+                      {product.aiAnalysis.tags.length > 1 && (
+                        <span className="text-[10px] px-1.5 py-1 rounded-[4px] font-bold border border-gray-200 bg-gray-50 text-gray-500 leading-none">
+                          +{product.aiAnalysis.tags.length - 1}
+                        </span>
+                      )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-white text-gray-600 leading-none border border-gray-200 flex items-center gap-1">
+                         <Package className="w-2.5 h-2.5" />
+                         {product.sourceMode}
+                      </span>
+                      
+                      {/* 供货方式标签 - 显示所有进货形式（过滤掉"纯CPS"和主要供货方式） */}
+                      {product.supplyMethods && product.supplyMethods
+                        .filter((method: string) => method !== '纯CPS' && method !== product.sourceMode)
+                        .slice(0, 2)
+                        .map((method: string, index: number) => {
+                          // 为不同的进货形式分配边框和背景颜色
+                          const colorConfig = [
+                            { border: '#A78BFA', bg: '#FAF5FF' }, // 紫色
+                            { border: '#FBBF24', bg: '#FFFBEB' }, // 黄色
+                            { border: '#FB923C', bg: '#FFF7ED' }, // 橙色
+                          ];
+                          const colors = colorConfig[index % colorConfig.length];
+                          
+                          return (
+                            <span 
+                              key={method} 
+                              className="px-1.5 py-1 rounded-[3px] font-bold leading-none text-[9px]"
+                              style={{ 
+                                backgroundColor: colors.bg,
+                                borderWidth: '1.5px',
+                                borderStyle: 'solid',
+                                borderColor: colors.border,
+                                color: '#6B7280'
+                              }}
+                            >
+                              {method}
+                            </span>
+                          );
+                        })}
+                      {product.supplyMethods &&
+                        product.supplyMethods.filter((method: string) => method !== '纯CPS' && method !== product.sourceMode).length > 2 && (
+                          <span className="text-[9px] px-1.5 py-1 rounded-[3px] font-bold leading-none bg-gray-50 border border-gray-200 text-gray-500">
+                            +{product.supplyMethods.filter((method: string) => method !== '纯CPS' && method !== product.sourceMode).length - 2}
+                          </span>
+                      )}
+                      
+                      {/* CPS平台渠道标签 - 使用粉色系 */}
+                      {product.cpsChannels && product.cpsChannels.length > 0 && (
+                        <>
+                          {product.cpsChannels.slice(0, 3).map((cpsId: string) => {
+                            // CPS平台配置
+                            const cpsConfig: Record<string, { displayName: string; fullName: string }> = {
+                              'wechat_shop': { displayName: '微信CPS', fullName: '微信小店CPS' },
+                              'taobao_union': { displayName: '淘宝CPS', fullName: '淘宝联盟CPS' },
+                              'jd_union': { displayName: '京东CPS', fullName: '京东联盟CPS' },
+                              'pdd_union': { displayName: '拼多多CPS', fullName: '拼多多联盟CPS' },
+                              'douyin_union': { displayName: '抖音CPS', fullName: '抖音精选联盟CPS' },
+                              'kuaishou_union': { displayName: '快手CPS', fullName: '快手联盟CPS' },
+                              'xiaohongshu_union': { displayName: '小红书CPS', fullName: '小红书联盟CPS' },
+                              'meituan_union': { displayName: '美团CPS', fullName: '美团联盟CPS' },
+                              'suning_union': { displayName: '苏宁CPS', fullName: '苏宁联盟CPS' },
+                              'vip_union': { displayName: '唯品会CPS', fullName: '唯品会联盟CPS' },
+                              'dewu_union': { displayName: '得物CPS', fullName: '得物联盟CPS' },
+                            };
+                            const cps = cpsConfig[cpsId];
+                            if (!cps) return null;
+                            
+                            return (
+                              <span 
+                                key={cpsId} 
+                                className="text-[9px] px-1.5 py-1 rounded-[3px] font-bold leading-none"
+                                style={{ 
+                                  backgroundColor: '#FDF2F8',
+                                  borderWidth: '1.5px',
+                                  borderStyle: 'solid',
+                                  borderColor: '#F472B6',
+                                  color: '#6B7280'
+                                }}
+                                title={cps.fullName}
+                              >
+                                {cps.displayName}
+                              </span>
+                            );
+                          })}
+                          {product.cpsChannels.length > 3 && (
+                            <span 
+                              className="text-[9px] px-1.5 py-1 rounded-[3px] font-bold leading-none"
+                              style={{ 
+                                backgroundColor: '#F9FAFB',
+                                borderWidth: '1.5px',
+                                borderStyle: 'solid',
+                                borderColor: '#D1D5DB',
+                                color: '#6B7280'
+                              }}
+                            >
+                              +{product.cpsChannels.length - 3}
+                            </span>
+                          )}
+                        </>
+                      )}
+                      
+                      {/* 官方收单渠道Logo - 独立一行 */}
+                      {product.officialChannels && product.officialChannels.length > 0 && (
+                        <div className="flex items-center gap-1 flex-wrap w-full">
+                          <span className="text-[8px] text-gray-400 font-medium shrink-0">收单渠道:</span>
+                          <div className="flex items-center gap-0.5 flex-wrap">
+                            {product.officialChannels.slice(0, 5).map((channelId: string) => {
+                              const logoStyle = getPlatformLogoStyle(channelId);
+                              
+                              return (
+                                <div
+                                  key={channelId}
+                                  className="relative w-5 h-5 rounded-[3px] overflow-hidden border border-gray-200"
+                                  style={{ 
+                                    backgroundColor: logoStyle.useLogo ? '#fff' : logoStyle.backgroundColor 
+                                  }}
+                                  title={logoStyle.platformName}
+                                >
+                                  {logoStyle.useLogo ? (
+                                    <div
+                                      className="w-full h-full"
+                                      style={{
+                                        backgroundImage: logoStyle.backgroundImage,
+                                        backgroundPosition: logoStyle.backgroundPosition,
+                                        backgroundSize: `${SPRITE_CONFIG.logoWidth * 6}px ${SPRITE_CONFIG.logoHeight * 8}px`,
+                                        backgroundRepeat: 'no-repeat'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-white text-[9px] font-bold leading-none">
+                                      {logoStyle.shortName}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                            {/* 超过5个时显示"+N" */}
+                            {product.officialChannels.length > 5 && (
+                              <div className="flex items-center justify-center w-5 h-5 rounded-[3px] bg-gray-100 text-gray-600 text-[8px] font-bold leading-none border border-gray-200">
+                                +{product.officialChannels.length - 5}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 跨境电商产品的默认收单渠道 */}
+                      {product.productType === 'cross-border' && (!product.officialChannels || product.officialChannels.length === 0) && (
+                        <div className="flex items-center gap-1 flex-wrap w-full">
+                          <span className="text-[8px] text-gray-400 font-medium shrink-0">收单渠道:</span>
+                          <div className="flex items-center gap-0.5 flex-wrap">
+                            {['tmall', 'douyin', 'jd', 'platform_miniapp'].map((channelId) => {
+                              const logoStyle = getPlatformLogoStyle(channelId);
+                              
+                              return (
+                                <div
+                                  key={channelId}
+                                  className="relative w-5 h-5 rounded-[3px] overflow-hidden border border-gray-200"
+                                  style={{ 
+                                    backgroundColor: logoStyle.useLogo ? '#fff' : logoStyle.backgroundColor 
+                                  }}
+                                  title={logoStyle.platformName}
+                                >
+                                  {logoStyle.useLogo ? (
+                                    <div
+                                      className="w-full h-full"
+                                      style={{
+                                        backgroundImage: logoStyle.backgroundImage,
+                                        backgroundPosition: logoStyle.backgroundPosition,
+                                        backgroundSize: `${SPRITE_CONFIG.logoWidth * 6}px ${SPRITE_CONFIG.logoHeight * 8}px`,
+                                        backgroundRepeat: 'no-repeat'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-white text-[9px] font-bold leading-none">
+                                      {logoStyle.shortName}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+	                  </div>
+	               </div>
+	           </div>
+
+             {product.needsAuth && (
+               <div className={`mb-3 rounded-xl border p-2.5 ${authTone.wrap}`}>
+                 <div className="flex items-start gap-2">
+                   <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${authTone.icon}`}>
+                     {isApplyingAuth ? <Clock className="w-3.5 h-3.5" /> : isAuthBlocked ? <AlertCircle className="w-3.5 h-3.5" /> : <ShieldCheck className="w-3.5 h-3.5" />}
+                   </div>
+                   <div className="min-w-0 flex-1">
+                     <div className="flex items-center justify-between gap-2 mb-1">
+                       <span className="text-[12px] font-black text-gray-900">项目经营权限</span>
+                       <span className={`px-2 py-1 rounded-full border text-[10px] font-black leading-none whitespace-nowrap ${authTone.pill}`}>
+                         {authStatusLabel}
+                       </span>
+                     </div>
+                     <p className={`text-[10px] leading-relaxed ${authTone.text}`}>
+                       {isApplyingAuth
+                         ? `${authProjectName} 授权申请审核中，预计24小时内完成审核，可随时查看进度。`
+                         : isAuthBlocked
+                           ? `需申请「${authProjectName}」项目授权后经营，本次授权仅针对当前项目和当前商品。`
+                           : `已获得「${authProjectName}」项目授权，可经营当前商品。`}
+                     </p>
+                     {isAuthBlocked && (
+                       <div className="mt-1.5 flex items-center gap-1.5 text-[9px] font-bold text-gray-500">
+                         <CheckCircle className="w-3 h-3 text-gray-400" />
+                         <span>价格、库存和素材仅供选品审核参考</span>
+                       </div>
+                     )}
+                   </div>
+                 </div>
+               </div>
+             )}
+	           
+	           <div className="h-px bg-gray-100 w-full mb-4" />
+
+           <div className="mb-3">
+              {renderPriceSection()}
+           </div>
+
+           <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-2 gap-2">
+                 <div className="bg-gray-50 flex items-center justify-between rounded-[6px] border border-gray-100 p-2 shadow-sm">
+                     <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] text-gray-500 font-medium">现货库存</span>
+                        <span className="font-bold text-black text-[14px] leading-none font-mono">
+                           {product.stats.stock || (product.stats.salesNumber * 0.15).toFixed(0)}
+                        </span>
+                     </div>
+                     <span className="text-[10px] text-black bg-[#CCFF00] px-1.5 py-0.5 rounded-[4px] font-bold border border-black/5 shadow-sm">
+                        24H发货
+                     </span>
+                 </div>
+                 <div className="bg-white flex items-center justify-between rounded-[6px] border border-dashed border-gray-300 p-2 shadow-sm">
+                     <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] text-gray-500 font-medium">预售库存</span>
+                        <span className="font-bold text-gray-900 text-[14px] leading-none font-mono">
+                           {product.stats.presale || (product.stats.salesNumber * 0.05).toFixed(0)}
+                        </span>
+                     </div>
+                     <span className="text-[10px] text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded-[4px] font-medium">
+                        3-7天发货
+                     </span>
+                 </div>
+              </div>
+
+              <div className="bg-gray-50/50 rounded-lg p-3 border border-gray-100/50">
+                 <div className="flex items-center gap-1.5 mb-2">
+                    <BarChart3 className="w-3.5 h-3.5 text-gray-400" />
+                    <span className="text-[11px] font-bold text-gray-900">全网数据分析</span>
+                 </div>
+                 
+                 <div className="grid grid-cols-4 divide-x divide-gray-200/50">
+                     <div className="flex flex-col items-center gap-1 px-1">
+                         <span className="text-[10px] text-gray-400">总销量</span>
+                         <span className="font-bold text-gray-900 text-[13px] font-mono leading-none">
+                            {product.stats.sales}
+                         </span>
+                     </div>
+                     <div className="flex flex-col items-center gap-1 px-1">
+                         <span className="text-[10px] text-gray-400">月销量</span>
+                         <span className="font-bold text-gray-900 text-[13px] font-mono leading-none">
+                            {(product.stats.salesNumber / 12).toFixed(0)}
+                         </span>
+                     </div>
+                     <div className="flex flex-col items-center gap-1 px-1">
+                         <span className="text-[10px] text-gray-400">分享数</span>
+                         <span className="font-bold text-gray-900 text-[13px] font-mono leading-none">
+                            {(product.stats.salesNumber * 0.08).toFixed(0)}
+                         </span>
+                     </div>
+                     <div className="flex flex-col items-center gap-1 px-1">
+                         <span className="text-[10px] text-gray-400">转化率</span>
+                         <span className="font-bold text-[#CCFF00] bg-black px-1 rounded-[2px] text-[12px] font-mono leading-tight">
+                            {((product.stats.salesNumber % 50) / 10 + 2).toFixed(1)}%
+                         </span>
+                     </div>
+                 </div>
+              </div>
+           </div>
+        </div>
+
+        {/* AI Analysis Card */}
+        <div className="mx-4 mb-4">
+           <div className="bg-black text-white rounded-2xl p-4 relative overflow-hidden shadow-lg">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-[#CCFF00] rounded-full blur-[60px] opacity-10"></div>
+              <div className="flex items-center gap-2 mb-3 relative z-10">
+                 <div className="w-6 h-6 rounded-full bg-[#CCFF00] flex items-center justify-center">
+                    <Zap className="w-3.5 h-3.5 text-black fill-current" />
+                 </div>
+                 <span className="text-sm font-bold italic">{auditMode ? 'AI 审核结论' : 'AI 选品官建议'}</span>
+              </div>
+              <p className="text-xs text-gray-300 leading-relaxed relative z-10">
+                 {auditMode?.reason || product.aiAnalysis.reason}
+              </p>
+              
+              <div className="grid grid-cols-3 gap-3 mt-4 relative z-10">
+                 {(auditMode ? [
+                   ['商品资料', auditMode.issueCount > 0 ? '待补' : '通过', auditMode.issueCount > 0 ? 'text-amber-300' : 'text-[#CCFF00]'],
+                   ['推广素材', '待补', 'text-amber-300'],
+                   ['履约价格', '通过', 'text-[#CCFF00]'],
+                 ] : [
+                   ['市场潜力', 'High', 'text-[#CCFF00]'],
+                   ['竞争程度', 'Medium', 'text-blue-400'],
+                   ['风险指数', 'Low', 'text-green-400'],
+                 ]).map(([label, value, tone]) => (
+                   <div key={label} className="bg-white/10 rounded-lg p-2 text-center backdrop-blur-sm border border-white/5">
+                     <div className="text-[9px] text-gray-400 mb-0.5">{label}</div>
+                     <div className={`${tone} font-bold text-xs`}>{value}</div>
+                   </div>
+                 ))}
+              </div>
+           </div>
+        </div>
+
+        {/* Supplier Info */}
+        <div className="mx-4 mb-4 bg-white rounded-xl p-3 shadow-sm flex items-center justify-between">
+           <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                 <Store className="w-5 h-5 text-gray-400" />
+              </div>
+              <div>
+                 <div className="text-sm font-bold flex items-center gap-1">
+                    {product.supplier.name}
+                    <span className="px-1.5 py-0.5 bg-[#CCFF00]/20 text-black text-[9px] rounded-sm scale-90 origin-left">KA</span>
+                 </div>
+                 <div className="text-[10px] text-gray-400 flex items-center gap-2">
+                    <span>商品 128</span>
+                    <span>评分 {product.supplier.score}</span>
+                 </div>
+              </div>
+           </div>
+           {!auditMode && (
+             <button className="px-3 py-1.5 border border-black/10 rounded-full text-[10px] font-bold hover:bg-black hover:text-[#CCFF00] transition-colors">
+                进店逛逛
+             </button>
+           )}
+        </div>
+
+        {/* Tabs */}
+        <div className="bg-white mt-2 pb-10">
+           <div className="flex border-b border-gray-100 sticky top-0 bg-white z-10">
+              {detailTabs.map((tab) => (
+                 <button 
+                   key={tab}
+                   onClick={() => setActiveTab(tab)}
+                   className={`flex-1 py-3 text-xs font-bold relative transition-colors ${activeTab === tab ? 'text-black' : 'text-gray-400'}`}
+                 >
+                    {tab}
+                    {activeTab === tab && (
+                       <motion.div 
+                         layoutId="activeTab"
+                         className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-[#CCFF00] rounded-full"
+                       />
+                    )}
+                 </button>
+              ))}
+           </div>
+           
+           <div className="p-4 min-h-[300px]">
+              {activeTab === '商品详情' && (
+                 <div className="space-y-3">
+                    <div className="rounded-xl border border-gray-100 bg-white p-3">
+                       <div className="flex items-center justify-between mb-2.5">
+                          <div className="flex items-center gap-1.5">
+                             <Tag className="w-3.5 h-3.5 text-gray-500" />
+                             <span className="text-[12px] font-black text-gray-900">商品详情字段</span>
+                          </div>
+                          <span className="text-[9px] font-bold text-gray-400">自动同步</span>
+                       </div>
+                       <div className="grid grid-cols-2 gap-2">
+                          {detailFields.map((field) => (
+                            <div key={field.label} className="rounded-lg bg-gray-50 px-2.5 py-2">
+                              <div className="text-[9px] font-bold text-gray-400 mb-1">{field.label}</div>
+                              <div className="text-[11px] font-black text-gray-900 leading-snug line-clamp-2">{field.value}</div>
+                            </div>
+                          ))}
+                       </div>
+                    </div>
+
+                    <div className="rounded-xl border border-gray-100 bg-white p-3">
+                       <div className="flex items-center justify-between mb-2.5">
+                          <div className="flex items-center gap-1.5">
+                             <Package className="w-3.5 h-3.5 text-gray-500" />
+                             <span className="text-[12px] font-black text-gray-900">宝贝详情首图</span>
+                          </div>
+                          <span className="text-[9px] font-bold text-gray-400">顶部对齐展示</span>
+                       </div>
+                       <div className="w-full aspect-[3/4] bg-[#F3F4F6] rounded-xl overflow-hidden border border-gray-100">
+                          <ImageWithFallback src={product.images[0]} className="w-full h-full object-contain object-top" />
+                       </div>
+                    </div>
+
+                    <div className="w-full min-h-32 bg-gray-50 rounded-xl flex flex-col items-center justify-center text-gray-400 text-xs border border-dashed border-gray-200">
+                       <Layers className="w-5 h-5 mb-1.5 text-gray-300" />
+                       后续详情图 / 参数图 / 场景图
+                    </div>
+                    <div className="text-center text-xs text-gray-400 py-4">
+                       - 到底了 -
+                    </div>
+                 </div>
+              )}
+               {activeTab === '推广素材' && (
+                 <div className="grid grid-cols-2 gap-3">
+                    <button type="button" onClick={() => auditMode?.onAssetAssistant?.('optimize', '通用推广素材')} className="aspect-[9/16] bg-black/5 rounded-xl flex flex-col items-center justify-center gap-2 p-4 text-center">
+                       <Download className="w-6 h-6 text-gray-400" />
+                       <span className="text-xs font-bold text-gray-600">{auditMode ? 'AI 优化通用素材' : '下载朋友圈海报'}</span>
+                    </button>
+                     <button type="button" onClick={() => auditMode?.onAssetAssistant?.('create', '渠道专属素材')} className="aspect-[9/16] bg-black/5 rounded-xl flex flex-col items-center justify-center gap-2 p-4 text-center">
+                       <Copy className="w-6 h-6 text-gray-400" />
+                       <span className="text-xs font-bold text-gray-600">{auditMode ? 'AI 制作渠道素材' : '复制推广文案'}</span>
+                    </button>
+                 </div>
+              )}
+              {activeTab === '履约价格' && auditMode && (
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    ['供货主体', product.supplier.name],
+                    ['库存能力', `现货 ${product.stats.stock} · 预售 ${product.stats.presale}`],
+                    ['供货价', `¥${product.price.bulkPrice}`],
+                    ['建议价', `¥${product.price.retail}`],
+                  ].map(([label, value]) => (
+                    <div key={label} className="rounded-xl bg-gray-50 px-3 py-3">
+                      <div className="text-[9px] font-bold text-gray-400">{label}</div>
+                      <div className="mt-1 text-[11px] font-black text-gray-900">{value}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+           </div>
+        </div>
+      </div>
+
+      {/* Bottom Action Bar */}
+      <div className="absolute bottom-0 left-0 w-full bg-white border-t border-gray-100 pl-4 pr-16 py-3 pb-8 z-30 flex gap-3 shadow-[0_-5px_20px_rgba(0,0,0,0.05)]">
+         {!auditMode && <div className="flex gap-4 px-2 items-center">
+            <button className="flex flex-col items-center gap-0.5 text-gray-500 hover:text-black">
+               <Store className="w-4 h-4" />
+               <span className="text-[9px]">店铺</span>
+            </button>
+            <button className="flex flex-col items-center gap-0.5 text-gray-500 hover:text-black">
+               <MessageSquare className="w-4 h-4" />
+               <span className="text-[9px]">客服</span>
+            </button>
+         </div>}
+
+         {auditMode ? (
+            <>
+              <button onClick={auditMode.onSupplement} className="flex-1 rounded-full bg-gray-100 text-sm font-black text-gray-700 h-10 flex items-center justify-center">退回处理</button>
+              <button onClick={auditMode.onBlacklist} className="w-[72px] rounded-full border border-red-200 bg-red-50 text-[11px] font-black text-red-600 h-10 flex items-center justify-center">黑名单</button>
+              <button onClick={auditMode.onApprove} className="flex-[1.2] bg-black text-[#CCFF00] rounded-full font-black text-sm h-10 flex items-center justify-center gap-2"><ShieldCheck className="w-4 h-4" />审核通过</button>
+            </>
+         ) : isAuthBlocked ? (
+            <button
+              onClick={handleAuthClick}
+              className="flex-1 bg-gray-900 text-[#CCFF00] rounded-full font-black text-sm h-10 flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform"
+            >
+              {isApplyingAuth ? <Clock className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
+              {authActionLabel}
+            </button>
+         ) : role === 'agent' ? (
+            <>
+               <button className="flex-1 bg-black text-white rounded-full font-bold text-sm h-10 flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">
+                  <ShoppingBag className="w-4 h-4" />
+                  加入购物车
+               </button>
+               <button className="flex-1 bg-[#CCFF00] text-black rounded-full font-bold text-sm h-10 flex items-center justify-center gap-2 shadow-[0_4px_15px_rgba(204,255,0,0.4)] active:scale-95 transition-transform hover:bg-[#b3ff00]">
+                  <Zap className="w-4 h-4 fill-current" />
+                  立即购买
+               </button>
+            </>
+         ) : role === 'supplier' ? (
+            <>
+               <button className="flex-1 bg-black text-white rounded-full font-bold text-sm h-10 flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">
+                  <ShoppingBag className="w-4 h-4" />
+                  加入进货单
+               </button>
+               <button className="flex-1 bg-[#CCFF00] text-black rounded-full font-bold text-sm h-10 flex items-center justify-center gap-2 shadow-[0_4px_15px_rgba(204,255,0,0.4)] active:scale-95 transition-transform hover:bg-[#b3ff00]">
+                  <Zap className="w-4 h-4 fill-current" />
+                  立即铺货
+               </button>
+            </>
+         ) : (
+            <>
+               <button className="flex-1 bg-gray-100 text-gray-700 rounded-full font-bold text-sm h-10 flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">
+                  <BarChart3 className="w-4 h-4" />
+                  查看数据
+               </button>
+               <button className="flex-1 bg-[#CCFF00] text-black rounded-full font-bold text-sm h-10 flex items-center justify-center gap-2 shadow-[0_4px_15px_rgba(204,255,0,0.4)] active:scale-95 transition-transform hover:bg-[#b3ff00]">
+                  <Sparkles className="w-4 h-4 fill-current" />
+                  管理商品
+               </button>
+            </>
+         )}
+      </div>
+    </div>
+  );
+}

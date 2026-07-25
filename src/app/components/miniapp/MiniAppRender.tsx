@@ -1,0 +1,4990 @@
+import { useEffect, useState } from "react"; // force recompile v13 - 简化为2种风格：cyber+minimal
+import { motion, AnimatePresence } from "motion/react";
+import {
+  X,
+  Smartphone,
+  Layout,
+  Palette,
+  Sparkles,
+  Zap,
+  Bot,
+  ChevronRight,
+  Save,
+  Globe,
+  Search,
+  ShoppingCart,
+  User,
+  Menu,
+  Box,
+  Layers,
+  FileText,
+  Type,
+  Image as ImageIcon,
+  Grid,
+  List,
+  CheckCircle,
+  Check,
+  Settings,
+  ArrowLeft,
+  Eye,
+  Monitor,
+  Share2,
+  MessageSquare,
+  Copy,
+  Phone,
+  Filter,
+  ChevronDown,
+  Minus,
+  Plus,
+  RotateCcw,
+  Star,
+  Smile,
+  Wallet,
+  Brain,
+  TrendingUp,
+  Heart,
+  ShoppingBag,
+  Building,
+  Briefcase,
+  IdCard,
+  Home,
+  CreditCard,
+  ArrowUpRight,
+  ArrowDownRight,
+  Clock,
+  AlertCircle,
+  Crown,
+  Database,
+  BarChart3,
+  Tag,
+  Package,
+  ShieldCheck,
+  Users,
+  Award,
+  Upload,
+  Server,
+  DollarSign,
+  PieChart,
+  Gift,
+  Building2,
+  UserCheck,
+  Store,
+  Target,
+  Video,
+  Truck,
+  Calendar,
+  Play,
+  BookOpen,
+  LayoutList,
+} from "lucide-react";
+import { ImageWithFallback } from "../figma/ImageWithFallback";
+import { MiniMessagePage } from "./MiniMessagePage";
+import { MiniSupplierInviteChain } from "./MiniSupplierInviteChain";
+import { MiniProfitConfig } from "./MiniProfitConfig";
+import { MiniProfitConfigWizard } from "./MiniProfitConfigWizard";
+import { MiniProfitConfigWorkspace } from "./MiniProfitConfigWorkspace";
+import { MiniProfitConfigAI } from "./MiniProfitConfigAI";
+import { MiniCommissionDetail } from "./MiniCommissionDetail";
+import { MiniSelectionPage } from "./MiniSelectionPage";
+import { MiniManagedSelection } from "./MiniManagedSelection";
+import { MiniTemplateSelection } from "./MiniTemplateSelection";
+import { MiniProductDetail } from "./MiniProductDetail";
+import { MiniCrossBorderProductDetail } from "./MiniCrossBorderProductDetail";
+import { AuthApplyModal } from "./AuthApplyModal";
+import { MiniSupplyChainPage } from "./MiniSupplyChainPage";
+import { MiniPurchase } from "./MiniPurchase";
+import { MiniAgentPurchase } from "./MiniAgentPurchase";
+import { MiniAgentWarehouse } from "./MiniAgentWarehouse";
+import { CartBadgeProvider } from "./CartBadgeContext";
+import { LevelProvider } from "./context/LevelContext";
+import { MiniMarketingTasks } from "./MiniMarketingTasks";
+import { MiniAIMarketing } from "./MiniAIMarketing";
+import { MiniDailyCheckin } from "./MiniDailyCheckin";
+import { MiniInviteFission } from "./MiniInviteFission";
+import { MiniTeamManagement } from "./MiniTeamManagement";
+import { MiniTeamTraining } from "./MiniTeamTraining";
+import { MiniCommissionStats } from "./MiniCommissionStats";
+import { MiniTeamData } from "./MiniTeamData";
+import { MiniDataDashboard } from "./MiniDataDashboard";
+import {
+  MiniProductAudit,
+  MiniSupplyCenter,
+  MiniSupplierMgr,
+  MiniSelfUpload,
+  MiniSelectionManifest,
+  MiniProductLibrary,
+  SupplierRiskAuditView,
+} from "./MiniAppPages";
+import { MiniProductAuditDetail } from "./MiniProductAuditDetail";
+import { MiniProjectMarket } from "./MiniProjectMarket";
+import { MiniProjectDetail } from "./MiniProjectDetail";
+import { MiniMyProjects } from "./MiniMyProjects";
+import { MiniWeightManagement } from "./MiniWeightManagement";
+import { MiniSupplierArchiveList } from "./MiniSupplierArchiveList";
+import { MiniInvitePoster } from "./MiniInvitePoster";
+import { BossCustomizationPanel } from "./BossCustomizationPanel";
+import { ProfilePage } from "./ProfilePage";
+import { MiniFortuneStore } from "./MiniFortuneStore";
+import { MiniVideoFactory } from "./MiniVideoFactory";
+import MiniPlatformProductCenter from "./MiniPlatformProductCenter";
+import MiniProductLineCenter from "./MiniProductLineCenter";
+import { MiniPlatformSupplierManagement } from "./MiniPlatformSupplierManagement";
+import MiniPlatformSupply from "./MiniPlatformSupply";
+import MiniSupplierProducts from "./MiniSupplierProducts";
+import MiniSupplierAnalysis from "./MiniSupplierAnalysis";
+import MiniSupplierPendingOrders from "./MiniSupplierPendingOrders";
+import MiniSupplierAfterSales from "./MiniSupplierAfterSales";
+import MiniSupplierLogistics from "./MiniSupplierLogistics";
+import { MiniSupplierSalesData, MiniSupplierPendingSettlement, MiniSupplierRevenueDetail, MiniSupplierWithdrawalApply } from "./MiniSupplierFinancePages";
+import { MiniSupplierInvite, MiniSubSuppliers, MiniTeamPerformance, MiniCommissionIncome } from "./MiniSupplierTeamPages";
+import MiniKnowledgeHub from "./MiniKnowledgeHub";
+import MiniPlatformDashboard from "./MiniPlatformDashboard";
+import { IconStyleButton } from "./IconStyleButton";
+import {
+  MiniMarketingCenter,
+  MiniActivityManagement,
+  MiniMarketingMaterials,
+  MiniAgentManagement,
+  MiniOrderProcessing,
+  MiniDataAnalysis,
+  MiniFinancialSettlement,
+  MiniDistribution,
+  MiniPlatformConfig,
+  MiniOperationSettings,
+  MiniAgentMode,
+  MiniProductOperation,
+} from "./MiniAgentPages";
+import { MiniAIConfigCenter } from "./MiniAIConfigCenter";
+import { 
+  MiniInviteSupplier,
+  MiniSupplierList,
+  MiniCategoryManage,
+  MiniAgentCommission,
+  MiniAgentCommissionConfig,
+  MiniWithdrawalAudit,
+  MiniFinancialReport,
+  MiniProfitConfigNew
+} from "./MiniPlatformPages";
+import { AgentPages } from "./AgentPages";
+import { MiniPlatformBuild } from "./MiniPlatformBuild";
+import {
+  MiniUserManagement,
+  MiniTeamStructure,
+  MiniUserProfile,
+  MiniMembership,
+  MiniCustomerService,
+} from "./MiniPlatformOperations";
+import { AgentTeamPages } from "./AgentTeamPages";
+import { AgentDataPages } from "./AgentDataPages";
+import { MiniKnowledgePlatform } from "./MiniKnowledgePlatform";
+import { MiniVideoShowcase } from "./MiniVideoShowcase";
+import { MiniShopManagement } from "./MiniShopManagement";
+import { MiniOrderCenter } from "./MiniOrderCenter";
+import {
+  MiniRoleOperationsPage,
+  ROLE_OPERATION_PAGE_IDS,
+  ROLE_OPERATION_PAGE_META,
+} from "./MiniRoleOperationsPage";
+import robotImage from "figma:asset/38cdb59eb8c4edf501d3cd927d14f3ff16aefc13.png";
+import { mockProducts } from "../../data/products";
+
+export interface AgentLevel {
+  id: string;
+  name: string;
+  minRevenue: number;
+  commissionRate: number;
+  color: string;
+  iconName: string; // Store icon name as string to avoid serialization issues if needed, or just use component in state (less ideal but works in React)
+  roleCategory?: 'company' | 'agent'; // 添加角色分类
+  upgradeCondition?: string; // 添加晋升条件
+}
+
+function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => void }) {
+  const [activeQueue, setActiveQueue] = useState<"payment" | "commission" | "withdrawal">("payment");
+  const [queueStatus, setQueueStatus] = useState("全部");
+  const [query, setQuery] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("全部来源");
+  const [statusFilter, setStatusFilter] = useState("全部状态");
+  const [cycleFilter, setCycleFilter] = useState("全部账期");
+  const [activeSheet, setActiveSheet] = useState<null | "overview" | "report" | "filter" | "reconcile" | "settle" | "withdrawal" | "detail">(null);
+  const [selectedSettlement, setSelectedSettlement] = useState<any>(null);
+  const queues = [
+    { id: "payment", label: "货款结算", value: "¥18.6万", count: "12", unit: "单", desc: "供应商应结货款", icon: FileText },
+    { id: "commission", label: "佣金结算", value: "¥3.2万", count: "6", unit: "单", desc: "招商/服务佣金", icon: DollarSign },
+    { id: "withdrawal", label: "提现审核", value: "9笔", count: "9", unit: "笔", desc: "供应商/代理提现", icon: CreditCard },
+  ] as const;
+  const settlements = [
+    { name: "王大山优质供应商", source: "供应商供货", amount: "¥42,800", cycle: "12月第2期", orders: "36单", status: "待平台复核", action: "去对账", type: "payment" },
+    { name: "李科技电子批发中心", source: "供应链平台", amount: "¥31,600", cycle: "12月第2期", orders: "28单", status: "待打款", action: "去结算", type: "payment" },
+    { name: "招商服务佣金池", source: "平台招商", amount: "¥12,400", cycle: "本周", orders: "8笔", status: "待确认", action: "看明细", type: "commission" },
+    { name: "陈运动提现申请", source: "代理提现", amount: "¥8,600", cycle: "今日 14:30", orders: "风控通过", status: "待审核", action: "去审核", type: "withdrawal" },
+  ];
+  const activeFilterCount = [sourceFilter !== "全部来源", statusFilter !== "全部状态", cycleFilter !== "全部账期"].filter(Boolean).length;
+  const getActionStatus = (item: typeof settlements[number]) => {
+    if (item.type === "withdrawal") return "待审核";
+    if (item.status.includes("打款")) return "待打款";
+    if (item.status.includes("确认")) return "待确认";
+    return "待对账";
+  };
+  const visibleSettlements = settlements.filter((item) => {
+    const matchedQueue = item.type === activeQueue;
+    const itemActionStatus = getActionStatus(item);
+    const matchedQueueStatus = queueStatus === "全部" || itemActionStatus === queueStatus;
+    const matchedSource = sourceFilter === "全部来源" || item.source === sourceFilter;
+    const matchedStatus = statusFilter === "全部状态" || item.status.includes(statusFilter);
+    const matchedCycle = cycleFilter === "全部账期" || item.cycle.includes(cycleFilter);
+    const keyword = query.trim();
+    const matchedKeyword = !keyword || [item.name, item.source, item.status, item.cycle].some((value) => value.includes(keyword));
+    return matchedQueue && matchedQueueStatus && matchedSource && matchedStatus && matchedCycle && matchedKeyword;
+  });
+  const activeMeta = queues.find((item) => item.id === activeQueue)!;
+  const processSteps = activeQueue === "withdrawal"
+    ? ["提交申请", "风控校验", "财务审核", "到账"]
+    : ["订单完成", "平台对账", "确认结算", "打款"];
+  const activeStepIndex = activeQueue === "payment" ? 1 : activeQueue === "commission" ? 2 : 1;
+  const currentStep = processSteps[activeStepIndex] || processSteps[0];
+  const nextStep = processSteps[Math.min(activeStepIndex + 1, processSteps.length - 1)] || processSteps[processSteps.length - 1];
+  const visibleTotalAmount = visibleSettlements.reduce((sum, item) => {
+    const numeric = Number(item.amount.replace(/[^\d.]/g, ""));
+    return sum + (Number.isFinite(numeric) ? numeric : 0);
+  }, 0);
+  const visibleTotalLabel = `¥${visibleTotalAmount.toLocaleString()}`;
+  const getActionLabel = (item: typeof settlements[number]) => {
+    if (item.type === "withdrawal") return "去审核";
+    if (item.status.includes("打款")) return "去打款";
+    if (item.status.includes("确认")) return "确认结算";
+    return "去对账";
+  };
+  const queueMetrics = {
+    payment: [
+      { label: "待对账", value: "¥18.6万", unit: "12单" },
+      { label: "待打款", value: "¥7.4万", unit: "2家" },
+      { label: "已结算", value: "¥26.4万", unit: "18单" },
+    ],
+    commission: [
+      { label: "待确认", value: "¥3.2万", unit: "6单" },
+      { label: "招商佣", value: "¥2.1万", unit: "4笔" },
+      { label: "服务佣", value: "¥1.1万", unit: "2笔" },
+    ],
+    withdrawal: [
+      { label: "待审核", value: "9笔", unit: "¥4.86万" },
+      { label: "风控中", value: "2笔", unit: "需复核" },
+      { label: "已通过", value: "7笔", unit: "已放款" },
+    ],
+  } as const;
+  const activeMetrics = queueMetrics[activeQueue];
+  const queueStatusTabs = {
+    payment: ["全部", "待对账", "待打款", "已结算"],
+    commission: ["全部", "待确认", "招商佣", "服务佣"],
+    withdrawal: ["全部", "待审核", "风控中", "已通过"],
+  } as const;
+  const activeStatusTabs = queueStatusTabs[activeQueue];
+  const openSettlementSheet = (item: typeof settlements[number]) => {
+    setSelectedSettlement(item);
+    if (item.type === "withdrawal") {
+      setActiveSheet("withdrawal");
+    } else if (item.status.includes("复核")) {
+      setActiveSheet("reconcile");
+    } else if (item.status.includes("打款")) {
+      setActiveSheet("settle");
+    } else {
+      setActiveSheet("detail");
+    }
+  };
+
+  return (
+    <div className="relative h-full overflow-y-auto bg-[#F5F7F9] pb-8 no-scrollbar">
+      <div className="shrink-0 rounded-b-[28px] bg-[#CCFF00] p-3 shadow-sm">
+        <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-black/10 p-0.5">
+          {queues.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeQueue === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  setActiveQueue(item.id);
+                  setQueueStatus("全部");
+                }}
+                className={`flex h-9 items-center justify-center gap-1 rounded-[11px] text-[11px] font-black transition-all ${
+                  isActive ? "bg-black text-[#CCFF00] shadow-sm" : "text-black/45"
+                }`}
+              >
+                <Icon className="h-3 w-3" />
+                {item.label}
+                <span className={`rounded-full px-1.5 py-0.5 text-[8px] ${isActive ? "bg-[#CCFF00] text-black" : "bg-black/10 text-black/45"}`}>
+                  {item.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-2 grid grid-cols-3 gap-1.5">
+          {activeMetrics.map((item, index) => (
+            <button
+              key={`${activeQueue}-${item.label}`}
+              onClick={() => {
+                if (index === 0) {
+                  setActiveSheet(activeQueue === "withdrawal" ? "withdrawal" : "report");
+                }
+              }}
+              className="rounded-[14px] bg-white/80 p-2 text-left text-black shadow-sm transition-all"
+            >
+              <div className="text-[9px] font-black text-black/45">{item.label}</div>
+              <div className="mt-1 flex items-baseline gap-1">
+                <span className="text-[16px] font-black leading-none">{item.value}</span>
+                <span className="text-[8px] font-black text-black/45">{item.unit}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-2 flex items-center gap-2 rounded-[18px] bg-white/50 p-1.5">
+          <div className="flex h-9 flex-1 items-center gap-2 rounded-[12px] bg-white px-3 shadow-sm">
+            <Search className="h-4 w-4 shrink-0 text-gray-400" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="搜索结算对象、来源、状态..."
+              className="min-w-0 flex-1 bg-transparent text-[12px] font-bold text-gray-900 outline-none placeholder:text-gray-400"
+            />
+          </div>
+          <button
+            onClick={() => setActiveSheet("filter")}
+            className="relative flex h-9 w-9 items-center justify-center rounded-[12px] bg-white text-gray-700 shadow-sm"
+            aria-label="筛选"
+          >
+            <Filter className="h-4 w-4" />
+            {activeFilterCount > 0 && (
+              <span className="absolute -mr-5 -mt-5 flex h-4 min-w-4 items-center justify-center rounded-full bg-black px-1 text-[8px] font-black text-[#CCFF00]">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => setActiveSheet("report")}
+            className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-white text-gray-700 shadow-sm"
+            aria-label="结算报表"
+          >
+            <BarChart3 className="h-4 w-4" />
+          </button>
+          <button
+            onClick={() => setActiveSheet("overview")}
+            className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-black text-[#CCFF00] shadow-sm"
+            aria-label="财务总览"
+          >
+            <Wallet className="h-4 w-4" />
+          </button>
+        </div>
+
+        {activeFilterCount > 0 && (
+          <div className="mt-2 flex gap-1 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden">
+            {[sourceFilter, statusFilter, cycleFilter].filter((item) => !item.startsWith("全部")).map((item) => (
+              <span key={item} className="h-6 shrink-0 rounded-full bg-black/10 px-2.5 text-[9px] font-black leading-6 text-black/55">
+                {item}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="mx-4 mt-3 space-y-3">
+        <div className="px-1">
+          <div className="flex gap-1 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden">
+            {activeStatusTabs.map((status) => {
+              const active = queueStatus === status;
+              const count = status === "全部"
+                ? settlements.filter((item) => item.type === activeQueue).length
+                : settlements.filter((item) => item.type === activeQueue && getActionStatus(item) === status).length;
+              return (
+                <button
+                  key={status}
+                  onClick={() => setQueueStatus(status)}
+                  className={`h-7 shrink-0 rounded-full px-3 text-[10px] font-black transition-all ${
+                    active ? "bg-black text-[#CCFF00]" : "bg-white text-gray-500 shadow-sm"
+                  }`}
+                >
+                  {status} <span className={active ? "text-[#CCFF00]/70" : "text-gray-400"}>{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        {visibleSettlements.map((item) => {
+          const actionStatus = getActionStatus(item);
+          const actionLabel = getActionLabel(item);
+          return (
+          <div key={item.name} className="rounded-[18px] border border-gray-100 bg-white p-3 shadow-[0_5px_16px_rgba(0,0,0,0.06)]">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-[15px] font-black text-gray-950">{item.name}</div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-black text-gray-400">
+                      <span>{item.source}</span>
+                      <span className="text-gray-300">·</span>
+                      <span>{item.cycle}</span>
+                      <span className="text-gray-300">·</span>
+                      <span>{item.orders}</span>
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="text-[18px] font-black leading-none text-gray-950">{item.amount}</div>
+                    <span className="mt-1 inline-flex rounded-full bg-[#FFF5E8] px-2 py-0.5 text-[9px] font-black text-[#D96B00]">
+                      {actionStatus}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-2 flex items-center justify-between gap-2 rounded-[12px] bg-[#F7F9FB] px-2.5 py-2">
+                  <div className="min-w-0 flex-1 truncate text-[10px] font-black text-gray-500">
+                    当前：<span className="text-gray-950">{currentStep}</span>
+                    <span className="mx-1 text-gray-300">·</span>
+                    下一步：{nextStep}
+                  </div>
+                  <button
+                    onClick={() => openSettlementSheet(item)}
+                    className="h-7 shrink-0 rounded-full bg-black px-3 text-[10px] font-black text-[#CCFF00] shadow-sm"
+                  >
+                    {actionLabel}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )})}
+        {visibleSettlements.length === 0 && (
+          <div className="rounded-[20px] bg-white p-6 text-center shadow-sm">
+            <div className="text-[14px] font-black text-gray-900">暂无匹配结算单</div>
+            <div className="mt-1 text-[11px] font-bold text-gray-400">换个关键词或切换队列看看</div>
+          </div>
+        )}
+      </div>
+
+      <AnimatePresence>
+        {activeSheet && (
+          <motion.div
+            className="absolute inset-0 z-50 flex items-end bg-black/45"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setActiveSheet(null)}
+          >
+            <motion.div
+              className="max-h-[82%] w-full overflow-y-auto rounded-t-[28px] bg-white px-4 pb-5 pt-4 shadow-2xl"
+              initial={{ y: 360 }}
+              animate={{ y: 0 }}
+              exit={{ y: 360 }}
+              transition={{ type: "spring", damping: 28, stiffness: 260 }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="mb-4 flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[18px] font-black text-gray-950">
+                    {activeSheet === "overview" && "供应财务总览"}
+                    {activeSheet === "report" && "结算报表"}
+                    {activeSheet === "filter" && "筛选结算单"}
+                    {activeSheet === "reconcile" && "货款对账"}
+                    {activeSheet === "settle" && "确认结算打款"}
+                    {activeSheet === "withdrawal" && "提现审核"}
+                    {activeSheet === "detail" && "结算明细"}
+                  </div>
+                  <div className="mt-1 text-[11px] font-bold text-gray-400">
+                    {activeSheet === "filter" ? "来源、状态和账期用于缩小待处理范围" : selectedSettlement?.name || "供应链财务队列"}
+                  </div>
+                </div>
+                <button onClick={() => setActiveSheet(null)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gray-100 text-gray-500">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {activeSheet === "overview" && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      ["待结供应商货款", "¥186,000"],
+                      ["待结招商佣金", "¥32,000"],
+                      ["提现待审核", "9 笔"],
+                      ["风险冻结金额", "¥8,200"],
+                    ].map(([label, value], index) => (
+                      <button
+                        key={label}
+                        className={`rounded-2xl p-3 text-left ${index === 0 ? "bg-black text-[#CCFF00]" : "bg-[#F7F9FB] text-gray-950"}`}
+                      >
+                        <div className="text-[10px] font-black opacity-60">{label}</div>
+                        <div className="mt-1 text-[18px] font-black">{value}</div>
+                      </button>
+                    ))}
+                  </div>
+                  <button onClick={() => setActiveSheet("report")} className="h-12 w-full rounded-2xl bg-[#CCFF00] text-[13px] font-black text-black">
+                    查看结算报表
+                  </button>
+                </div>
+              )}
+
+              {activeSheet === "report" && (
+                <div className="space-y-3">
+                  <div className="flex gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden">
+                    {["本周", "本月", "待复核", "待打款"].map((tab, index) => (
+                      <button key={tab} className={`shrink-0 rounded-full px-4 py-2 text-[11px] font-black ${index === 0 ? "bg-black text-[#CCFF00]" : "bg-gray-100 text-gray-500"}`}>
+                        {tab}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="rounded-2xl bg-[#F7F9FB] p-3">
+                    {[
+                      ["货款结算", "¥186,000", "12 单"],
+                      ["佣金结算", "¥32,000", "6 单"],
+                      ["提现审核", "¥48,600", "9 笔"],
+                    ].map(([label, value, count]) => (
+                      <div key={label} className="flex items-center justify-between border-b border-gray-200 py-2 last:border-b-0">
+                        <div>
+                          <div className="text-[12px] font-black text-gray-950">{label}</div>
+                          <div className="text-[10px] font-bold text-gray-400">{count}</div>
+                        </div>
+                        <div className="text-[15px] font-black text-[#5B8700]">{value}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <button onClick={() => onNavigate("financial_report")} className="h-12 w-full rounded-2xl bg-black text-[13px] font-black text-[#CCFF00]">
+                    进入完整财务报表
+                  </button>
+                </div>
+              )}
+
+              {activeSheet === "filter" && (
+                <div className="space-y-4">
+                  {[
+                    {
+                      title: "来源类型",
+                      value: sourceFilter,
+                      setValue: setSourceFilter,
+                      options: ["全部来源", "供应商供货", "供应链平台", "平台招商", "代理提现"],
+                    },
+                    {
+                      title: "处理状态",
+                      value: statusFilter,
+                      setValue: setStatusFilter,
+                      options: ["全部状态", "复核", "打款", "确认", "审核"],
+                    },
+                    {
+                      title: "账期范围",
+                      value: cycleFilter,
+                      setValue: setCycleFilter,
+                      options: ["全部账期", "本周", "今日", "12月第2期"],
+                    },
+                  ].map((group) => (
+                    <div key={group.title}>
+                      <div className="mb-2 text-[12px] font-black text-gray-900">{group.title}</div>
+                      <div className="flex flex-wrap gap-2">
+                        {group.options.map((option) => {
+                          const active = group.value === option;
+                          return (
+                            <button
+                              key={option}
+                              onClick={() => group.setValue(option)}
+                              className={`h-9 rounded-full px-3 text-[11px] font-black ${
+                                active ? "bg-black text-[#CCFF00]" : "bg-[#F7F9FB] text-gray-500"
+                              }`}
+                            >
+                              {option}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      onClick={() => {
+                        setSourceFilter("全部来源");
+                        setStatusFilter("全部状态");
+                        setCycleFilter("全部账期");
+                      }}
+                      className="h-12 rounded-2xl bg-gray-100 text-[13px] font-black text-gray-600"
+                    >
+                      重置
+                    </button>
+                    <button
+                      onClick={() => setActiveSheet(null)}
+                      className="h-12 rounded-2xl bg-black text-[13px] font-black text-[#CCFF00]"
+                    >
+                      查看 {visibleSettlements.length} 条
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {(activeSheet === "reconcile" || activeSheet === "settle" || activeSheet === "detail") && selectedSettlement && (
+                <div className="space-y-3">
+                  <div className="rounded-2xl bg-[#F7F9FB] p-3">
+                    {[
+                      ["结算对象", selectedSettlement.name],
+                      ["货源来源", selectedSettlement.source],
+                      ["账期", selectedSettlement.cycle],
+                      ["订单数", selectedSettlement.orders],
+                      ["本次金额", selectedSettlement.amount],
+                    ].map(([label, value]) => (
+                      <div key={label} className="flex items-center justify-between border-b border-gray-200 py-2 last:border-b-0">
+                        <span className="text-[11px] font-bold text-gray-400">{label}</span>
+                        <span className="max-w-[65%] truncate text-right text-[12px] font-black text-gray-950">{value}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="rounded-2xl border border-[#D7FF4A] bg-[#FAFFF0] p-3 text-[11px] font-bold leading-5 text-[#557400]">
+                    系统已完成订单、售后和退货抵扣校验。确认后将同步到供应商账单，并生成平台财务流水。
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button onClick={() => setActiveSheet(null)} className="h-12 rounded-2xl bg-gray-100 text-[13px] font-black text-gray-600">
+                      暂不处理
+                    </button>
+                    <button onClick={() => setActiveSheet(null)} className="h-12 rounded-2xl bg-black text-[13px] font-black text-[#CCFF00]">
+                      {activeSheet === "settle" ? "确认打款" : "确认对账"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeSheet === "withdrawal" && (
+                <div className="space-y-3">
+                  <div className="rounded-2xl bg-[#F7F9FB] p-3">
+                    {[
+                      ["申请人", selectedSettlement?.name || "陈运动提现申请"],
+                      ["提现金额", selectedSettlement?.amount || "¥8,600"],
+                      ["风控结果", "实名一致 · 账户正常"],
+                      ["到账账户", "招商银行 尾号 0826"],
+                    ].map(([label, value]) => (
+                      <div key={label} className="flex items-center justify-between border-b border-gray-200 py-2 last:border-b-0">
+                        <span className="text-[11px] font-bold text-gray-400">{label}</span>
+                        <span className="text-right text-[12px] font-black text-gray-950">{value}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button onClick={() => setActiveSheet(null)} className="h-12 rounded-2xl bg-gray-100 text-[13px] font-black text-gray-600">
+                      驳回
+                    </button>
+                    <button onClick={() => setActiveSheet(null)} className="h-12 rounded-2xl bg-black text-[13px] font-black text-[#CCFF00]">
+                      审核通过
+                    </button>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+const readSavedMiniAppPage = () => {
+  if (typeof window === "undefined" || !window.localStorage) return null;
+  try {
+    return window.localStorage.getItem("miniapp-active-page");
+  } catch {
+    return null;
+  }
+};
+
+const readSavedMiniAppRole = () => {
+  if (typeof window === "undefined" || !window.localStorage) return null;
+  let savedRole: string | null = null;
+  try {
+    savedRole = window.localStorage.getItem("miniapp-workspace-role");
+  } catch {
+    savedRole = null;
+  }
+  return savedRole === "agent" || savedRole === "supplier" || savedRole === "platform" ? savedRole : null;
+};
+
+const saveMiniAppState = (key: string, value: string) => {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Preview can run in storage-restricted environments.
+  }
+};
+
+export function MiniAppRender({
+  initialRole,
+  initialPage,
+  onRoleChange,
+}: {
+  initialRole?: "agent" | "supplier" | "platform";
+  initialPage?: string;
+  onRoleChange?: (role: "agent" | "supplier" | "platform") => void;
+}) {
+  const [activePage, setActivePage] = useState(initialPage || readSavedMiniAppPage() || "login");
+  const [previousPage, setPreviousPage] = useState<string>("workspace"); // 追踪前一个页面
+  const [activeProductId, setActiveProductId] = useState<
+    string | null
+  >(null);
+  const [activeAuditProduct, setActiveAuditProduct] = useState<any>(null);
+  const [approvedAuditProducts, setApprovedAuditProducts] = useState<any[]>([]);
+  const [blacklistedAuditProductIds, setBlacklistedAuditProductIds] = useState<string[]>([]);
+  const [activeListingProduct, setActiveListingProduct] = useState<any>(null);
+  const [authProgressProduct, setAuthProgressProduct] = useState<any>(null);
+  const [showAuthProgressModal, setShowAuthProgressModal] = useState(false);
+  const [activeSupplier, setActiveSupplier] = useState<{id: string, name: string} | null>(null);
+  const [marketTab, setMarketTab] = useState<'market' | 'mine'>('market');
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null); // 添加项目ID状态
+  const [pendingPurchaseProductIds, setPendingPurchaseProductIds] = useState<string[]>([]);
+  const [pendingPurchaseProducts, setPendingPurchaseProducts] = useState<any[]>([]);
+  const [publishedPurchaseProductIds, setPublishedPurchaseProductIds] = useState<string[]>([]);
+  const [transferredSelectionProductIds, setTransferredSelectionProductIds] = useState<string[]>([]);
+
+  // Shared State for Agent Levels
+  const [agentLevels, setAgentLevels] = useState<AgentLevel[]>([
+    { id: '1', name: '招商专员', minRevenue: 0, commissionRate: 5, color: 'bg-blue-50', iconName: 'Users', roleCategory: 'agent', upgradeCondition: '新人起步等级' },
+    { id: '2', name: '招商经理', minRevenue: 50000, commissionRate: 8, color: 'bg-cyan-50', iconName: 'Zap', roleCategory: 'agent', upgradeCondition: '业绩达¥5万，邀请10人' },
+    { id: '3', name: '招商主席', minRevenue: 200000, commissionRate: 10, color: 'bg-purple-50', iconName: 'Award', roleCategory: 'company', upgradeCondition: '业绩达¥20万，团队GMV ¥50万' },
+    { id: '4', name: '选品总监', minRevenue: 500000, commissionRate: 12, color: 'bg-yellow-50', iconName: 'Star', roleCategory: 'company', upgradeCondition: '业绩达¥50万，负责选品决策' },
+    { id: '5', name: '平台总裁', minRevenue: 1000000, commissionRate: 15, color: 'bg-red-50', iconName: 'Crown', roleCategory: 'company', upgradeCondition: '业绩达¥100万，持有平台股份' },
+  ]);
+
+  // Shared Products Data - 选品中心商品数据（使用统一的20个产品）
+  const [purchaseProducts] = useState(mockProducts);
+
+  const copyToClipboard = (text: string) => {
+    // Fallback for environments where Clipboard API is blocked
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+  };
+
+  const [workspaceRole, setWorkspaceRole] = useState<
+    "agent" | "supplier" | "platform"
+  >(initialRole || readSavedMiniAppRole() || "agent");
+
+  useEffect(() => {
+    onRoleChange?.(workspaceRole);
+    saveMiniAppState("miniapp-workspace-role", workspaceRole);
+  }, [onRoleChange, workspaceRole]);
+
+  useEffect(() => {
+    if (activePage !== "login") {
+      saveMiniAppState("miniapp-active-page", activePage);
+    }
+  }, [activePage]);
+
+  useEffect(() => {
+    const supplierPages = new Set([
+      "supplier_products",
+      "supplier_product_review",
+      "product_analysis",
+      "supplier_order_management",
+      "pending_orders",
+      "after_sales",
+      "logistics_tracking",
+      "sales_data",
+      "pending_settlement",
+      "revenue_detail",
+      "withdrawal_apply",
+      "commission_income",
+      "sub_suppliers",
+    ]);
+
+    if (supplierPages.has(activePage) && workspaceRole !== "supplier") {
+      setWorkspaceRole("supplier");
+    }
+  }, [activePage, workspaceRole]);
+  const [viewMode, setViewMode] = useState<"list" | "flow" | "ai">("flow");
+  const [activeFlowStep, setActiveFlowStep] = useState(0);
+  const [platformScheme, setPlatformScheme] = useState<"D" | "E" | "F" | "G">("E");
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set(['商品管理', '财务管理'])); // 默认只展开供应商管理
+  const [showSchemeTooltip, setShowSchemeTooltip] = useState<string | null>(null);
+  const [supplierReviewHeaderMode, setSupplierReviewHeaderMode] = useState<false | "review" | "creditMembership" | "creditReport">(false);
+  const [activeChat, setActiveChat] = useState<any>(null);
+  const [aiConfigTab, setAiConfigTab] = useState<'miniapp' | 'agent' | 'sop' | 'wizard'>('miniapp');
+  const [profitConfigScheme, setProfitConfigScheme] = useState<'wizard' | 'workspace' | 'ai-assistant'>('wizard'); // 分润配置方案选择
+  const [profitConfigRoleFilter, setProfitConfigRoleFilter] = useState<'company' | 'agent'>('company'); // 分润配置角色过滤（默认公司角色）
+  
+  // 代理方案和订单量级状态
+  const [agentScheme, setAgentScheme] = useState<'original' | 'A' | 'B' | 'C'>('C'); // 代理方案（默认C-营销驱动型）
+  const [orderLevel, setOrderLevel] = useState<'light' | 'standard' | 'professional'>('light'); // 订单量级（默认轻量级）
+  const [showAgentSchemeTooltip, setShowAgentSchemeTooltip] = useState<string | null>(null); // 方案提��
+
+  // 方案说明数据
+  const schemeInfo = {
+    D: { name: '标准版', desc: '推荐新手｜功能全面但不复杂', color: 'bg-blue-500' },
+    E: { name: '集合管理型', desc: '按供应商、商品、营销、交易等中心收纳操作', color: 'bg-purple-500' },
+    F: { name: '多Icon操作型', desc: '高频动作拆成独立入口，适合熟练运营快速处理', color: 'bg-green-500' },
+    G: { name: '流程融合推荐型', desc: '保留01-04流程，同时融合关键中心和快捷动作', color: 'bg-gray-500' }
+  };
+
+  const platformSchemeDisplay = {
+    D: {
+      label: "Standard Ops",
+      value: "4",
+      suffix: " steps",
+      title: "标准运营版",
+      desc: "保留货源供给、平台设置、营销推广、日常运营四个平台流程。",
+      stats: [
+        { label: "供应商", value: "128" },
+        { label: "商品审核", value: "12" },
+        { label: "待处理", value: "8" },
+      ],
+      highlights: ["4步流程", "标准运营", "平衡管理"],
+    },
+    E: {
+      label: "Center Control",
+      value: "8",
+      suffix: " centers",
+      title: "集合管理型",
+      desc: "按供应商、商品、营销、交易与财务中心归集操作，减少跨流程查找。",
+      stats: [
+        { label: "业务中心", value: "8" },
+        { label: "今日待办", value: "29" },
+        { label: "经营预警", value: "4" },
+      ],
+      highlights: ["中心归集", "经营统筹", "跨模块协作"],
+    },
+    F: {
+      label: "Quick Actions",
+      value: "49",
+      suffix: " tasks",
+      title: "多Icon操作型",
+      desc: "把审核、发布、订单、提现等高频动作拆成直达入口，适合熟练运营快速处理。",
+      stats: [
+        { label: "供应商审核", value: "8" },
+        { label: "订单处理", value: "15" },
+        { label: "提现审核", value: "9" },
+      ],
+      highlights: ["动作直达", "低层级", "高频操作"],
+    },
+    G: {
+      label: "Flow Control",
+      value: "4",
+      suffix: " steps",
+      title: "流程融合推荐型",
+      desc: "保留01-04运营流程，同时把关键中心和快捷动作融合到每个步骤里。",
+      stats: [
+        { label: "流程步骤", value: "4" },
+        { label: "核心入口", value: "25" },
+        { label: "AI建议", value: "3" },
+      ],
+      highlights: ["编号流程", "中心+动作", "推荐方案"],
+    },
+  };
+
+  // 切换分组展开/收起
+  const toggleGroup = (groupName: string) => {
+    setCollapsedGroups(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(groupName)) {
+        newSet.delete(groupName);
+      } else {
+        newSet.add(groupName);
+      }
+      return newSet;
+    });
+  };
+
+  // Verification Code Logic
+  const [countdown, setCountdown] = useState(0);
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const handleSendCode = () => {
+    if (countdown > 0) return;
+    setCountdown(60);
+    const timer = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
+
+  // Navigation Configuration
+  const navTabs = [
+    { id: "home", icon: MessageSquare, label: "消息" }, // Message List
+    { id: "task", icon: Zap, label: "搞钱" },
+    { id: "market", icon: ShoppingBag, label: "市场" },
+    { id: "workspace", icon: Briefcase, label: "工作" },
+    { id: "profile", icon: User, label: "我的" },
+  ];
+
+  // Helper to handle chat selection
+  const handleChatSelect = (chat: any) => {
+    setActiveChat(chat);
+    setActivePage("chat_detail");
+  };
+
+  const handleSelectionNavigate = (page: string, params?: any) => {
+    if (page === "back") {
+      setActivePage("workspace");
+      return;
+    }
+    if (page === "purchase") {
+      const productIds = params?.productIds || [];
+      setPendingPurchaseProductIds(productIds);
+      setTransferredSelectionProductIds((ids) => Array.from(new Set([...ids, ...productIds])));
+      setPendingPurchaseProducts(Array.isArray(params?.productData) ? params.productData : params?.productData ? [params.productData] : []);
+    }
+    setActivePage(page);
+    if (params?.productId) {
+      setActiveProductId(params.productId);
+    }
+    if (params?.productData) {
+      setActiveAuditProduct(params.productData);
+    }
+  };
+
+  const handleProductAuthAction = (product: any, action: string) => {
+    if (action === "申请授权" || action === "查看进度") {
+      setAuthProgressProduct(product);
+      setShowAuthProgressModal(true);
+    }
+  };
+
+  return (
+    <LevelProvider>
+      <CartBadgeProvider>
+        <div className="w-full h-full relative bg-white overflow-hidden flex flex-col">
+        {activePage === "login" ? (
+        <div className="flex-1 flex flex-col bg-black relative overflow-hidden h-full overflow-y-auto no-scrollbar">
+          {/* Background - using Boss style black/green */}
+          <div className="absolute inset-0 bg-black z-0 pointer-events-none">
+            <div className="absolute top-[-10%] right-[-10%] w-[300px] h-[300px] bg-[#CCFF00] rounded-full blur-[120px] opacity-10 animate-pulse"></div>
+            <div className="absolute bottom-[-10%] left-[-10%] w-[300px] h-[300px] bg-purple-600 rounded-full blur-[120px] opacity-10"></div>
+          </div>
+
+          {/* Top Logo Section */}
+          <div className="absolute top-[60px] left-0 w-full px-8 flex justify-between items-center z-40">
+            {/* 左侧：BOSS文字 - 强化赛博朋克霓虹效果 */}
+            <div className="flex items-end select-none relative">
+              {/* 霓虹光晕背景 */}
+              <div className="absolute -inset-2 bg-[#CCFF00] opacity-20 blur-xl rounded-lg"></div>
+              
+              {/* BOSS文字 */}
+              <span
+                className="font-extrabold text-[28px] leading-none text-[#CCFF00] italic tracking-tighter relative z-10"
+                style={{
+                  fontFamily: "system-ui",
+                  textShadow: "0 0 10px rgba(204, 255, 0, 0.8), 0 0 20px rgba(204, 255, 0, 0.6), 0 0 30px rgba(204, 255, 0, 0.4), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000",
+                }}
+              >
+                BOSS
+              </span>
+              
+              {/* 养成式文字 */}
+              <span 
+                className="font-black text-[22px] leading-none text-white ml-1 tracking-tighter relative z-10"
+                style={{
+                  textShadow: "0 0 8px rgba(255, 255, 255, 0.5), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000",
+                }}
+              >
+                养成式！
+              </span>
+              
+              {/* 扫描线效果 */}
+              <div className="absolute inset-0 bg-[linear-gradient(0deg,transparent_0%,rgba(204,255,0,0.1)_50%,transparent_100%)] bg-[length:100%_4px] pointer-events-none animate-[scan_2s_linear_infinite]"></div>
+            </div>
+            
+            {/* 右侧：赛博朋克胶囊 - 增强科技感 */}
+            <div className="relative">
+              {/* 外发光 */}
+              <div className="absolute inset-0 bg-[#CCFF00] opacity-20 blur-md rounded-full"></div>
+              
+              {/* 主胶囊容器 */}
+              <div className="relative flex items-center bg-black/50 backdrop-blur-md border-2 border-[#CCFF00]/30 rounded-full h-[32px] px-3 gap-3 shadow-[0_0_15px_rgba(204,255,0,0.3)]">
+                {/* 左侧装饰点阵 */}
+                <div className="flex gap-[3px]">
+                  <div className="w-1 h-1 rounded-full bg-[#CCFF00] animate-pulse shadow-[0_0_4px_#CCFF00]"></div>
+                  <div className="w-1 h-1 rounded-full bg-[#CCFF00] animate-pulse [animation-delay:0.2s] shadow-[0_0_4px_#CCFF00]"></div>
+                  <div className="w-1 h-1 rounded-full bg-[#CCFF00] animate-pulse [animation-delay:0.4s] shadow-[0_0_4px_#CCFF00]"></div>
+                </div>
+                
+                {/* 分隔线 - 霓虹效果 */}
+                <div className="w-[1px] h-3.5 bg-gradient-to-b from-transparent via-[#CCFF00] to-transparent shadow-[0_0_4px_#CCFF00]"></div>
+                
+                {/* 右侧核心指示器 */}
+                <div className="relative w-3.5 h-3.5">
+                  {/* 旋转边框 */}
+                  <div className="absolute inset-0 rounded-full border-[1.5px] border-[#CCFF00] animate-spin [animation-duration:3s] shadow-[0_0_6px_#CCFF00]"></div>
+                  {/* 中心点 */}
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#CCFF00] animate-pulse shadow-[0_0_8px_#CCFF00]"></div>
+                  </div>
+                </div>
+                
+                {/* 内部光效流动 */}
+                <div className="absolute inset-0 rounded-full overflow-hidden">
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#CCFF00]/20 to-transparent animate-[shimmer_2s_ease-in-out_infinite]"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Content Section */}
+          <div className="flex-1 flex flex-col pt-40 px-8 relative z-20 pb-10">
+            <div className="w-full space-y-5">
+              <div className="text-center mb-8">
+                <h2 className="text-[18px] font-black text-white mb-3 tracking-wide">
+                  Boss养成计划启动
+                </h2>
+                <p className="text-[12px] text-gray-400 font-normal tracking-wider">
+                  让商业游戏化，让赚钱趣味化，让养成AI化
+                </p>
+              </div>
+
+              {/* Inputs */}
+              <div className="space-y-4">
+                {/* Phone Input */}
+                <div className="relative">
+                  <div className="absolute left-6 top-1/2 -translate-y-1/2">
+                    <Smartphone className="w-4 h-4 text-gray-400 stroke-[1.5]" />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="手机号码"
+                    className="w-full pl-[50px] pr-[16px] h-[48px] rounded-[30px] border-[1.5px] border-white/20 text-sm font-normal text-white placeholder:text-gray-600 focus:outline-none focus:ring-4 focus:ring-[#CCFF00]/10 focus:border-[#CCFF00] bg-white/5 transition-all shadow-sm"
+                  />
+                </div>
+
+                {/* Code Input */}
+                <div className="relative">
+                  <div className="absolute left-6 top-1/2 -translate-y-1/2">
+                    <MessageSquare className="w-4 h-4 text-gray-400 stroke-[1.5]" />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="验证码"
+                    className="w-full pl-[50px] pr-32 h-[48px] rounded-[30px] border-[1.5px] border-white/20 text-sm font-normal text-white placeholder:text-gray-600 focus:outline-none focus:ring-4 focus:ring-[#CCFF00]/10 focus:border-[#CCFF00] bg-white/5 transition-all shadow-sm"
+                  />
+                  <button
+                    onClick={handleSendCode}
+                    disabled={countdown > 0}
+                    className={`absolute right-1.5 top-1/2 -translate-y-1/2 h-9 rounded-full px-4 text-[12px] font-bold transition-all flex items-center justify-center ${
+                      countdown > 0
+                        ? "bg-white/10 text-gray-400 cursor-not-allowed border border-white/10"
+                        : "bg-[#CCFF00] hover:bg-[#b3ff00] text-black"
+                    }`}
+                  >
+                    {countdown > 0
+                      ? `${countdown}s`
+                      : "发送验证码"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Checkbox */}
+              <div className="flex items-center justify-center gap-2 mt-2">
+                <div className="w-3 h-3 rounded-[3px] bg-[#CCFF00] flex items-center justify-center shadow-sm cursor-pointer">
+                  <CheckCircle className="w-2.5 h-2.5 text-black fill-current" />
+                </div>
+                <span className="text-[10px] text-gray-400 font-normal">
+                  我已阅读并同意Boss养成系《用户协议》和《隐私政策》
+                </span>
+              </div>
+
+              {/* Login Button */}
+              <div className="mt-2 relative z-[100] pointer-events-auto">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActivePage("home");
+                  }}
+                  className="w-full h-[48px] bg-[#CCFF00] text-black rounded-full text-sm font-bold shadow-[0_0_20px_rgba(204,255,0,0.3)] hover:shadow-[0_0_30px_rgba(204,255,0,0.4)] transition-all active:scale-95 flex items-center justify-center gap-2 relative cursor-pointer z-[100]"
+                >
+                  立即启动
+                </button>
+              </div>
+
+              {/* Third Party Login */}
+              <div className="flex flex-col items-center relative mt-4 mb-2">
+                <div className="flex items-center gap-4 mb-4 w-full px-4">
+                  <div className="h-[1px] bg-white/10 flex-1"></div>
+                  <span className="text-[10px] text-gray-500 font-medium">
+                    其他登录方式
+                  </span>
+                  <div className="h-[1px] bg-white/10 flex-1"></div>
+                </div>
+                <div className="flex gap-8 relative z-10">
+                  <button
+                    onClick={() =>
+                      setActivePage("local_phone_select")
+                    }
+                    className="w-10 h-10 rounded-full bg-[#29CFFF] flex items-center justify-center text-white shadow-lg shadow-blue-500/20 hover:scale-110 transition-transform"
+                  >
+                    <Smartphone className="w-5 h-5 fill-current" />
+                  </button>
+                  <button
+                    onClick={() => setActivePage("wechat_auth")}
+                    className="w-10 h-10 rounded-full bg-[#07C160] flex items-center justify-center text-white shadow-lg shadow-green-500/20 hover:scale-110 transition-transform"
+                  >
+                    <div className="relative w-6 h-6">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        className="w-full h-full"
+                      >
+                        <path d="M17.472 14.382c.297-.132.575-.293.833-.486 1.87-1.42 1.87-3.737 0-5.157-1.72-1.304-4.52-1.304-6.24 0-1.734 1.314-1.854 3.414-.306 4.888l-.297 1.637 1.696-.86c.64.215 1.32.327 2.013.328 2.228 0 4.035-1.504 4.035-3.36 0-1.855-1.807-3.36-4.035-3.36s-4.035 1.505-4.035 3.36c0 .822.355 1.577.935 2.15.545.54 1.284.852 2.083.89l-.273 1.51c-.04.22.19.395.39.295l1.597-.803c.594.195 1.226.297 1.865.297 2.07 0 3.748-1.397 3.748-3.12 0-1.722-1.678-3.12-3.748-3.12z" />
+                      </svg>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {/* Referrer Info */}
+              <div className="w-full bg-white/5 backdrop-blur-sm rounded-xl p-3 border border-white/10 shadow-sm relative z-10 mb-8">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gray-800 overflow-hidden border border-white/20 shadow-sm shrink-0 mt-0.5">
+                    <ImageWithFallback
+                      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&q=80"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    {/* Row 1: Role Label + Name + Copy Name */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] bg-[#CCFF00]/10 text-[#CCFF00] px-1.5 py-0.5 rounded-[4px] font-medium shrink-0">
+                        推荐人
+                      </span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-xs font-bold text-white truncate">
+                          Sarah (张经理)
+                        </span>
+                        <button
+                          className="text-gray-500 hover:text-[#CCFF00] transition-colors p-0.5 cursor-pointer active:scale-95"
+                          title="复制名字"
+                          onClick={() =>
+                            copyToClipboard("Sarah (张经理)")
+                          }
+                        >
+                          <Copy className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Row 2: ID + Copy */}
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1 text-[10px] text-gray-500">
+                        <span>ID:</span>
+                        <span className="font-medium text-gray-300">
+                          882910
+                        </span>
+                      </div>
+                      <button
+                        className="text-gray-500 hover:text-[#CCFF00] transition-colors p-0.5 cursor-pointer active:scale-95"
+                        title="复制ID"
+                        onClick={() =>
+                          copyToClipboard("882910")
+                        }
+                      >
+                        <Copy className="w-3 h-3" />
+                      </button>
+                    </div>
+
+                    {/* Row 3: WeChat ID + Copy */}
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1 text-[10px] text-gray-500">
+                        <span>微信号:</span>
+                        <span className="font-medium text-gray-300">
+                          BOSS_SARAH
+                        </span>
+                      </div>
+                      <button
+                        className="text-gray-500 hover:text-[#CCFF00] transition-colors p-0.5 cursor-pointer active:scale-95"
+                        title="复制微信号"
+                        onClick={() =>
+                          copyToClipboard("BOSS_SARAH")
+                        }
+                      >
+                        <Copy className="w-3 h-3" />
+                      </button>
+                    </div>
+
+                    {/* Row 4: Phone + Direct Call */}
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1 text-[10px] text-gray-500">
+                        <span>手机号:</span>
+                        <span className="font-medium text-gray-300">
+                          138 8888 8888
+                        </span>
+                      </div>
+                      <a
+                        href="tel:13888888888"
+                        className="flex items-center gap-1 bg-[#CCFF00]/10 hover:bg-[#CCFF00]/20 text-[#CCFF00] px-2 py-0.5 rounded-full transition-colors text-[10px] font-medium no-underline active:scale-95"
+                      >
+                        <Phone className="w-2.5 h-2.5 fill-current" />
+                        拨打
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : activePage === "wechat_auth" ? (
+        <div
+          className="w-full h-full flex flex-col bg-black relative overflow-visible"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {/* Top Bar */}
+          <div className="absolute top-[50px] left-0 w-full px-4 flex items-center justify-between z-10">
+            <button
+              onClick={() => setActivePage("login")}
+              className="p-2 -ml-2"
+            >
+              <ArrowLeft className="w-5 h-5 text-white" />
+            </button>
+            <span className="text-[17px] font-medium text-white">
+              微信登录
+            </span>
+            <div className="w-9"></div>
+          </div>
+
+          {/* Content */}
+          <div className="flex-1 px-8 pt-32 flex flex-col items-center">
+            <div className="relative group mb-4">
+              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#29CFFF] to-[#4FD1C5] flex items-center justify-center shadow-lg overflow-hidden relative border-2 border-white/10">
+                <span
+                  className="font-extrabold text-white text-lg italic tracking-tighter"
+                  style={{ fontFamily: "system-ui" }}
+                >
+                  Boss
+                </span>
+              </div>
+            </div>
+            <h2 className="text-lg font-bold text-white mb-8">
+              Boss 养成式
+            </h2>
+
+            <div className="w-full border-t border-white/10 mb-8"></div>
+
+            <div className="w-full">
+              <h3 className="text-base font-bold text-white mb-3">
+                申请获取以下权限
+              </h3>
+              <p className="text-sm text-gray-400 mb-6">
+                获得你的公开信息（昵称、头像、地区及性别）
+              </p>
+
+              <div className="flex items-center gap-3 p-3 bg-white/5 rounded-lg border border-white/10">
+                <div className="w-10 h-10 rounded-lg bg-gray-800 flex items-center justify-center text-gray-400">
+                  <User className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-white">
+                    微信用户
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    微信个人信息
+                  </p>
+                </div>
+                <CheckCircle className="w-5 h-5 text-[#07C160] ml-auto" />
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Buttons */}
+          <div className="px-8 pb-12 w-full space-y-3">
+            <button
+              onClick={() => setActivePage("phone_bind")}
+              className="w-full h-12 bg-[#07C160] text-white rounded-lg text-base font-bold flex items-center justify-center hover:bg-[#06ad56] transition-colors"
+            >
+              允许
+            </button>
+            <button
+              onClick={() => setActivePage("login")}
+              className="w-full h-12 bg-white/10 text-gray-400 rounded-lg text-base font-medium flex items-center justify-center hover:bg-white/20 transition-colors"
+            >
+              拒绝
+            </button>
+          </div>
+        </div>
+      ) : activePage === "local_phone_select" ? (
+        <div className="w-full h-full flex flex-col bg-black relative">
+          <div className="absolute top-[50px] left-0 w-full px-4 flex items-center z-10">
+            <button
+              onClick={() => setActivePage("login")}
+              className="p-2 -ml-2"
+            >
+              <ArrowLeft className="w-5 h-5 text-white" />
+            </button>
+          </div>
+
+          <div className="flex-1 flex flex-col items-center justify-center px-8 pb-20">
+            <div className="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center mb-6">
+              <Smartphone className="w-10 h-10 text-[#CCFF00]" />
+            </div>
+            <h2 className="text-2xl font-black text-white mb-2">
+              138 **** 8888
+            </h2>
+            <p className="text-xs text-gray-500 mb-12">
+              中国电信提供认证服务
+            </p>
+
+            <button
+              onClick={() => {
+                setPhoneNumber("138 8888 8888");
+                setActivePage("phone_bind");
+                handleSendCode();
+              }}
+              className="w-full h-12 bg-[#CCFF00] text-black rounded-full text-base font-bold flex items-center justify-center shadow-lg shadow-[#CCFF00]/20 hover:scale-[1.02] active:scale-95 transition-all mb-4"
+            >
+              本机号码一键登录
+            </button>
+
+            <button
+              onClick={() => {
+                setPhoneNumber("");
+                setActivePage("phone_bind");
+              }}
+              className="text-gray-400 text-sm hover:text-white transition-colors"
+            >
+              使用其他号码
+            </button>
+          </div>
+        </div>
+      ) : activePage === "phone_bind" ? (
+        <div className="w-full h-full flex flex-col bg-black relative overflow-visible">
+          {/* Top Bar */}
+          <div className="absolute top-[50px] left-0 w-full px-4 flex items-center justify-between z-10 text-white">
+            <button
+              onClick={() => setActivePage("wechat_auth")}
+              className="p-2 -ml-2"
+            >
+              <ArrowLeft className="w-5 h-5 text-white" />
+            </button>
+            <span className="text-[17px] font-medium text-white">
+              ����定��机
+            </span>
+            <div className="w-9"></div>
+          </div>
+
+          <div className="pt-32 pb-10 px-8 flex flex-col w-full h-full">
+            <div className="text-center mb-10">
+              <h2 className="text-[20px] font-black text-white mb-3">
+                完善账号信息
+              </h2>
+              <p className="text-[12px] text-gray-400">
+                请绑定手机号以同步您的商业数据
+              </p>
+            </div>
+
+            <button
+              onClick={() => setActivePage("register_success")}
+              className="w-full h-12 bg-[#CCFF00] text-black rounded-full text-base font-bold flex items-center justify-center shadow-lg shadow-[#CCFF00]/20 hover:scale-[1.02] active:scale-95 transition-all mb-6 mt-8"
+            >
+              <Smartphone className="w-5 h-5 mr-2" />
+              本机号码一键绑定 (138****8888)
+            </button>
+
+            {/* One Click Button */}
+
+            <div className="relative flex items-center justify-center mb-8">
+              <div className="h-[1px] bg-white/10 w-full absolute"></div>
+              <span className="bg-black px-3 text-xs text-gray-500 relative z-10">
+                或手动填写
+              </span>
+            </div>
+
+            {/* Inputs */}
+            <div className="space-y-4">
+              <div className="relative">
+                <div className="absolute left-6 top-1/2 -translate-y-1/2">
+                  <Smartphone className="w-4 h-4 text-gray-400 stroke-[1.5]" />
+                </div>
+                <input
+                  type="text"
+                  value={phoneNumber}
+                  onChange={(e) =>
+                    setPhoneNumber(e.target.value)
+                  }
+                  placeholder="请输入手机号"
+                  className="w-full pl-[50px] pr-[16px] h-[48px] rounded-[30px] border-[1.5px] border-white/20 text-sm font-normal text-white placeholder:text-gray-600 focus:outline-none focus:ring-4 focus:ring-[#CCFF00]/10 focus:border-[#CCFF00] bg-white/5 transition-all"
+                />
+              </div>
+
+              <div className="relative">
+                <div className="absolute left-6 top-1/2 -translate-y-1/2">
+                  <MessageSquare className="w-4 h-4 text-gray-400 stroke-[1.5]" />
+                </div>
+                <input
+                  type="text"
+                  placeholder="验证码"
+                  className="w-full pl-[50px] pr-32 h-[48px] rounded-[30px] border-[1.5px] border-white/20 text-sm font-normal text-white placeholder:text-gray-600 focus:outline-none focus:ring-4 focus:ring-[#CCFF00]/10 focus:border-[#CCFF00] bg-white/5 transition-all"
+                />
+                <button
+                  onClick={handleSendCode}
+                  disabled={countdown > 0}
+                  className={`absolute right-1.5 top-1/2 -translate-y-1/2 h-9 rounded-full px-4 text-[12px] font-bold transition-all flex items-center justify-center ${
+                    countdown > 0
+                      ? "bg-white/10 text-gray-400 cursor-not-allowed border border-white/10"
+                      : "bg-[#CCFF00] hover:bg-[#b3ff00] text-black"
+                  }`}
+                >
+                  {countdown > 0
+                    ? `${countdown}s`
+                    : "获取验证码"}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1"></div>
+
+            {/* Submit */}
+            <button
+              onClick={() => setActivePage("register_success")}
+              className="w-full h-12 bg-[#CCFF00] text-black rounded-full text-base font-bold flex items-center justify-center shadow-lg shadow-[#CCFF00]/20 hover:scale-[1.02] active:scale-95 transition-all mt-8"
+            >
+              确定并登录
+            </button>
+          </div>
+        </div>
+      ) : activePage === "register_success" ? (
+        <div className="w-full h-full flex flex-col bg-black relative overflow-visible">
+          {/* Top Bar */}
+          <div className="absolute top-[50px] left-0 w-full px-4 flex items-center justify-between z-10">
+            <button
+              onClick={() => setActivePage("login")}
+              className="p-2 -ml-2"
+            >
+              <ArrowLeft className="w-5 h-5 text-white" />
+            </button>
+            <span className="text-[17px] font-medium text-white">
+              注册成功
+            </span>
+            <div className="w-9"></div>
+          </div>
+
+          <div className="pt-28 pb-10 px-6 flex flex-col items-center w-full overflow-y-auto no-scrollbar">
+            {/* Success Header */}
+            <div className="flex flex-col items-center mb-8">
+              <div className="w-16 h-16 rounded-full bg-[#CCFF00]/10 flex items-center justify-center mb-4">
+                <CheckCircle className="w-8 h-8 text-[#CCFF00] fill-current" />
+              </div>
+              <h2 className="text-xl font-bold text-white mb-1">
+                恭喜成为 Boss
+              </h2>
+              <p className="text-sm text-gray-400">
+                您的专属账号已开通
+              </p>
+            </div>
+
+            {/* Wechat Group Card */}
+            <div className="w-full bg-gradient-to-br from-[#29CFFF] to-[#4FD1C5] rounded-2xl p-4 text-white mb-6 relative overflow-hidden shadow-lg shadow-cyan-900/20">
+              <div className="relative z-10 flex items-center justify-between gap-4">
+                <div className="flex flex-col items-start">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <div className="p-1 bg-white/20 rounded-lg backdrop-blur-sm">
+                      <MessageSquare className="w-3.5 h-3.5 text-white fill-current" />
+                    </div>
+                    <h3 className="text-base font-bold">
+                      核心经销商群
+                    </h3>
+                  </div>
+                  <p className="text-[10px] text-white/90 mb-3 max-w-[150px] leading-relaxed font-medium opacity-90">
+                    获取最新货源资讯与扶持政策，与 500+ Boss
+                    共同成长
+                  </p>
+                  <div className="inline-flex items-center gap-1 bg-white/10 border border-white/20 backdrop-blur-md px-2 py-1 rounded-lg text-[9px] text-white font-medium">
+                    <Sparkles className="w-2.5 h-2.5" />
+                    <span>长按二维码加入</span>
+                  </div>
+                </div>
+
+                <div className="w-20 h-20 bg-white p-1.5 rounded-xl shadow-inner shrink-0 rotate-1">
+                  <div className="w-full h-full bg-gray-900 flex items-center justify-center text-gray-500 text-xs rounded-lg overflow-hidden">
+                    <img
+                      src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=WechatGroup"
+                      alt="QR Code"
+                      className="w-full h-full object-contain mix-blend-multiply opacity-90"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Decor */}
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full translate-x-1/2 -translate-y-1/2 blur-2xl"></div>
+              <div className="absolute bottom-0 left-0 w-24 h-24 bg-black/5 rounded-full -translate-x-1/2 translate-y-1/2 blur-xl"></div>
+            </div>
+
+            {/* Contact Cards Grid Layout */}
+            <div className="w-full space-y-3">
+              <h3 className="text-sm font-bold text-white pl-1">
+                专属服务团队
+              </h3>
+
+              <div className="grid grid-cols-2 gap-3">
+                {/* Referrer Card */}
+                <div className="bg-white/5 rounded-xl p-3 border border-white/10 shadow-sm relative z-10 flex flex-col gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-full bg-gray-800 overflow-hidden border border-white/10 shadow-sm shrink-0">
+                      <ImageWithFallback
+                        src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&q=80"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 overflow-hidden">
+                      <div className="flex items-center gap-1">
+                        <span className="text-[9px] bg-[#CCFF00]/10 text-[#CCFF00] px-1 py-[1px] rounded-[3px] font-medium whitespace-nowrap">
+                          推荐人
+                        </span>
+                      </div>
+                      <div
+                        className="flex items-center gap-1 cursor-pointer group hover:bg-white/5 px-1 -ml-1 rounded transition-colors"
+                        onClick={() => copyToClipboard("Sarah")}
+                        title="点击复制微信号"
+                      >
+                        <p className="text-[11px] font-bold text-white truncate mt-0.5 group-hover:text-[#CCFF00] transition-colors">
+                          Sarah
+                        </p>
+                        <Copy className="w-3 h-3 text-gray-500 group-hover:text-[#CCFF00] transition-colors mt-0.5" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 pt-1 border-t border-white/5">
+                    <div className="flex justify-between items-center text-[10px]">
+                      <span className="text-gray-500">
+                        ID: 882910
+                      </span>
+                      <button className="text-gray-500 hover:text-white p-1 rounded-md hover:bg-white/5 transition-colors">
+                        <Copy className="w-3 h-3" />
+                      </button>
+                    </div>
+                    <div className="flex justify-between items-center text-[10px]">
+                      <span className="text-gray-500">
+                        WeChat
+                      </span>
+                      <button className="text-gray-500 hover:text-white p-1 rounded-md hover:bg-white/5 transition-colors">
+                        <Copy className="w-3 h-3" />
+                      </button>
+                    </div>
+                    <a
+                      href="tel:13888888888"
+                      className="flex items-center justify-center gap-1 bg-[#CCFF00] text-black w-full py-1.5 rounded-lg text-[10px] font-bold mt-1 active:scale-95 transition-transform no-underline hover:bg-[#b3ff00]"
+                    >
+                      <Phone className="w-3 h-3" />
+                      <span>拨打电话</span>
+                    </a>
+                  </div>
+                </div>
+
+                {/* Support Card */}
+                <div className="bg-white/5 rounded-xl p-3 border border-white/10 shadow-sm relative z-10 flex flex-col justify-between">
+                  <div>
+                    <div className="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20 text-blue-400 mb-2">
+                      <MessageSquare className="w-4 h-4 fill-current" />
+                    </div>
+                    <h4 className="text-[11px] font-bold text-white">
+                      平台客服
+                    </h4>
+                    <p className="text-[9px] text-gray-500 mt-0.5 leading-tight">
+                      全天在线
+                      <br />
+                      解答问题
+                    </p>
+                  </div>
+
+                  <button className="flex items-center justify-center gap-1 bg-white/10 border border-white/10 text-white w-full py-1.5 rounded-lg text-[10px] font-bold mt-2 hover:bg-white/20 active:scale-95 transition-all">
+                    联系客服
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="w-full h-10"></div>
+          </div>
+
+          {/* Bottom Action */}
+          <div className="absolute bottom-0 w-full p-6 bg-black border-t border-white/5 pb-10">
+            <button
+              onClick={() => setActivePage("home")}
+              className="w-full h-12 bg-[#CCFF00] text-black rounded-full text-base font-bold flex items-center justify-center shadow-lg shadow-[#CCFF00]/20 hover:scale-[1.02] active:scale-95 transition-all"
+            >
+              进入经营中心
+            </button>
+          </div>
+        </div>
+      ) : activePage === "register_failed" ? (
+        <div className="w-full h-full flex flex-col bg-black relative overflow-visible">
+          {/* Top Bar */}
+          <div className="absolute top-[50px] left-0 w-full px-4 flex items-center justify-between z-10">
+            <button
+              onClick={() => setActivePage("login")}
+              className="p-2 -ml-2"
+            >
+              <ArrowLeft className="w-5 h-5 text-white" />
+            </button>
+            <span className="text-[17px] font-medium text-white">
+              注册失败
+            </span>
+            <div className="w-9"></div>
+          </div>
+
+          <div className="pt-32 pb-10 px-6 flex flex-col items-center flex-1 w-full overflow-y-auto no-scrollbar">
+            {/* Failed Header */}
+            <div className="flex flex-col items-center mb-8">
+              <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
+                <X className="w-8 h-8 text-red-500 fill-current" />
+              </div>
+              <h2 className="text-xl font-bold text-white mb-1">
+                注册申请未通过
+              </h2>
+              <p className="text-sm text-gray-500 text-center px-4">
+                您的账户审核未通过，暂时无法访问。
+              </p>
+            </div>
+
+            {/* Error Info Card */}
+            <div className="w-full bg-red-900/10 rounded-xl p-5 border border-red-500/20 mb-6">
+              <div className="flex items-start gap-3">
+                <div className="w-5 h-5 rounded-full bg-red-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-1 h-3 bg-red-500 rounded-full"></div>
+                  <div className="absolute w-1 h-3 bg-red-500 rounded-full rotate-90"></div>
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-red-400 mb-1">
+                    审核驳回原因
+                  </h4>
+                  <p className="text-xs text-red-300/80 leading-relaxed">
+                    系统检测到您的手机号已绑定其他区域经销商账号。根据平台规则，同一手机号不能重复注册不同区域。
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Support Contact */}
+            <div className="w-full space-y-4">
+              <p className="text-xs text-center text-gray-500">
+                如有疑问，请联系平台客服或推荐人
+              </p>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button className="h-12 bg-white/5 text-white rounded-xl flex items-center justify-center gap-2 font-medium border border-white/10 hover:bg-white/10 active:scale-95 transition-all shadow-sm">
+                  <MessageSquare className="w-4 h-4 text-gray-400" />
+                  联系客服
+                </button>
+                <button className="h-12 bg-white/5 text-white rounded-xl flex items-center justify-center gap-2 font-medium border border-white/10 hover:bg-white/10 active:scale-95 transition-all shadow-sm">
+                  <User className="w-4 h-4 text-gray-400" />
+                  联系推荐人
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1"></div>
+
+            {/* Bottom Action */}
+            <div className="w-full space-y-3 pb-8">
+              <button
+                onClick={() => setActivePage("login")}
+                className="w-full h-12 bg-white/10 text-white rounded-full text-base font-bold flex items-center justify-center hover:bg-white/20 active:scale-95 transition-all"
+              >
+                返回登录页
+              </button>
+              <button className="w-full h-12 text-gray-500 text-sm font-medium flex items-center justify-center hover:text-white transition-colors">
+                重新提交申请
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : activePage === "chat_detail" ? (
+        // Chat Detail View
+        <div className="w-full h-full flex flex-col bg-[#F5F5F5] relative">
+          <div className="bg-white px-4 pt-12 pb-2.5 flex items-center justify-between border-b border-gray-100 sticky top-0 z-10">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setActivePage("home")}
+                className="w-8 h-8 -ml-2 hover:bg-gray-50 rounded-full transition-colors flex items-center justify-center"
+              >
+                <ChevronRight className="w-5 h-5 text-gray-900 rotate-180" />
+              </button>
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center relative overflow-hidden shrink-0 bg-gray-100">
+                  {activeChat?.avatarUrl ? (
+                    <img
+                      src={activeChat.avatarUrl}
+                      alt={activeChat?.name || "AI assistant"}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Bot className="w-5 h-5 text-gray-500" />
+                  )}
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-bold text-gray-900 leading-none">
+                    {activeChat?.name || "User"}
+                  </span>
+                  <span className="text-[10px] text-gray-400 mt-1">
+                    {activeChat?.tag || "AI助手"} · 在线
+                  </span>
+                </div>
+              </div>
+            </div>
+            <button className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-600">
+              <Menu className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 px-4 py-4 overflow-y-auto pb-24 bg-[#F5F5F5]">
+            <div className="flex flex-col gap-4">
+              {/* Time */}
+              <div className="flex justify-center">
+                <span className="text-[10px] text-gray-400 bg-gray-200/50 px-2 py-0.5 rounded-full">
+                  今天 {activeChat?.time || "10:23"}
+                </span>
+              </div>
+
+              {/* Msg 1 */}
+              <div className="flex items-start gap-3 animate-in slide-in-from-left-2 duration-300 fade-in">
+                <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
+                  {activeChat?.avatarUrl ? (
+                    <img
+                      src={activeChat.avatarUrl}
+                      alt={activeChat?.name || "AI assistant"}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Bot className="w-4 h-4 text-gray-500" />
+                  )}
+                </div>
+                <div className="flex flex-col gap-1 max-w-[82%]">
+                  <span className="text-[10px] text-gray-500 ml-1">
+                    {activeChat?.tag || "AI助手"}
+                  </span>
+                  <div className="bg-white p-3.5 rounded-2xl rounded-tl-md shadow-sm border border-gray-100 overflow-hidden relative group">
+                    <h3 className="font-bold text-gray-900 mb-1">
+                      {activeChat?.msg || "消息提醒"}
+                    </h3>
+                    <p className="text-xs text-gray-600 mb-3 leading-relaxed">
+                      {activeChat?.preview || "我已经为你整理好这条消息的重点内容。"}
+                    </p>
+
+                    <div className="bg-gray-50 rounded-xl p-3 border border-gray-100 flex gap-3 mb-3 active:bg-gray-100 transition-colors cursor-pointer">
+                      <div className="w-11 h-11 rounded-xl bg-black flex items-center justify-center shrink-0">
+                        {activeChat?.icon ? (
+                          <activeChat.icon className="w-5 h-5 text-[#CCFF00]" />
+                        ) : (
+                          <Sparkles className="w-5 h-5 text-[#CCFF00]" />
+                        )}
+                      </div>
+                      <div className="flex flex-col justify-center min-w-0">
+                        <span className="text-xs font-bold text-gray-900">
+                          {activeChat?.category || "业务"}处理建议
+                        </span>
+                        <span className="text-[10px] text-gray-500 truncate">
+                          关键指标 {activeChat?.metric || "--"} · 可立即跟进
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        if (activeChat?.category === "选品") {
+                          setWorkspaceRole("supplier");
+                          setActivePage("supply_center");
+                        } else if (activeChat?.category === "经营") {
+                          setActivePage("task");
+                        } else {
+                          setActivePage("workspace");
+                        }
+                      }}
+                      className="w-full h-8 bg-[#CCFF00] text-black text-xs font-bold rounded-lg hover:bg-[#b3ff00] transition-colors shadow-sm active:scale-95"
+                    >
+                      {activeChat?.btn || "立即处理"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* User reply */}
+              <div className="flex justify-end animate-in slide-in-from-right-2 duration-300 fade-in delay-100 fill-mode-backwards">
+                <div className="max-w-[78%] bg-[#CCFF00] text-black rounded-2xl rounded-tr-md px-3.5 py-2.5 shadow-sm">
+                  <p className="text-xs leading-relaxed font-medium">
+                    收到，先帮我把重点事项整理一下。
+                  </p>
+                </div>
+              </div>
+
+              {/* Msg 2 */}
+              <div className="flex items-start gap-3 animate-in slide-in-from-left-2 duration-300 fade-in delay-150 fill-mode-backwards">
+                <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
+                  {activeChat?.avatarUrl ? (
+                    <img
+                      src={activeChat.avatarUrl}
+                      alt={activeChat?.name || "AI assistant"}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Bot className="w-4 h-4 text-gray-500" />
+                  )}
+                </div>
+                <div className="flex flex-col gap-2 max-w-[82%]">
+                  <div className="bg-white p-3.5 rounded-2xl rounded-tl-md shadow-sm border border-gray-100">
+                    <h3 className="font-bold text-gray-900 text-sm mb-2">
+                      我建议你先看这 3 件事
+                    </h3>
+                    {[
+                      `确认${activeChat?.category || "业务"}事项是否需要今天处理`,
+                      `查看指标 ${activeChat?.metric || "--"} 背后的明细`,
+                      "处理完成后同步到任务看板，避免遗漏",
+                    ].map((text, index) => (
+                      <div key={text} className="flex items-start gap-2 py-1.5">
+                        <span className="mt-0.5 w-4 h-4 rounded-full bg-[#CCFF00] text-black text-[10px] font-black flex items-center justify-center shrink-0">
+                          {index + 1}
+                        </span>
+                        <span className="text-xs leading-relaxed text-gray-700">{text}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {["查看详情", "标记已读", "稍后处理"].map((action) => (
+                      <button
+                        key={action}
+                        className="h-8 px-3 rounded-full bg-white border border-gray-100 text-[11px] font-bold text-gray-700 shadow-sm active:bg-gray-50"
+                      >
+                        {action}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-3 pt-2 pb-5">
+            <div className="flex items-center gap-2">
+              <button className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
+                <Plus className="w-4 h-4" />
+              </button>
+              <div className="flex-1 h-9 rounded-full bg-gray-100 px-3 flex items-center">
+                <span className="text-[12px] text-gray-400">输入消息...</span>
+              </div>
+              <button className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
+                <Smile className="w-4 h-4" />
+              </button>
+              <button className="h-9 px-3 rounded-full bg-[#CCFF00] text-black text-[12px] font-black">
+                发送
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        // Main App View
+        <>
+          {/* Header - Dynamic based on page config */}
+          {(() => {
+            // Page Configuration Object
+            const pageConfig: Record<string, { 
+              title: string; 
+              subtitle: string; 
+              level: 'primary' | 'secondary'; 
+              backTo?: string;
+            }> = {
+              // 一级主页面（黑色底）
+              home: { title: 'Boss成长助手', subtitle: 'Growth Assistant', level: 'primary' },
+              task: { title: '搞钱任务', subtitle: 'Daily Tasks', level: 'primary' },
+              market: { title: '项目市场', subtitle: 'Project Market', level: 'primary' },
+              profile: { title: '个人中心', subtitle: 'Personal Center', level: 'primary' },
+              workspace: { title: '工作台', subtitle: 'Workspace', level: 'primary' },
+              
+              // 二级页面（白色底）
+              supply_chain: { title: '供应链看板', subtitle: 'Supply Chain Dashboard', level: 'secondary', backTo: 'workspace' },
+              platform_supplier_management: { title: '供应商管理', subtitle: 'Supplier Management', level: 'secondary', backTo: 'workspace' },
+              supplier_mgr: { title: '供应商档案', subtitle: 'Supplier Archive', level: 'secondary', backTo: 'supply_chain' },
+              product_audit: { title: '货盘中心', subtitle: 'Supply Catalog Center', level: 'secondary', backTo: 'workspace' },
+              'product-audit-detail': { title: '商品审核详情', subtitle: 'Product Audit', level: 'secondary', backTo: 'product_audit' },
+              supply_center: { title: '供品中心', subtitle: 'Supply Center', level: 'secondary', backTo: 'workspace' },
+              supply_settlement: { title: '供应结算', subtitle: 'Supply Settlement', level: 'secondary', backTo: 'workspace' },
+              supplier_risk: { title: '风险审核', subtitle: 'Risk Audit', level: 'secondary', backTo: 'workspace' },
+              profit_config: { title: '分润配置', subtitle: 'G1-G5分润等级体系设置', level: 'secondary', backTo: 'workspace' },
+              recruit_config: { title: '招募配置', subtitle: 'Supplier Recruiting Commission', level: 'secondary', backTo: 'workspace' },
+              sales_profit_config: { title: '销售分润', subtitle: 'Sales Commission Config', level: 'secondary', backTo: 'workspace' },
+              product_profit_config: { title: '商品级分润', subtitle: 'Product Commission', level: 'secondary', backTo: 'profit_config' },
+              self_upload: { title: '商品上货', subtitle: 'Product Upload', level: 'secondary', backTo: 'workspace' },
+              invite_supplier: { title: '邀请供应商', subtitle: 'Invite Supplier', level: 'secondary', backTo: 'workspace' },
+              supplier_invite: { title: '供应链邀请', subtitle: 'Supply Partner Invitation', level: 'secondary', backTo: 'workspace' },
+              commission_detail: { title: '分润明细', subtitle: 'Commission Detail', level: 'secondary', backTo: 'workspace' },
+              agent_commission_config: { title: '代理销售佣金配置', subtitle: 'Agent Sales Commission', level: 'secondary', backTo: 'workspace' },
+              platform_commission_config: { title: 'D1-D5佣金配置', subtitle: 'D1-D5渠道代理体系设置', level: 'secondary', backTo: 'platform_mode' },
+              invite_chain: { title: '邀请链路', subtitle: 'Invite Chain', level: 'secondary', backTo: 'workspace' },
+              cloud_warehouse: { title: '云仓管理', subtitle: 'Cloud Warehouse', level: 'secondary', backTo: 'workspace' },
+              purchase: { title: '进货采购', subtitle: 'Sourcing Purchase Restock', level: 'secondary', backTo: 'workspace' },
+              weight_management: { title: '权重管理', subtitle: 'Weight Management', level: 'secondary', backTo: 'workspace' },
+              selection_manifest: { title: '选品清单', subtitle: 'Selection Manifest', level: 'secondary', backTo: 'workspace' },
+              product_library: { title: '商品库', subtitle: 'Product Library', level: 'secondary', backTo: 'workspace' },
+              supply_selection: { title: '货源选品', subtitle: 'Supply Selection', level: 'secondary', backTo: 'workspace' },
+              project_market: { title: '项目市场', subtitle: 'Project Market', level: 'secondary', backTo: 'workspace' },
+              project_detail: { title: '项目详情', subtitle: 'Project Detail', level: 'secondary', backTo: 'project_market' },
+              my_projects: { title: '我的项目', subtitle: 'My Projects', level: 'secondary', backTo: 'project_market' },
+              marketing_center: { title: '营销中心', subtitle: 'Marketing Center', level: 'secondary', backTo: 'workspace' },
+              activity_management: { title: '活动管理', subtitle: 'Activity Management', level: 'secondary', backTo: 'workspace' },
+              marketing_materials: { title: '营销素材', subtitle: 'Marketing Materials', level: 'secondary', backTo: 'workspace' },
+              agent_management: { title: '代理管理', subtitle: 'Agent Management', level: 'secondary', backTo: 'workspace' },
+              order_processing: { title: '订单处理', subtitle: 'Order Processing', level: 'secondary', backTo: 'workspace' },
+              data_analysis: { title: '数据分析', subtitle: 'Data Analysis', level: 'secondary', backTo: 'workspace' },
+              financial_settlement: { title: '财务结算', subtitle: 'Financial Settlement', level: 'secondary', backTo: 'workspace' },
+              distribution: { title: '分销管理', subtitle: 'Distribution', level: 'secondary', backTo: 'workspace' },
+              ai_config_center: { title: 'AI配置中心', subtitle: 'AI Config Center', level: 'secondary', backTo: 'workspace' },
+              platform_config: { title: '平台装修', subtitle: 'Platform Decoration', level: 'secondary', backTo: 'workspace' },
+              platform_supply: { title: '上架配置', subtitle: 'Listing Config', level: 'secondary', backTo: 'workspace' },
+              product_line_center: { title: '产品线中心', subtitle: 'Product Line Center', level: 'secondary', backTo: 'workspace' },
+              platform_mode: { title: '模式配置', subtitle: 'Platform Mode', level: 'secondary', backTo: 'workspace' },
+              operation_settings: { title: '运营设置', subtitle: 'Operation Settings', level: 'secondary', backTo: 'workspace' },
+              user_management: { title: '用户管理', subtitle: 'User Management', level: 'secondary', backTo: 'workspace' },
+              team_structure: { title: '团队结构', subtitle: 'Team Structure', level: 'secondary', backTo: 'workspace' },
+              user_profile: { title: '用户画像', subtitle: 'User Profile', level: 'secondary', backTo: 'workspace' },
+              membership: { title: '会员体系', subtitle: 'Membership', level: 'secondary', backTo: 'workspace' },
+              customer_service: { title: '客户服务', subtitle: 'Customer Service', level: 'secondary', backTo: 'workspace' },
+              category_mgr: { title: '商品分类', subtitle: 'Category Management', level: 'secondary', backTo: 'workspace' },
+              supplier_list: { title: '供应商列表', subtitle: 'Supplier List', level: 'secondary', backTo: 'workspace' },
+              withdrawal_audit: { title: '提现审核', subtitle: 'Withdrawal Audit', level: 'secondary', backTo: 'workspace' },
+              financial_report: { title: '财务报表', subtitle: 'Financial Report', level: 'secondary', backTo: 'workspace' },
+              invite_poster: { title: '邀请海报', subtitle: 'Invite Poster', level: 'secondary', backTo: 'workspace' },
+              agent_mode: { title: '代理模式', subtitle: 'Agent Mode', level: 'secondary', backTo: 'workspace' },
+              product_operation: { title: '商品运营', subtitle: 'Product Operation', level: 'secondary', backTo: 'workspace' },
+              fortune_store: { title: '财富商店', subtitle: 'Fortune Store', level: 'secondary', backTo: 'market' },
+              ai_video_factory: { title: 'AI视频工厂', subtitle: 'AI Video Factory', level: 'secondary', backTo: 'market' },
+              selection_center: { title: '选品中心', subtitle: 'Selection Center', level: 'secondary', backTo: 'market' },
+              mini_selection: { title: 'AI智能选品', subtitle: 'AI Smart Selection', level: 'secondary', backTo: 'selection_center' },
+              mini_template: { title: '选品模版库', subtitle: 'Template Library', level: 'secondary', backTo: 'selection_center' },
+              
+              // 营销模块
+              video_showcase: { title: '视频号橱窗', subtitle: 'Video Account Showcase', level: 'secondary', backTo: 'workspace' },
+              knowledge_hub: { title: '知识付费平台', subtitle: 'Knowledge Hub', level: 'secondary', backTo: 'workspace' },
+              shop_management: { title: '小店管理', subtitle: 'Shop Management', level: 'secondary', backTo: 'workspace' },
+              order_management: { title: '订单中心', subtitle: 'Order Management', level: 'secondary', backTo: 'workspace' },
+              unified_shipping: { title: '统一发货', subtitle: 'Unified Shipping', level: 'secondary', backTo: 'workspace' },
+              data_dashboard: { title: '数据看板', subtitle: 'Data Dashboard', level: 'secondary', backTo: 'workspace' },
+              channel_analytics: { title: '渠道分析', subtitle: 'Channel Analytics', level: 'secondary', backTo: 'workspace' },
+              advanced_tools: { title: '高级工具', subtitle: 'Advanced Tools', level: 'secondary', backTo: 'workspace' },
+              
+              // 采购/供应链模块
+              s2b2c_purchase: { title: '进货采购', subtitle: 'Purchase Order', level: 'secondary', backTo: 'workspace' },
+              financial_details: { title: '财务明细', subtitle: 'Financial Details', level: 'secondary', backTo: 'workspace' },
+              logistics_center: { title: '物流中心', subtitle: 'Logistics Center', level: 'secondary', backTo: 'workspace' },
+              smart_replenishment: { title: '智能补货', subtitle: 'Smart Replenishment', level: 'secondary', backTo: 'workspace' },
+              inventory_turnover: { title: '库存周转', subtitle: 'Inventory Turnover', level: 'secondary', backTo: 'workspace' },
+              
+              // 内容营销模块
+              ai_marketing_materials: { title: 'AI营销素材', subtitle: 'AI Marketing Materials', level: 'secondary', backTo: 'workspace' },
+              video_library: { title: '短视频库', subtitle: 'Video Library', level: 'secondary', backTo: 'workspace' },
+              live_script: { title: '直播话术', subtitle: 'Live Script', level: 'secondary', backTo: 'workspace' },
+              moments_content: { title: '朋友圈素材', subtitle: 'Moments Content', level: 'secondary', backTo: 'workspace' },
+              daily_checkin: { title: '每日打卡', subtitle: 'Daily Check-in', level: 'secondary', backTo: 'workspace' },
+              video_account_promoter: { title: '视频号推客', subtitle: 'Video Promoter', level: 'secondary', backTo: 'workspace' },
+              community_script: { title: '社群话术', subtitle: 'Community Script', level: 'secondary', backTo: 'workspace' },
+              
+              // 私域裂变/团队模块
+              marketing_tasks: { title: '营销任务中心', subtitle: 'Marketing Tasks', level: 'secondary', backTo: 'workspace' },
+              invite_subordinates: { title: '邀请下级', subtitle: 'Invite Subordinates', level: 'secondary', backTo: 'workspace' },
+              fission_activities: { title: '裂变活动', subtitle: 'Fission Activities', level: 'secondary', backTo: 'workspace' },
+              community_operation: { title: '社群运营', subtitle: 'Community Operation', level: 'secondary', backTo: 'workspace' },
+              team_management: { title: '团队管理', subtitle: 'Team Management', level: 'secondary', backTo: 'workspace' },
+              team_data_dashboard: { title: '团队数据', subtitle: 'Team Data', level: 'secondary', backTo: 'workspace' },
+              invite_fission: { title: '邀请裂变', subtitle: 'Invite Fission', level: 'secondary', backTo: 'workspace' },
+              team_training: { title: '团队培训', subtitle: 'Team Training', level: 'secondary', backTo: 'workspace' },
+              profit_statistics: { title: '分润统计', subtitle: 'Profit Statistics', level: 'secondary', backTo: 'workspace' },
+              subordinate_purchase: { title: '下级进货', subtitle: 'Subordinate Purchase', level: 'secondary', backTo: 'workspace' },
+              subordinate_pickup: { title: '下级提货', subtitle: 'Subordinate Pickup', level: 'secondary', backTo: 'workspace' },
+              team_performance: { title: '团队业绩', subtitle: 'Team Performance', level: 'secondary', backTo: 'workspace' },
+              
+              // 渠道模块
+              offline_stores: { title: '线下门店', subtitle: 'Offline Stores', level: 'secondary', backTo: 'workspace' },
+              channel_data: { title: '渠道数据', subtitle: 'Channel Data', level: 'secondary', backTo: 'workspace' },
+              offline_channels: { title: '线下渠道', subtitle: 'Offline Channels', level: 'secondary', backTo: 'workspace' },
+              ecommerce_channels: { title: '传统电商', subtitle: 'E-commerce Channels', level: 'secondary', backTo: 'workspace' },
+              smart_order_center: { title: '智能订单中心', subtitle: 'Smart Order Center', level: 'secondary', backTo: 'workspace' },
+              data_cockpit: { title: '数据驾驶舱', subtitle: 'Data Cockpit', level: 'secondary', backTo: 'workspace' },
+              
+              // 售后/服务模块
+              after_sales_service: { title: '售后服务', subtitle: 'After-sales Service', level: 'secondary', backTo: 'workspace' },
+              after_sales: { title: '售后', subtitle: 'After-sales', level: 'secondary', backTo: 'workspace' },
+              logistics_tracking: { title: '物流追踪', subtitle: 'Logistics Tracking', level: 'secondary', backTo: 'workspace' },
+              
+              // 新手/教程模块
+              beginner_package: { title: '新手礼包', subtitle: 'Beginner Package', level: 'secondary', backTo: 'workspace' },
+              beginner_tutorial: { title: '新手教程', subtitle: 'Beginner Tutorial', level: 'secondary', backTo: 'workspace' },
+              
+              // 供应商模块
+              supplier_products: { title: '商品管理', subtitle: 'Product Management', level: 'secondary', backTo: 'workspace' },
+              supplier_product_review: { title: '审核进度', subtitle: 'Product Review Status', level: 'secondary', backTo: 'workspace' },
+              product_analysis: { title: '素材工场', subtitle: 'Material Workshop', level: 'secondary', backTo: 'workspace' },
+              supplier_order_management: { title: '订单管理', subtitle: 'Supplier Orders', level: 'secondary', backTo: 'workspace' },
+              sub_suppliers: { title: '下级供应商', subtitle: 'Sub Suppliers', level: 'secondary', backTo: 'workspace' },
+              
+              // 订单/结算模块
+              pending_orders: { title: '待处理订单', subtitle: 'Pending Orders', level: 'secondary', backTo: 'workspace' },
+              sales_data: { title: '销售数据', subtitle: 'Sales Data', level: 'secondary', backTo: 'workspace' },
+              pending_settlement: { title: '待结算', subtitle: 'Pending Settlement', level: 'secondary', backTo: 'workspace' },
+              revenue_detail: { title: '收入明细', subtitle: 'Revenue Detail', level: 'secondary', backTo: 'workspace' },
+              withdrawal_apply: { title: '提现申请', subtitle: 'Withdrawal Apply', level: 'secondary', backTo: 'workspace' },
+              commission_income: { title: '佣金收入', subtitle: 'Commission Income', level: 'secondary', backTo: 'workspace' },
+              
+              // 商品详情模块
+              'product-detail': { title: '商品详情', subtitle: 'Product Details', level: 'secondary', backTo: 'workspace' },
+            };
+
+            const operationMeta = ROLE_OPERATION_PAGE_META[activePage];
+            const basePageConfig = pageConfig[activePage] || (operationMeta ? {
+              title: operationMeta.title,
+              subtitle: 'Operations Center',
+              level: 'secondary' as const,
+              backTo: 'workspace',
+            } : {
+              title: '未知页面',
+              subtitle: 'Unknown Page',
+              level: 'secondary' as const,
+              backTo: 'workspace'
+            });
+            const currentPageConfig = activePage === "platform_supplier_management" && supplierReviewHeaderMode
+              ? {
+                  ...basePageConfig,
+                  title: supplierReviewHeaderMode === "creditReport"
+                    ? "企业尽调报告"
+                    : supplierReviewHeaderMode === "creditMembership"
+                      ? "企业信誉会员"
+                      : "供应商审核",
+                  subtitle: supplierReviewHeaderMode === "creditReport"
+                    ? "Due Diligence Report"
+                    : supplierReviewHeaderMode === "creditMembership"
+                      ? "Credit Membership"
+                      : "Supplier Review",
+                }
+              : basePageConfig;
+            
+            const isPrimary = currentPageConfig.level === 'primary';
+            const isImmersiveDetail = activePage === "product-detail";
+
+            return (
+              <div className={`pt-14 pb-3 px-5 flex justify-between items-center z-10 overflow-hidden transition-all ${
+                isImmersiveDetail
+                  ? 'absolute left-0 right-0 top-0 bg-transparent border-b border-transparent pointer-events-auto'
+                  : `relative shrink-0 ${
+                      isPrimary
+                        ? 'bg-black border-b border-[#CCFF00]/10'
+                        : 'bg-white border-b border-gray-100'
+                    }`
+              }`}>
+                {/* Background Effects */}
+                {isImmersiveDetail ? null : isPrimary ? (
+                  <>
+                    {/* Cyber Grid for Primary */}
+                    <div className="absolute inset-0 opacity-[0.03] pointer-events-none">
+                      <div className="absolute inset-0 bg-[linear-gradient(rgba(204,255,0,0.4)_1px,transparent_1px),linear-gradient(90deg,rgba(204,255,0,0.4)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
+                    </div>
+                    {/* Neon Accent Line */}
+                    <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#CCFF00]/40 to-transparent"></div>
+                    {/* Glow Effect */}
+                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-8 bg-[#CCFF00] blur-3xl opacity-[0.08]"></div>
+                  </>
+                ) : (
+                  <>
+                    {/* Subtle Grid for Secondary */}
+                    <div className="absolute inset-0 opacity-[0.02] pointer-events-none">
+                      <div className="absolute inset-0 bg-[linear-gradient(rgba(0,0,0,0.4)_1px,transparent_1px),linear-gradient(90deg,rgba(0,0,0,0.4)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
+                    </div>
+                    {/* Simple Border Line */}
+                    <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-gray-200 to-transparent"></div>
+                  </>
+                )}
+
+                {/* Left: Back/Home Buttons or Title */}
+                {isPrimary ? (
+                  // Primary: Show title on left
+                  <div className="relative z-10">
+                    <h1 className="text-[20px] font-black tracking-tight flex items-center gap-2">
+                      <span className="text-white">{currentPageConfig.title}</span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#CCFF00] animate-pulse"></span>
+                    </h1>
+                    <p className="text-[10px] text-[#CCFF00]/50 mt-0.5 font-bold uppercase tracking-wider">
+                      {currentPageConfig.subtitle}
+                    </p>
+                  </div>
+                ) : (
+                  // Secondary: Show back button
+                  <div className="flex items-center gap-2 relative z-10">
+                    <button 
+                      onClick={() => currentPageConfig.backTo && setActivePage(currentPageConfig.backTo)}
+                      className={`w-9 h-9 rounded-xl border border-black flex items-center justify-center hover:shadow-[0_0_15px_rgba(204,255,0,0.3)] transition-all duration-300 group ${
+                        isImmersiveDetail ? 'bg-black/85 backdrop-blur-md shadow-lg' : 'bg-black'
+                      }`}
+                    >
+                      <ArrowLeft className="w-4 h-4 text-[#CCFF00] group-hover:drop-shadow-[0_0_4px_rgba(204,255,0,0.8)]" />
+                    </button>
+                    <button 
+                      onClick={() => setActivePage('workspace')}
+                      className={`w-9 h-9 rounded-xl border border-black flex items-center justify-center hover:shadow-[0_0_15px_rgba(204,255,0,0.3)] transition-all duration-300 group ${
+                        isImmersiveDetail ? 'bg-black/85 backdrop-blur-md shadow-lg' : 'bg-black'
+                      }`}
+                    >
+                      <Home className="w-4 h-4 text-[#CCFF00] group-hover:drop-shadow-[0_0_4px_rgba(204,255,0,0.8)]" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Center: Title (for Secondary pages) */}
+                {!isPrimary && (
+                  <div className="flex-1 mx-3 relative z-10">
+                    <h1 className={`text-[16px] font-black leading-none tracking-tight flex items-center gap-2 ${
+                      isImmersiveDetail ? 'text-black drop-shadow-[0_1px_8px_rgba(255,255,255,0.75)]' : 'text-black'
+                    }`}>
+                      {currentPageConfig.title}
+                      <span className="w-1 h-1 rounded-full bg-[#CCFF00] animate-pulse"></span>
+                    </h1>
+                    <p className={`text-[10px] mt-1 font-bold uppercase tracking-wider ${
+                      isImmersiveDetail ? 'text-gray-700 drop-shadow-[0_1px_8px_rgba(255,255,255,0.85)]' : 'text-gray-500'
+                    }`}>
+                      {currentPageConfig.subtitle}
+                    </p>
+                  </div>
+                )}
+
+                {/* Right: Cyberpunk Action Button */}
+                <div className="relative z-10 group">
+                  <div className={`flex items-center gap-2 rounded-xl px-3 py-2 shadow-lg transition-all duration-300 ${
+                    isImmersiveDetail
+                      ? 'bg-black/85 backdrop-blur-md border border-black shadow-black/15 group-hover:shadow-[0_0_15px_rgba(204,255,0,0.3)]'
+                      : isPrimary
+                      ? 'bg-[#1a1a1a] border border-[#CCFF00]/20 shadow-black/10 group-hover:shadow-[0_0_15px_rgba(204,255,0,0.3)]'
+                      : 'bg-black border border-black shadow-black/10 group-hover:shadow-[0_0_15px_rgba(204,255,0,0.3)]'
+                  }`}>
+                    <div className="flex gap-1">
+                      <div className="w-1 h-1 rounded-full bg-[#CCFF00] animate-pulse"></div>
+                      <div className="w-1 h-1 rounded-full bg-[#CCFF00] animate-pulse" style={{ animationDelay: '0.2s' }}></div>
+                      <div className="w-1 h-1 rounded-full bg-[#CCFF00] animate-pulse" style={{ animationDelay: '0.4s' }}></div>
+                    </div>
+                    <div className="w-[1px] h-3 bg-[#CCFF00]/30"></div>
+                    <div className="w-4 h-4 rounded-md border border-[#CCFF00]/50 flex items-center justify-center group-hover:border-[#CCFF00] transition-all">
+                      <div className="w-1.5 h-1.5 rounded-sm bg-[#CCFF00] group-hover:shadow-[0_0_8px_rgba(204,255,0,0.8)] transition-all"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Content Area */}
+          <div className="flex-1 overflow-y-auto bg-white p-[0px]">
+            {activePage === "home" ? (
+              <MiniMessagePage
+                onNavigate={(page) => setActivePage(page)}
+                onChatClick={(message) => {
+                  setActiveChat(message);
+                  setActivePage("chat_detail");
+                }}
+              />
+            ) : activePage === "task" ? (
+              <div className="px-5 mt-4">
+                <div className="bg-black text-white p-5 rounded-2xl mb-6 relative overflow-hidden shadow-lg shadow-gray-200">
+                  <div className="relative z-10">
+                    <h3 className="text-sm font-bold mb-1 text-gray-400">
+                      每日搞钱进度
+                    </h3>
+                    <div className="text-3xl font-black font-mono mb-4 flex items-baseline">
+                      85
+                      <span className="text-sm font-normal text-gray-500 ml-1">
+                        /100
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-800 h-2 rounded-full overflow-hidden">
+                      <div className="w-[85%] h-full bg-[#CCFF00] shadow-[0_0_10px_#CCFF00]"></div>
+                    </div>
+                  </div>
+                  <Zap className="absolute right-[-10px] bottom-[-10px] w-24 h-24 text-[#CCFF00] opacity-20 rotate-[-15deg]" />
+                </div>
+                {/* Task List Placeholder */}
+                <div className="space-y-3">
+                  {[1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between p-3 border border-gray-100 rounded-xl"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-yellow-50 flex items-center justify-center text-yellow-600 font-bold">
+                          {i}
+                        </div>
+                        <div>
+                          <div className="font-bold text-sm">
+                            完成今日选品
+                          </div>
+                          <div className="text-xs text-gray-400">
+                            +50 积分
+                          </div>
+                        </div>
+                      </div>
+                      <button className="bg-black text-white text-xs px-3 py-1.5 rounded-full">
+                        去完成
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : activePage === "market" ? (
+              <MiniProjectMarket onNavigate={setActivePage} />
+            ) : activePage === "selection_center" ? (
+              <div className="h-full bg-[#F5F7F9] flex flex-col p-4 relative overflow-hidden">
+                 <div className="flex items-center mb-6 relative z-10">
+                    <button onClick={() => setActivePage("market")} className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-sm mr-3 hover:bg-gray-50">
+                       <ArrowLeft className="w-4 h-4" />
+                    </button>
+                    <h2 className="text-lg font-black text-gray-900">选品中心</h2>
+                 </div>
+                 
+                 <div className="grid grid-cols-1 gap-4 relative z-10">
+                    {/* Card 1: AI Selection */}
+                    <div 
+                      onClick={() => setActivePage("mini_selection")}
+                      className="bg-black rounded-3xl p-6 text-white relative overflow-hidden cursor-pointer shadow-xl shadow-purple-900/20 group hover:scale-[1.02] transition-transform duration-300"
+                    >
+                       <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500 rounded-full blur-[60px] opacity-30 group-hover:opacity-50 transition-opacity"></div>
+                       <div className="relative z-10">
+                          <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center mb-4 border border-white/20">
+                             <Sparkles className="w-6 h-6 text-purple-400" />
+                          </div>
+                          <h3 className="text-xl font-bold mb-1">AI 智能选品</h3>
+                          <p className="text-xs text-gray-400">基于全网大数据的爆款推荐引擎</p>
+                       </div>
+                       <div className="absolute bottom-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity transform translate-x-2 group-hover:translate-x-0">
+                          <ChevronRight className="w-5 h-5 text-white" />
+                       </div>
+                    </div>
+
+                    {/* Card 2: Template Library */}
+                    <div 
+                      onClick={() => setActivePage("mini_template")}
+                      className="bg-white rounded-3xl p-6 relative overflow-hidden cursor-pointer shadow-sm border border-gray-100 group hover:shadow-md transition-all hover:scale-[1.02] duration-300"
+                    >
+                       <div className="absolute top-0 right-0 w-32 h-32 bg-[#CCFF00] rounded-full blur-[60px] opacity-20 group-hover:opacity-40 transition-opacity"></div>
+                       <div className="relative z-10">
+                          <div className="w-12 h-12 rounded-2xl bg-gray-50 flex items-center justify-center mb-4 border border-gray-100">
+                             <Layout className="w-6 h-6 text-black" />
+                          </div>
+                          <h3 className="text-xl font-bold mb-1 text-gray-900">选品模版库</h3>
+                          <p className="text-xs text-gray-500">一键套用高转化详情页模版</p>
+                       </div>
+                       <div className="absolute bottom-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity transform translate-x-2 group-hover:translate-x-0">
+                          <ChevronRight className="w-5 h-5 text-gray-400" />
+                       </div>
+                    </div>
+                 </div>
+              </div>
+            ) : activePage === "mini_selection" ? (
+               <MiniSelectionPage 
+                 currentIdentity="platform" 
+                 onNavigate={(page) => page === 'back' && setActivePage("selection_center")} 
+               />
+            ) : activePage === "mini_template" ? (
+               <MiniTemplateSelection onBack={() => setActivePage("selection_center")} />
+            ) : activePage === "workspace" ? (
+              // Workspace Content (Matches AI Operator Configuration Center)
+              <div className="px-4 mt-2 mt-[0px] mr-[0px] mb-[20px] ml-[0px]">
+                {/* Role Switcher - Capsule Style */}
+                <div className="flex p-1.5 bg-white border border-gray-100 rounded-full mb-6 relative shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+                  {["agent", "supplier", "platform"].map(
+                    (role) => (
+                      <button
+                        key={role}
+                        onClick={() => {
+                          setWorkspaceRole(role as any);
+                          setActiveFlowStep(0);
+                        }}
+                        className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold rounded-full transition-all relative z-10 whitespace-nowrap px-3 ${
+                          workspaceRole === role
+                            ? "bg-black text-[#CCFF00] shadow-lg shadow-black/20"
+                            : "text-gray-400 hover:text-gray-900"
+                        }`}
+                      >
+                        {role === "agent" && (
+                          <Briefcase className="w-3.5 h-3.5" />
+                        )}
+                        {role === "supplier" && (
+                          <Building className="w-3.5 h-3.5" />
+                        )}
+                        {role === "platform" && (
+                          <Globe className="w-3.5 h-3.5" />
+                        )}
+                        {role === "agent"
+                          ? "我是代理"
+                          : role === "supplier"
+                            ? "我是供应链"
+                            : "我是平台"}
+                      </button>
+                    ),
+                  )}
+                </div>
+
+                {/* Dashboard Card - Pro Style */}
+                <div className="rounded-[32px] p-7 bg-black text-white mb-8 shadow-[0_20px_40px_-10px_rgba(0,0,0,0.3)] relative overflow-hidden group cursor-pointer border border-white/10">
+                  <div className="absolute top-[-20%] right-[-10%] w-60 h-60 bg-[#CCFF00] rounded-full blur-[80px] opacity-10 group-hover:opacity-20 transition-opacity duration-500"></div>
+                  <div className="absolute bottom-[-10%] left-[-10%] w-40 h-40 bg-purple-600 rounded-full blur-[60px] opacity-10 duration-500"></div>
+
+                  <div className="flex justify-between items-start mb-8 relative z-10">
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="px-2 py-0.5 rounded-full bg-white/10 border border-white/10 backdrop-blur-sm flex items-center gap-1.5">
+                          <div className="w-1.5 h-1.5 rounded-full bg-[#CCFF00] animate-pulse"></div>
+                          <span className="text-[10px] text-gray-300 font-bold uppercase tracking-wider leading-none pb-[1px]">
+	                            {workspaceRole === "agent"
+	                              ? "Profit Estimate"
+	                              : workspaceRole === "supplier"
+	                                ? "To Settle"
+	                                : platformSchemeDisplay[platformScheme].label}
+	                          </span>
+	                        </div>
+	                      </div>
+	                      <div className="text-4xl font-black font-mono tracking-tighter text-white leading-none mt-1">
+	                        {workspaceRole === "agent"
+	                          ? "¥12,845"
+	                          : workspaceRole === "supplier"
+	                            ? "¥45,230"
+	                            : platformSchemeDisplay[platformScheme].value}
+	                        <span className="text-lg text-gray-500 font-bold ml-1">
+	                          {workspaceRole === "platform" ? platformSchemeDisplay[platformScheme].suffix : ".00"}
+	                        </span>
+	                      </div>
+                    </div>
+                    <div className="w-12 h-12 rounded-full bg-[#1A1A1A] border border-white/10 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300 relative overflow-hidden">
+                      <div className="absolute inset-0 bg-[#CCFF00] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                      <TrendingUp className="w-6 h-6 text-[#CCFF00] group-hover:text-black relative z-10 stroke-[1.5px]" />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/10 relative z-10">
+                    {workspaceRole === "agent" ? (
+                      <>
+                        <div>
+                          <div className="text-[10px] text-gray-500 mb-0.5 font-medium">
+                            进货总额
+                          </div>
+                          <div className="font-bold text-sm text-gray-200">
+                            ¥8.5w
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-gray-500 mb-0.5 font-medium">
+                            下级进货
+                          </div>
+                          <div className="font-bold text-sm text-gray-200">
+                            ¥3.2w
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-gray-500 mb-0.5 font-medium">
+                            库存货值
+                          </div>
+                          <div className="font-bold text-sm text-gray-200">
+                            ¥12w
+                          </div>
+                        </div>
+                      </>
+                    ) : workspaceRole === "supplier" ? (
+                      <>
+                        <div>
+                          <div className="text-[10px] text-gray-500 mb-0.5 font-medium">
+                            今日订单
+                          </div>
+                          <div className="font-bold text-sm text-gray-200">
+                            128
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-gray-500 mb-0.5 font-medium">
+                            待发货
+                          </div>
+                          <div className="font-bold text-sm text-gray-200">
+                            45
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-gray-500 mb-0.5 font-medium">
+                            退款/售后
+                          </div>
+                          <div className="font-bold text-sm text-gray-200">
+                            2
+                          </div>
+                        </div>
+                      </>
+	                    ) : (
+	                      <>
+	                        {platformSchemeDisplay[platformScheme].stats.map((stat) => (
+	                          <div key={stat.label}>
+	                            <div className="text-[10px] text-gray-500 mb-0.5 font-medium">
+	                              {stat.label}
+	                            </div>
+	                            <div className="font-bold text-sm text-gray-200">
+	                              {stat.value}
+	                            </div>
+	                          </div>
+	                        ))}
+	                      </>
+	                    )}
+                  </div>
+                </div>
+
+                {/* Agent Scheme and Order Level Selectors - Only show for agent role */}
+                {workspaceRole === "agent" && (
+                  <div className="mb-6">
+                    {/* Compact Row Selectors */}
+                    <div className="grid grid-cols-2 gap-3 mb-4">
+                      {/* Agent Scheme Dropdown */}
+                      <div className="relative">
+                        <label className="text-[10px] font-black text-gray-400 mb-1.5 px-1 uppercase tracking-wider block">运营方案</label>
+                        <div className="relative">
+                          <select
+                            value={agentScheme}
+                            onChange={(e) => {
+                              setAgentScheme(e.target.value as any);
+                              setActiveFlowStep(0);
+                            }}
+                            className="w-full appearance-none bg-white border-2 border-gray-200 rounded-xl px-3 py-2.5 pr-8 text-[11px] font-bold text-gray-900 cursor-pointer hover:border-black focus:border-black focus:outline-none transition-all shadow-sm"
+                          >
+                            <option value="original">原版 - 标准综合型</option>
+                            <option value="A">方案A - 货源驱动型</option>
+                            <option value="B">方案B - 团队驱动型</option>
+                            <option value="C">方案C - 营销驱动型 ⭐</option>
+                          </select>
+                          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                        </div>
+                      </div>
+
+                      {/* Order Level Dropdown */}
+                      <div className="relative">
+                        <label className="text-[10px] font-black text-gray-400 mb-1.5 px-1 uppercase tracking-wider block">订单量级</label>
+                        <div className="relative">
+                          <select
+                            value={orderLevel}
+                            onChange={(e) => setOrderLevel(e.target.value as any)}
+                            className="w-full appearance-none bg-white border-2 border-gray-200 rounded-xl px-3 py-2.5 pr-8 text-[11px] font-bold text-gray-900 cursor-pointer hover:border-black focus:border-black focus:outline-none transition-all shadow-sm"
+                          >
+                            <option value="light">轻量级 (&lt;50单/天)</option>
+                            <option value="standard">标准级 (50-200单)</option>
+                            <option value="professional">专业级 (&gt;200单/天)</option>
+                          </select>
+                          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Agent Scheme Info Card */}
+                    <motion.div
+                      key={agentScheme}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-3 border border-gray-200"
+                    >
+                      <div className="flex items-start gap-2">
+                        <div className="w-8 h-8 rounded-lg bg-black text-[#CCFF00] flex items-center justify-center shrink-0">
+                          <Sparkles className="w-4 h-4" />
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <h4 className="text-[11px] font-black text-gray-900">
+                              {agentScheme === 'C' ? '方案C - 营销驱动型' :
+                               agentScheme === 'A' ? '方案A - 货源驱动型' :
+                               agentScheme === 'B' ? '方案B - 团队驱动型' :
+                               '原版 - 标准综合型'}
+                            </h4>
+                            {agentScheme === 'C' && (
+                              <span className="text-[8px] px-1.5 py-0.5 bg-[#CCFF00] text-black font-black rounded-full">推荐</span>
+                            )}
+                          </div>
+                          <p className="text-[9px] text-gray-600 leading-relaxed">
+                            {agentScheme === 'C' ? '专注内容营销和私域裂变，适合新媒体运营能力强的代理。4个STEP流程，高效简洁。' :
+                             agentScheme === 'A' ? '强调选品能力和库存周转，适合有供应链优势的代理。5个STEP流程，精细化管理。' :
+                             agentScheme === 'B' ? '重视团队裂变和社群运营，适合社交能力强的代理。5个STEP流程，团队导向。' :
+                             '平衡各个环节，适合普通代理日常运营。4个STEP流程，全面覆盖。'}
+                          </p>
+                          <div className="flex items-center gap-2 mt-2">
+                            <span className="text-[8px] text-gray-500">
+                              {agentScheme === 'C' || agentScheme === 'original' ? '4个STEP' : '5个STEP'}
+                            </span>
+                            <span className="text-[8px] text-gray-300">|</span>
+                            <span className="text-[8px] text-gray-500">
+                              {agentScheme === 'C' ? '23-25项功能' :
+                               agentScheme === 'A' ? '22-30项功能' :
+                               agentScheme === 'B' ? '25-27项功能' :
+                               '17-25项功能'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+	                  </div>
+	                )}
+
+	                {/* Function Modules */}
+                <div className="pt-[0px] pr-[0px] pb-[32px] pl-[0px] px-[0px] py-[24px]">
+                  {(() => {
+                    const getModules = () => {
+                      if (workspaceRole === "agent") {
+                        // 根据选择的方案和订单量级返回不同的模块配置
+                        
+                        // Helper function to build agent modules
+                        const buildAgentModules = () => {
+                          // 方案C（4步·营销驱动型）【推荐���
+                          if (agentScheme === 'C') {
+                            const step4BaseItems = [
+                              { name: "知识付费平台", icon: Crown, action: () => setActivePage("knowledge_hub"), badge: "NEW" },
+                              { name: "视频号橱窗", icon: Play, action: () => setActivePage("video_showcase"), badge: null },
+                              { name: "小店管理", icon: Store, action: () => setActivePage("shop_management"), badge: null },
+                              { name: "订单中心", icon: FileText, action: () => setActivePage("order_management"), badge: null },
+                              { name: "统一发货", icon: Truck, action: () => setActivePage("unified_shipping"), badge: null },
+                              { name: "数据看板", icon: BarChart3, action: () => setActivePage("data_dashboard"), badge: null },
+                            ];
+
+                            const step4ProItems = [
+                              { name: "渠道分析", icon: TrendingUp, action: () => setActivePage("channel_analytics"), badge: null },
+                              { name: "高级工具", icon: Settings, action: () => setActivePage("advanced_tools"), badge: null },
+                            ];
+
+                            return [
+                              {
+                                title: "STEP 1. 商品货源",
+                                subtitle: "Products",
+                                items: [
+                                  { name: "进货采购", icon: ShoppingBag, action: () => setActivePage("s2b2c_purchase"), badge: null },
+                                  { name: "云仓托管", icon: Package, action: () => setActivePage("cloud_warehouse"), badge: null },
+                                  { name: "财务明细", icon: Wallet, action: () => setActivePage("financial_details"), badge: null },
+                                ]
+                              },
+                              {
+                                title: "STEP 2. 内容营销",
+                                subtitle: "Content Marketing",
+                                items: [
+                                  { name: "AI营销素材", icon: Sparkles, action: () => setActivePage("ai_marketing_materials"), badge: "AI" },
+                                  { name: "短视频库", icon: Video, action: () => setActivePage("video_library"), badge: null },
+                                  { name: "直播话术", icon: MessageSquare, action: () => setActivePage("live_script"), badge: null },
+                                  { name: "朋友圈素材", icon: ImageIcon, action: () => setActivePage("moments_content"), badge: null },
+                                  { name: "每日打卡", icon: Calendar, action: () => setActivePage("daily_checkin"), badge: null },
+                                  { name: "视频号推客", icon: Play, action: () => setActivePage("video_account_promoter"), badge: null },
+                                ]
+                              },
+                              {
+                                title: "STEP 3. 私域裂变",
+                                subtitle: "Private Domain Fission",
+                                items: [
+                                  { name: "营销任务中心", icon: Target, action: () => setActivePage("marketing_tasks"), badge: null },
+                                  { name: "邀请下级", icon: Users, action: () => setActivePage("invite_subordinates"), badge: null },
+                                  { name: "裂变活动", icon: Gift, action: () => setActivePage("fission_activities"), badge: null },
+                                  { name: "社群运营", icon: MessageSquare, action: () => setActivePage("community_operation"), badge: null },
+                                  { name: "团队管理", icon: Users, action: () => setActivePage("team_management"), badge: null },
+                                  { name: "团队数据", icon: BarChart3, action: () => setActivePage("team_data_dashboard"), badge: null },
+                                ]
+                              },
+                              {
+                                title: "STEP 4. 交易履约",
+                                subtitle: "Transaction",
+                                items: orderLevel === 'professional' ? [...step4BaseItems, ...step4ProItems] : step4BaseItems
+                              },
+                            ];
+                          }
+                          
+                          // 原版方案（4步·标准）
+                          if (agentScheme === 'original') {
+                            let step2Items = [
+                              { name: "知识付费平台", icon: Crown, action: () => setActivePage("knowledge_hub"), badge: "NEW" },
+                              { name: "视频号橱窗", icon: Play, action: () => setActivePage("video_showcase"), badge: null },
+                              { name: "小店管理", icon: Store, action: () => setActivePage("shop_management"), badge: null },
+                            ];
+
+                            if (orderLevel === 'light') {
+                              step2Items.push({ name: "订单中心", icon: FileText, action: () => setActivePage("order_management"), badge: null });
+                            } else if (orderLevel === 'standard') {
+                              step2Items.push(
+                                { name: "线下门店", icon: Building, action: () => setActivePage("offline_stores"), badge: null },
+                                { name: "订单中心", icon: FileText, action: () => setActivePage("order_management"), badge: null },
+                                { name: "渠道数据", icon: BarChart3, action: () => setActivePage("channel_data"), badge: null }
+                              );
+                            } else { // professional
+                              step2Items.push(
+                                { name: "线下渠道", icon: Building, action: () => setActivePage("offline_channels"), badge: null },
+                                { name: "传统电商", icon: ShoppingCart, action: () => setActivePage("ecommerce_channels"), badge: null },
+                                { name: "智能订单中心", icon: FileText, action: () => setActivePage("smart_order_center"), badge: "AI" },
+                                { name: "数���驾驶舱", icon: BarChart3, action: () => setActivePage("data_cockpit"), badge: null },
+                                { name: "高级工具", icon: Settings, action: () => setActivePage("advanced_tools"), badge: null }
+                              );
+                            }
+
+                            return [
+                              {
+                                title: "STEP 1. 采购提货",
+                                subtitle: "Supply",
+                                items: [
+                                  { name: "进货采购", icon: ShoppingBag, action: () => setActivePage("s2b2c_purchase"), badge: null },
+                                  { name: "云仓管理", icon: Package, action: () => setActivePage("cloud_warehouse"), badge: null },
+                                  { name: "物流中心", icon: Truck, action: () => setActivePage("logistics_center"), badge: null },
+                                  { name: "财务明细", icon: Wallet, action: () => setActivePage("financial_details"), badge: null },
+                                ]
+                              },
+                              {
+                                title: "STEP 2. 店铺与渠道",
+                                subtitle: "Channels",
+                                items: step2Items
+                              },
+                              {
+                                title: "STEP 3. 营销推广",
+                                subtitle: "Marketing",
+                                items: [
+                                  { name: "营销任务中心", icon: Target, action: () => setActivePage("marketing_tasks"), badge: null },
+                                  { name: "AI营销素材", icon: Sparkles, action: () => setActivePage("ai_marketing_materials"), badge: "AI" },
+                                  { name: "每日打卡", icon: Calendar, action: () => setActivePage("daily_checkin"), badge: null },
+                                  { name: "邀请裂变", icon: Share2, action: () => setActivePage("invite_fission"), badge: null },
+                                ]
+                              },
+                              {
+                                title: "STEP 4. 团队数据",
+                                subtitle: "Team & Data",
+                                items: [
+                                  { name: "团队管理", icon: Users, action: () => setActivePage("team_management"), badge: null },
+                                  { name: "团队培训", icon: Award, action: () => setActivePage("team_training"), badge: null },
+                                  { name: "分润统计", icon: Wallet, action: () => setActivePage("profit_statistics"), badge: null },
+                                  { name: "团队数据", icon: BarChart3, action: () => setActivePage("team_data_dashboard"), badge: null },
+                                  { name: "数据看板", icon: TrendingUp, action: () => setActivePage("data_dashboard"), badge: null },
+                                ]
+                              },
+                            ];
+                          }
+                          
+                          // 方案A（5步·货源驱动型）
+                          if (agentScheme === 'A') {
+                            // STEP 2动态配置
+                            let step2Items = [
+                              { name: "知识付费平台", icon: Crown, action: () => setActivePage("knowledge_hub"), badge: "NEW" },
+                              { name: "视频号橱窗", icon: Play, action: () => setActivePage("video_showcase"), badge: null },
+                              { name: "小店管理", icon: Store, action: () => setActivePage("shop_management"), badge: null },
+                            ];
+
+                            if (orderLevel === 'light') {
+                              step2Items.push({ name: "订单中心", icon: FileText, action: () => setActivePage("order_management"), badge: null });
+                            } else if (orderLevel === 'standard') {
+                              step2Items.push(
+                                { name: "订单中心", icon: FileText, action: () => setActivePage("order_management"), badge: null },
+                                { name: "线下门店", icon: Building, action: () => setActivePage("offline_stores"), badge: null },
+                                { name: "渠道数据", icon: BarChart3, action: () => setActivePage("channel_data"), badge: null }
+                              );
+                            } else { // professional
+                              step2Items.push(
+                                { name: "订单中心", icon: FileText, action: () => setActivePage("order_management"), badge: null },
+                                { name: "线下渠道", icon: Building, action: () => setActivePage("offline_channels"), badge: null },
+                                { name: "传统电商", icon: ShoppingCart, action: () => setActivePage("ecommerce_channels"), badge: null },
+                                { name: "智能订单中心", icon: FileText, action: () => setActivePage("smart_order_center"), badge: "AI" },
+                                { name: "数据驾驶舱", icon: BarChart3, action: () => setActivePage("data_cockpit"), badge: null },
+                                { name: "高级工具", icon: Settings, action: () => setActivePage("advanced_tools"), badge: null }
+                              );
+                            }
+
+                            return [
+                              {
+                                title: "STEP 1. 选品进货",
+                                subtitle: "Selection",
+                                items: [
+                                  { name: "进货采购", icon: ShoppingBag, action: () => setActivePage("s2b2c_purchase"), badge: null },
+                                  { name: "智能补货", icon: Package, action: () => setActivePage("smart_replenishment"), badge: "AI" },
+                                  { name: "财务明细", icon: Wallet, action: () => setActivePage("financial_details"), badge: null },
+                                ]
+                              },
+                              {
+                                title: "STEP 2. 店铺与渠道",
+                                subtitle: "Channels",
+                                items: step2Items
+                              },
+                              {
+                                title: "STEP 3. 库存物流",
+                                subtitle: "Inventory & Logistics",
+                                items: [
+                                  { name: "云仓管理", icon: Package, action: () => setActivePage("cloud_warehouse"), badge: null },
+                                  { name: "物流中心", icon: Truck, action: () => setActivePage("logistics_center"), badge: null },
+                                  { name: "库存周转", icon: BarChart3, action: () => setActivePage("inventory_turnover"), badge: null },
+                                  { name: "统一发货", icon: Truck, action: () => setActivePage("unified_shipping"), badge: null },
+                                ]
+                              },
+                              {
+                                title: "STEP 4. 团队分销",
+                                subtitle: "Team Distribution",
+                                items: [
+                                  { name: "团队管理", icon: Users, action: () => setActivePage("team_management"), badge: null },
+                                  { name: "下级进货", icon: ShoppingCart, action: () => setActivePage("subordinate_purchase"), badge: null },
+                                  { name: "下级提货", icon: Package, action: () => setActivePage("subordinate_pickup"), badge: null },
+                                  { name: "团队数据", icon: BarChart3, action: () => setActivePage("team_data_dashboard"), badge: null },
+                                  { name: "分润统计", icon: Wallet, action: () => setActivePage("profit_statistics"), badge: null },
+                                ]
+                              },
+                              {
+                                title: "STEP 5. 营销推广",
+                                subtitle: "Marketing",
+                                items: [
+                                  { name: "营销任务中心", icon: Target, action: () => setActivePage("marketing_tasks"), badge: null },
+                                  { name: "AI营销素材", icon: Sparkles, action: () => setActivePage("ai_marketing_materials"), badge: "AI" },
+                                  { name: "邀请裂变", icon: Share2, action: () => setActivePage("invite_fission"), badge: null },
+                                  { name: "每日打卡", icon: Calendar, action: () => setActivePage("daily_checkin"), badge: null },
+                                ]
+                              },
+                            ];
+                          }
+                          
+                          // 方案B（5步·团���驱动型）
+                          if (agentScheme === 'B') {
+                            // STEP 4动态配置
+                            let step4Items = [
+                              { name: "知识付费平台", icon: Crown, action: () => setActivePage("knowledge_hub"), badge: "NEW" },
+                              { name: "视频号橱窗", icon: Play, action: () => setActivePage("video_showcase"), badge: null },
+                              { name: "小店管理", icon: Store, action: () => setActivePage("shop_management"), badge: null },
+                              { name: "订单中心", icon: FileText, action: () => setActivePage("order_management"), badge: null },
+                              { name: "统一发货", icon: Truck, action: () => setActivePage("unified_shipping"), badge: null },
+                              { name: "物流追踪", icon: Truck, action: () => setActivePage("logistics_tracking"), badge: null },
+                            ];
+
+                            if (orderLevel === 'professional') {
+                              step4Items.push(
+                                { name: "售后服务", icon: Settings, action: () => setActivePage("after_sales_service"), badge: null },
+                                { name: "渠道数据", icon: BarChart3, action: () => setActivePage("channel_data"), badge: null }
+                              );
+                            }
+
+                            return [
+                              {
+                                title: "STEP 1. 快速起步",
+                                subtitle: "Quick Start",
+                                items: [
+                                  { name: "新手礼包", icon: Gift, action: () => setActivePage("beginner_package"), badge: "NEW" },
+                                  { name: "进货采购", icon: ShoppingBag, action: () => setActivePage("s2b2c_purchase"), badge: null },
+                                  { name: "���仓托管", icon: Package, action: () => setActivePage("cloud_warehouse"), badge: null },
+                                  { name: "新手教程", icon: Award, action: () => setActivePage("beginner_tutorial"), badge: null },
+                                ]
+                              },
+                              {
+                                title: "STEP 2. 团队裂变",
+                                subtitle: "Team Growth",
+                                items: [
+                                  { name: "邀请下级", icon: Users, action: () => setActivePage("invite_subordinates"), badge: null },
+                                  { name: "团队管理", icon: Users, action: () => setActivePage("team_management"), badge: null },
+                                  { name: "团队培训", icon: Award, action: () => setActivePage("team_training"), badge: null },
+                                  { name: "下级进货", icon: ShoppingCart, action: () => setActivePage("subordinate_purchase"), badge: null },
+                                  { name: "团队数据", icon: BarChart3, action: () => setActivePage("team_data_dashboard"), badge: null },
+                                  { name: "分润统计", icon: Wallet, action: () => setActivePage("profit_statistics"), badge: null },
+                                ]
+                              },
+                              {
+                                title: "STEP 3. 社群运营",
+                                subtitle: "Community",
+                                items: [
+                                  { name: "AI营销素材", icon: Sparkles, action: () => setActivePage("ai_marketing_materials"), badge: "AI" },
+                                  { name: "社群话术", icon: MessageSquare, action: () => setActivePage("community_script"), badge: null },
+                                  { name: "每日打卡", icon: Calendar, action: () => setActivePage("daily_checkin"), badge: null },
+                                  { name: "营销任务中心", icon: Target, action: () => setActivePage("marketing_tasks"), badge: null },
+                                  { name: "裂变活动", icon: Gift, action: () => setActivePage("fission_activities"), badge: null },
+                                  { name: "社群运营", icon: MessageSquare, action: () => setActivePage("community_operation"), badge: null },
+                                ]
+                              },
+                              {
+                                title: "STEP 4. 订单履约",
+                                subtitle: "Fulfillment",
+                                items: step4Items
+                              },
+                              {
+                                title: "STEP 5. 收益管理",
+                                subtitle: "Revenue",
+                                items: [
+                                  { name: "财务明细", icon: Wallet, action: () => setActivePage("financial_details"), badge: null },
+                                  { name: "分润统计", icon: BarChart3, action: () => setActivePage("profit_statistics"), badge: null },
+                                  { name: "数据看板", icon: TrendingUp, action: () => setActivePage("data_dashboard"), badge: null },
+                                ]
+                              },
+                            ];
+                          }
+                          
+                          // 默认返回方案C
+                          return buildAgentModules();
+                        };
+                        
+                        return buildAgentModules();
+                      } else if (workspaceRole === "supplier") {
+                        return [
+                          {
+                            title: "STEP 1. 货品管理",
+                            items: [
+                              { 
+                                name: "商品上货", 
+                                icon: Plus,
+                                action: () => setActivePage("self_upload"),
+                                badge: 0
+                              },
+                              {
+                                name: "商品管理",
+                                icon: Package,
+                                action: () => setActivePage("supplier_products"),
+                                badge: 0
+                              },
+                              {
+                                name: "审核进度",
+                                icon: CheckCircle,
+                                action: () => setActivePage("supplier_product_review"),
+                                badge: 5
+                              },
+                              {
+                                name: "素材工场",
+                                icon: ImageIcon,
+                                action: () => setActivePage("product_analysis"),
+                                badge: 0
+                              },
+                            ],
+                          },
+                          {
+                            title: "STEP 2. 履约服务",
+                            items: [
+                              {
+                                name: "待发货订单",
+                                icon: FileText,
+                                action: () => setActivePage("pending_orders"),
+                                badge: 12
+                              },
+                              {
+                                name: "订单管理",
+                                icon: ShoppingCart,
+                                action: () => setActivePage("supplier_order_management"),
+                                badge: 0
+                              },
+                              {
+                                name: "售后处理",
+                                icon: AlertCircle,
+                                action: () => setActivePage("after_sales"),
+                                badge: 3
+                              },
+                              {
+                                name: "物流追踪",
+                                icon: TrendingUp,
+                                action: () => setActivePage("logistics_tracking"),
+                                badge: 0
+                              },
+                            ],
+                          },
+                          {
+                            title: "STEP 3. 财务结算",
+                            items: [
+                              {
+                                name: "销售业绩",
+                                icon: BarChart3,
+                                action: () => setActivePage("sales_data"),
+                                badge: 0
+                              },
+                              {
+                                name: "待结算",
+                                icon: Wallet,
+                                action: () => setActivePage("pending_settlement"),
+                                badge: "¥4.5w"
+                              },
+                              {
+                                name: "收益明细",
+                                icon: DollarSign,
+                                action: () => setActivePage("revenue_detail"),
+                                badge: 0
+                              },
+                              {
+                                name: "提现申请",
+                                icon: CreditCard,
+                                action: () => setActivePage("withdrawal_apply"),
+                                badge: 0
+                              },
+                            ],
+                          },
+                          {
+                            title: "STEP 4. 渠道协同",
+                            items: [
+                              {
+                                name: "邀请供应商",
+                                icon: Share2,
+                                action: () => setActivePage("supplier_invite"),
+                                badge: 0
+                              },
+                              {
+                                name: "下级供应商",
+                                icon: Users,
+                                action: () => setActivePage("sub_suppliers"),
+                                badge: 8
+                              },
+                              {
+                                name: "团队业绩",
+                                icon: TrendingUp,
+                                action: () => setActivePage("team_performance"),
+                                badge: 0
+                              },
+                              {
+                                name: "分润收益",
+                                icon: Gift,
+                                action: () => setActivePage("commission_income"),
+                                badge: "NEW"
+                              },
+                            ],
+                          },
+                        ];
+                      } else {
+                        // Platform role - Dynamic scheme support with STEP 1 sub-modules
+                        const step1 = {
+                          title: "STEP 1. 货源供给",
+                          subGroups: [
+                            {
+                              id: '供应商管理',
+                              title: '供应商管理',
+                              description: '全平台供应商统筹与评级',
+                              icon: 'S',
+                              badge: 3,
+                              items: [
+                                {
+                                  name: "邀请供应商",
+                                  icon: Share2,
+                                  action: () => setActivePage("invite_supplier"),
+                                },
+                                {
+                                  name: "供应商审核",
+                                  icon: FileText,
+                                  action: () => setActivePage("supplier_risk"),
+                                  badge: 3,
+                                },
+                                {
+                                  name: "供应商列表",
+                                  icon: Building,
+                                  action: () => setActivePage("supplier_mgr"),
+                                },
+                                {
+                                  name: "分润配置",
+                                  icon: Settings,
+                                  action: () => setActivePage("profit_config"),
+                                  badge: "⭐",
+                                },
+                              ]
+                            },
+                            {
+                              id: '采购仓储',
+                              title: '采购仓储',
+                              description: '平台采购与仓储物流管理',
+                              icon: 'W',
+                              badge: null,
+                              items: [
+                                {
+                                  name: "进货采购",
+                                  icon: ShoppingBag,
+                                  action: () => setActivePage("s2b2c_purchase"),
+                                },
+                                {
+                                  name: "云仓托管",
+                                  icon: Package,
+                                  action: () => setActivePage("cloud_warehouse"),
+                                },
+                                {
+                                  name: "物流追踪",
+                                  icon: Truck,
+                                  action: () => setActivePage("logistics_tracking"),
+                                },
+                                {
+                                  name: "库存管理",
+                                  icon: Box,
+                                  action: () => setActivePage("inventory_management"),
+                                },
+                              ]
+                            },
+                            {
+                              id: '商品管理',
+                              title: '商品管理',
+                              description: '商品全生命周期管理',
+                              icon: 'P',
+                              badge: 12,
+                              items: [
+                                {
+                                  name: "商品上货",
+                                  icon: Plus,
+                                  action: () => setActivePage("self_upload"),
+                                },
+                                {
+                                  name: "商品审核",
+                                  icon: CheckCircle,
+                                  action: () => setActivePage("product_audit"),
+                                  badge: 12,
+                                },
+                                {
+                                  name: "已上架商品",
+                                  icon: Box,
+                                  action: () => setActivePage("supply_center"),
+                                },
+                                {
+                                  name: "商品分类",
+                                  icon: Tag,
+                                  action: () => setActivePage("category_mgr"),
+                                },
+                              ]
+                            },
+                            {
+                              id: '财务管理',
+                              title: '财务管理',
+                              description: '结算分润与资金流转',
+                              icon: 'F',
+                              badge: 3,
+                              items: [
+                                {
+                                  name: "财务明细",
+                                  icon: Wallet,
+                                  action: () => setActivePage("financial_details"),
+                                },
+                                {
+                                  name: "供应商结算",
+                                  icon: CreditCard,
+                                  action: () => setActivePage("supply_settlement"),
+                                  badge: 2,
+                                },
+                                {
+                                  name: "代理佣金",
+                                  icon: DollarSign,
+                                  action: () => setActivePage("commission_detail"),
+                                },
+                                {
+                                  name: "提现审核",
+                                  icon: Clock,
+                                  badge: 1,
+                                  action: () => setActivePage("withdrawal_audit"),
+                                },
+                                {
+                                  name: "财务报表",
+                                  icon: Database,
+                                  action: () => setActivePage("financial_report"),
+                                },
+                              ]
+                            }
+                          ]
+                        };
+
+                        const step1E = {
+                          ...step1,
+                          subGroups: [
+                            {
+                              id: "source_supply",
+                              title: "货源供给",
+                              description: "先定招募机制，再管供应商与三类货盘流转",
+                              icon: "S",
+                              badge: 12,
+                              items: [
+                                {
+                                  name: "招募配置",
+                                  icon: Settings,
+                                  action: () => setActivePage("recruit_config"),
+                                  badge: "佣",
+                                },
+                                {
+                                  name: "供应商管理",
+                                  icon: Building2,
+                                  action: () => setActivePage("platform_supplier_management"),
+                                  badge: 12,
+                                },
+                                {
+                                  name: "货盘中心",
+                                  icon: Package,
+                                  action: () => setActivePage("product_audit"),
+                                  badge: 12,
+                                },
+                                {
+                                  name: "供应结算",
+                                  icon: Wallet,
+                                  action: () => setActivePage("supply_settlement"),
+                                  badge: 9,
+                                },
+                              ],
+                            },
+                          ],
+                        };
+
+                        // Scheme D: 平衡型 (3+2+3+2)
+                        if (platformScheme === "D") {
+                          return [
+                            step1,
+                            {
+                              title: "STEP 2. 平台设置",
+                              subGroups: [
+                                {
+                                  id: "sales_ready",
+                                  title: "销售准备配置",
+                                  description: "选品采购 · 上架配置 · 店铺装修 · 模式配置",
+                                  icon: "P",
+                                  items: [
+                                    { name: "进货采购", icon: ShoppingCart, action: () => setActivePage("purchase") },
+                                    { name: "上架配置", icon: LayoutList, action: () => setActivePage("platform_supply") },
+                                    {
+                                      name: "平台装修",
+                                      icon: Palette,
+                                      action: () => setActivePage("platform_config"),
+                                    },
+                                    {
+                                      name: "模式配置",
+                                      icon: Layers,
+                                      action: () => setActivePage("platform_mode"),
+                                    },
+                                  ],
+                                },
+                              ],
+                            },
+                            {
+                              title: "STEP 3. 营销推广",
+                              items: [
+                                {
+                                  name: "营销中心",
+                                  icon: Zap,
+                                  action: () => setActivePage("marketing_center"),
+                                  badge: 0,
+                                },
+                                {
+                                  name: "推广素材",
+                                  icon: ImageIcon,
+                                  action: () => setActivePage("marketing_materials"),
+                                  badge: 0,
+                                },
+                                {
+                                  name: "活动管理",
+                                  icon: Clock,
+                                  action: () => setActivePage("activity_management"),
+                                  badge: 2,
+                                },
+                                {
+                                  name: "分销裂变",
+                                  icon: Share2,
+                                  action: () => setActivePage("distribution"),
+                                  badge: 0,
+                                },
+                              ],
+                            },
+                            {
+                              title: "STEP 4. 日常运营",
+                              items: [
+                                {
+                                  name: "代理管理",
+                                  icon: User,
+                                  action: () => setActivePage("agent_management"),
+                                  badge: 0,
+                                },
+                                {
+                                  name: "订单处理",
+                                  icon: FileText,
+                                  action: () => setActivePage("order_processing"),
+                                  badge: 8,
+                                },
+                                {
+                                  name: "数据分析",
+                                  icon: BarChart3,
+                                  action: () => setActivePage("data_analysis"),
+                                  badge: 0,
+                                },
+                                {
+                                  name: "资金结算",
+                                  icon: Wallet,
+                                  action: () => setActivePage("financial_settlement"),
+                                  badge: 1,
+                                },
+                              ],
+                            },
+                          ];
+                        }
+
+	                        // Scheme E: 集合管理型
+	                        if (platformScheme === "E") {
+	                          return [
+	                            step1E,
+	                            {
+	                              title: "STEP 2. 平台设置",
+	                              subGroups: [
+	                                {
+	                                  id: "sales_ready",
+	                                  title: "销售准备配置",
+	                                  description: "选品采购 · 云仓管理 · 上架配置 · 模式配置",
+	                                  icon: "P",
+	                                  items: [
+	                                    { name: "进货采购", icon: ShoppingCart, action: () => setActivePage("purchase") },
+	                                    { name: "云仓管理", icon: Package, action: () => setActivePage("cloud_warehouse") },
+	                                    { name: "上架配置", icon: LayoutList, action: () => setActivePage("platform_supply") },
+	                                    {
+	                                      name: "平台装修",
+	                                      icon: Palette,
+	                                      action: () => setActivePage("platform_config"),
+	                                    },
+	                                    {
+	                                      name: "模式配置",
+	                                      icon: Layers,
+	                                      action: () => setActivePage("platform_mode"),
+	                                    },
+	                                  ],
+	                                },
+	                              ],
+	                            },
+	                            {
+	                              title: "STEP 3. 营销推广",
+	                              items: [
+	                                {
+	                                  name: "营销中心",
+	                                  icon: Zap,
+	                                  action: () => setActivePage("marketing_center"),
+	                                  badge: 0,
+	                                },
+	                                {
+	                                  name: "推广素材",
+	                                  icon: ImageIcon,
+	                                  action: () => setActivePage("marketing_materials"),
+	                                  badge: 0,
+	                                },
+	                                {
+	                                  name: "活动管理",
+	                                  icon: Clock,
+	                                  action: () => setActivePage("activity_management"),
+	                                  badge: 2,
+	                                },
+	                                {
+	                                  name: "分销裂变",
+	                                  icon: Share2,
+	                                  action: () => setActivePage("distribution"),
+	                                  badge: 0,
+	                                },
+	                              ],
+	                            },
+	                            {
+	                              title: "STEP 4. 日常运营",
+	                              items: [
+	                                {
+	                                  name: "代理管理",
+	                                  icon: User,
+	                                  action: () => setActivePage("agent_management"),
+	                                  badge: 0,
+	                                },
+	                                {
+	                                  name: "订单处理",
+	                                  icon: FileText,
+	                                  action: () => setActivePage("order_processing"),
+	                                  badge: 8,
+	                                },
+	                                {
+	                                  name: "数据分析",
+	                                  icon: BarChart3,
+	                                  action: () => setActivePage("data_analysis"),
+	                                  badge: 0,
+	                                },
+	                                {
+	                                  name: "资金结算",
+	                                  icon: Wallet,
+	                                  action: () => setActivePage("financial_settlement"),
+	                                  badge: 1,
+	                                },
+	                              ],
+	                            },
+	                          ];
+	                        }
+
+	                        // Scheme F: 多Icon操作型
+	                        if (platformScheme === "F") {
+	                          return [
+	                            {
+	                              title: "STEP 1. 供给审核",
+	                              items: [
+	                                { name: "邀请供应商", icon: UserCheck, action: () => setActivePage("invite_supplier") },
+	                                { name: "供应商审核", icon: FileText, action: () => setActivePage("supplier_risk"), badge: 8 },
+	                                { name: "商品审核", icon: CheckCircle, action: () => setActivePage("product_audit"), badge: 12 },
+	                                { name: "商品发布", icon: LayoutList, action: () => setActivePage("platform_supply") },
+	                              ],
+	                            },
+	                            {
+	                              title: "STEP 2. 商品管理",
+	                              items: [
+	                                { name: "供应商列表", icon: Building2, action: () => setActivePage("supplier_list") },
+	                                { name: "已上架商品", icon: Box, action: () => setActivePage("supply_center") },
+	                                { name: "商品分类", icon: Tag, action: () => setActivePage("category_mgr") },
+	                                { name: "分润配置", icon: Settings, action: () => setActivePage("profit_config") },
+	                              ],
+	                            },
+	                            {
+	                              title: "STEP 3. 代理营销",
+	                              items: [
+	                                { name: "代理管理", icon: User, action: () => setActivePage("agent_management") },
+	                                { name: "营销中心", icon: Zap, action: () => setActivePage("marketing_center") },
+	                                { name: "活动管理", icon: Clock, action: () => setActivePage("activity_management"), badge: 2 },
+	                                { name: "推广素材", icon: ImageIcon, action: () => setActivePage("marketing_materials") },
+	                              ],
+	                            },
+	                            {
+	                              title: "STEP 4. 交易结算",
+	                              items: [
+	                                { name: "订单处理", icon: FileText, action: () => setActivePage("order_processing"), badge: 15 },
+	                                { name: "提现审核", icon: CreditCard, action: () => setActivePage("withdrawal_audit"), badge: 9 },
+	                                { name: "供应结算", icon: Wallet, action: () => setActivePage("supply_settlement"), badge: 9 },
+	                                { name: "财务报表", icon: Database, action: () => setActivePage("financial_report") },
+	                              ],
+	                            },
+	                          ];
+	                        }
+
+	                        // Scheme G: 流程融合推荐型
+	                        return [
+	                          {
+	                            title: "STEP 1. 商品货源",
+	                            items: [
+	                              { name: "供应商中心", icon: Building2, action: () => setActivePage("supplier_list") },
+	                              { name: "商品审核", icon: CheckCircle, action: () => setActivePage("product_audit"), badge: 12 },
+	                              { name: "商品发布", icon: LayoutList, action: () => setActivePage("platform_supply") },
+	                              { name: "已上架商品", icon: Box, action: () => setActivePage("supply_center") },
+	                            ],
+	                          },
+	                          {
+	                            title: "STEP 2. 内容营销",
+	                            items: [
+	                              { name: "营销中心", icon: Zap, action: () => setActivePage("marketing_center") },
+	                              { name: "推广素材", icon: ImageIcon, action: () => setActivePage("marketing_materials") },
+	                              { name: "活动管理", icon: Clock, action: () => setActivePage("activity_management"), badge: 2 },
+	                              { name: "分销裂变", icon: Share2, action: () => setActivePage("distribution") },
+	                            ],
+	                          },
+	                          {
+	                            title: "STEP 3. 私域裂变",
+	                            items: [
+	                              { name: "代理管理", icon: User, action: () => setActivePage("agent_management") },
+	                              { name: "用户管理", icon: Users, action: () => setActivePage("user_management") },
+	                              { name: "团队结构", icon: Award, action: () => setActivePage("team_structure") },
+	                              { name: "邀请海报", icon: ImageIcon, action: () => setActivePage("invite_poster") },
+	                            ],
+	                          },
+	                          {
+	                            title: "STEP 4. 交易履约",
+	                            items: [
+	                              { name: "订单处理", icon: FileText, action: () => setActivePage("order_processing"), badge: 15 },
+	                              { name: "提现审核", icon: CreditCard, action: () => setActivePage("withdrawal_audit"), badge: 9 },
+	                              { name: "供应结算", icon: Wallet, action: () => setActivePage("supply_settlement"), badge: 9 },
+	                              { name: "数据分析", icon: BarChart3, action: () => setActivePage("data_analysis") },
+	                            ],
+	                          },
+	                        ];
+                      }
+                    };
+
+                    const modules = getModules();
+
+	                    const renderItems = (items: any[]) => (
+	                      <div className="grid grid-cols-4 gap-y-6 gap-x-2">
+	                        {items.map((item: any, i) => {
+	                          const runItem = () => {
+	                            if (item.action) {
+	                              item.action();
+	                              return;
+	                            }
+
+	                            if (item.name === "供应商管理") {
+	                              setActivePage("supply_chain");
+	                              return;
+	                            }
+
+	                            const routeMap: Record<string, any> = {
+	                              商品审核: "product_audit",
+	                              供品中心: "supply_center",
+	                              供应结算: "supply_settlement",
+	                              供应商管理: "supply_chain",
+	                              商品上货中心: "self_upload",
+	                              智能云仓: "cloud_warehouse",
+	                              团队管理: "team_management",
+	                              团队培训: "team_training",
+	                              分润统计: "commission_stats",
+	                              团队数据: "team_data",
+	                              数据看板: "data_dashboard",
+	                              营销任务中心: "marketing_tasks",
+	                              AI营销素材: "ai_marketing",
+	                              每日打卡: "daily_checkin",
+	                              邀请裂变: "invite_fission",
+	                            };
+	                            if (routeMap[item.name]) {
+	                              setActivePage(routeMap[item.name]);
+	                            }
+	                          };
+
+	                          return (
+	                            <IconStyleButton
+	                              key={i}
+	                              icon={item.icon}
+	                              name={item.name}
+	                              badge={item.badge}
+	                              onClick={runItem}
+	                            />
+	                          );
+	                        })}
+	                      </div>
+	                    );
+
+                    return (
+                      <>
+                        {/* View Mode Toggle Header */}
+                        <div className="flex items-center justify-between mb-6 px-1">
+                          <h3 className="font-black text-sm text-black flex items-center gap-2">
+                            <Layout className="w-4 h-4" />
+                            运营流程
+                          </h3>
+                          <div className="flex items-center gap-2">
+                            {/* Platform Scheme Switcher - Small Version */}
+                            {workspaceRole === "platform" && (
+                              <div className="flex bg-gray-100 p-0.5 rounded-full border border-gray-200 relative">
+                                {["D", "E", "F", "G"].map((scheme) => (
+                                  <div key={scheme} className="relative">
+                                    <button
+                                      onClick={() => {
+                                        setPlatformScheme(scheme as "D" | "E" | "F" | "G");
+                                        setActiveFlowStep(0);
+                                        setCollapsedGroups(new Set(['商品管理', '财务管理'])); // 重置展开状态
+                                      }}
+                                      onMouseEnter={() => setShowSchemeTooltip(scheme)}
+                                      onMouseLeave={() => setShowSchemeTooltip(null)}
+                                      className={`w-6 h-6 rounded-full text-[9px] font-black transition-all ${
+                                        platformScheme === scheme
+                                          ? "bg-[#CCFF00] text-black shadow-sm"
+                                          : "text-gray-400 hover:text-gray-600"
+                                      }`}
+                                    >
+                                      {scheme}
+                                    </button>
+                                    {/* Tooltip */}
+                                    {showSchemeTooltip === scheme && (
+                                      <motion.div
+                                        initial={{ opacity: 0, y: 5 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        className="absolute top-full mt-2 left-1/2 -translate-x-1/2 z-50 w-32 pointer-events-none"
+                                      >
+                                        <div className="bg-black text-white rounded-xl p-2 shadow-2xl border border-white/10">
+                                          <div className="flex items-center gap-1 mb-0.5">
+                                            <span className="text-[10px] font-black text-[#CCFF00]">{scheme}方案</span>
+                                            <span className="text-[8px] font-bold text-gray-400">{schemeInfo[scheme as keyof typeof schemeInfo].name}</span>
+                                          </div>
+                                          <div className="text-[8px] text-gray-400 leading-tight">
+                                            {schemeInfo[scheme as keyof typeof schemeInfo].desc}
+                                          </div>
+                                        </div>
+                                      </motion.div>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            <div className="flex bg-gray-100 p-1 rounded-full border border-gray-200">
+                            <button
+                              onClick={() => setViewMode("list")}
+                              className={`px-3 py-1 rounded-full text-[10px] font-bold transition-all flex items-center gap-1 ${
+                                viewMode === "list"
+                                  ? "bg-white text-black shadow-sm border border-gray-100"
+                                  : "text-gray-400 hover:text-gray-600"
+                              }`}
+                            >
+                              <List className="w-3 h-3" />
+                              标准列表
+                            </button>
+                            <button
+                              onClick={() => setViewMode("flow")}
+                              className={`px-3 py-1 rounded-full text-[10px] font-bold transition-all flex items-center gap-1 relative overflow-visible ${
+                                (viewMode === "flow" || viewMode === "ai")
+                                  ? "bg-white text-black shadow-sm border border-gray-100"
+                                  : "text-gray-400 hover:text-gray-600"
+                              }`}
+                            >
+                              <div 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setViewMode("ai");
+                                }}
+                                className="absolute -top-2.5 -right-4 px-1.5 py-[1px] bg-gradient-to-r from-[#CCFF00] to-[#00FF9D] text-black text-[8px] font-black rounded-[4px] shadow-[0_0_10px_rgba(204,255,0,0.8)] transform rotate-6 flex items-center gap-[2px] cursor-pointer hover:scale-110 hover:rotate-0 transition-all z-20"
+                              >
+                                <Sparkles className="w-2 h-2" />
+                                Ai版本
+                              </div>
+                              <Layers className="w-3 h-3" />
+                              人工流程
+                            </button>
+                          </div>
+                          </div>
+                        </div>
+
+                        {viewMode === "list" ? (
+                          <div className="space-y-8">
+                            {modules.map((group, groupIdx) => (
+                              <div key={groupIdx}>
+                                <h4 className="text-xs font-black text-black mb-4 px-1 uppercase tracking-wider flex items-center gap-2 text-[14px]">
+                                  <div className="w-1 h-3 bg-[#CCFF00]"></div>
+                                  {group.title}
+                                </h4>
+                                {group.subGroups ? (
+                                  // STEP 1 with sub-groups
+                                  <div className="space-y-6">
+                                    {group.subGroups.map((subGroup: any) => (
+                                      <div key={subGroup.id}>
+                                        <div className="flex items-center gap-2 mb-3 px-1">
+                                          <div className="w-7 h-7 rounded-full bg-black text-[#CCFF00] flex items-center justify-center text-xs font-black">
+                                            {subGroup.icon}
+                                          </div>
+                                          <h5 className="text-xs font-bold text-gray-700">{subGroup.title}</h5>
+                                          {subGroup.badge && (
+                                            <span className="px-2 py-0.5 bg-red-500 text-white text-[9px] font-black rounded-full">
+                                              {subGroup.badge}
+                                            </span>
+                                          )}
+                                        </div>
+                                        {renderItems(subGroup.items)}
+                                      </div>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  // Other steps with flat items
+                                  <>
+                                    {renderItems(group.items)}
+                                    
+                                    {/* 专业级解锁提示 - 仅代理角色显示 */}
+                                    {workspaceRole === "agent" && (
+                                      <>
+                                        {/* 方案C - STEP 4 专业级提示 */}
+                                        {agentScheme === 'C' && group.title.includes('交易履约') && orderLevel === 'professional' && (
+                                          <motion.div
+                                            initial={{ opacity: 0, y: -10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            className="mt-4 bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-400/30 rounded-xl p-3"
+                                          >
+                                            <div className="flex items-center gap-2 mb-1">
+                                              <Award className="w-4 h-4 text-yellow-600" />
+                                              <span className="text-[11px] font-black text-yellow-900">专业级已解锁</span>
+                                            </div>
+                                            <p className="text-[10px] text-yellow-700 leading-relaxed">
+                                              已为您开启「渠道分析」和「高级工具」，助力业务规模化运营！
+                                            </p>
+                                          </motion.div>
+                                        )}
+                                        
+                                        {/* 方案A - STEP 2 专业级提示 */}
+                                        {agentScheme === 'A' && group.title.includes('店铺与渠道') && orderLevel === 'professional' && (
+                                          <motion.div
+                                            initial={{ opacity: 0, y: -10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            className="mt-4 bg-gradient-to-r from-blue-50 to-cyan-50 border-2 border-blue-400/30 rounded-xl p-3"
+                                          >
+                                            <div className="flex items-center gap-2 mb-1">
+                                              <Award className="w-4 h-4 text-blue-600" />
+                                              <span className="text-[11px] font-black text-blue-900">专业级已解锁</span>
+                                            </div>
+                                            <p className="text-[10px] text-blue-700 leading-relaxed">
+                                              智能订单中心、数据驾驶舱等5项高级功能已开启！
+                                            </p>
+                                          </motion.div>
+                                        )}
+                                        
+                                        {/* 方案B - STEP 4 专业级提示 */}
+                                        {agentScheme === 'B' && group.title.includes('订单履约') && orderLevel === 'professional' && (
+                                          <motion.div
+                                            initial={{ opacity: 0, y: -10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            className="mt-4 bg-gradient-to-r from-purple-50 to-pink-50 border-2 border-purple-400/30 rounded-xl p-3"
+                                          >
+                                            <div className="flex items-center gap-2 mb-1">
+                                              <Award className="w-4 h-4 text-purple-600" />
+                                              <span className="text-[11px] font-black text-purple-900">专业级已解锁</span>
+                                            </div>
+                                            <p className="text-[10px] text-purple-700 leading-relaxed">
+                                              售后服务和渠道数��分析功能已为您开启！
+                                            </p>
+                                          </motion.div>
+                                        )}
+                                        
+                                        {/* 原版 - STEP 2 专业级提示 */}
+                                        {agentScheme === 'original' && group.title.includes('店铺与渠道') && orderLevel === 'professional' && (
+                                          <motion.div
+                                            initial={{ opacity: 0, y: -10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            className="mt-4 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-400/30 rounded-xl p-3"
+                                          >
+                                            <div className="flex items-center gap-2 mb-1">
+                                              <Award className="w-4 h-4 text-green-600" />
+                                              <span className="text-[11px] font-black text-green-900">专业级已解锁</span>
+                                            </div>
+                                            <p className="text-[10px] text-green-700 leading-relaxed">
+                                              数据驾驶舱、智能订单中心等专业功能已开启！
+                                            </p>
+                                          </motion.div>
+                                        )}
+                                      </>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (viewMode === "flow" || viewMode === "ai") ? (
+                          <div className="space-y-6">
+                            {/* Flow Stepper */}
+                            <div className="flex overflow-x-auto gap-3 no-scrollbar pb-2 px-1">
+                              {modules.map((group, idx) => (
+                                <button
+                                  key={idx}
+                                  onClick={() => setActiveFlowStep(idx)}
+                                  className={`flex-1 relative flex flex-col justify-between p-3 h-[70px] rounded-2xl border transition-all duration-300 overflow-hidden group ${
+                                    activeFlowStep === idx
+                                      ? "bg-black border-black shadow-[0_10px_20px_-10px_rgba(204,255,0,0.4)] scale-105 z-10"
+                                      : "bg-white border-gray-100 shadow-sm hover:shadow-md hover:scale-105 z-0"
+                                  }`}
+                                >
+                                  {/* Top: Number + Flow Icon */}
+                                  <div className="w-full flex justify-between items-start z-10">
+                                    <span
+                                      className={`text-[22px] font-black italic leading-none tracking-tighter transition-colors duration-300 ${
+                                        activeFlowStep === idx
+                                          ? "text-transparent bg-clip-text bg-gradient-to-br from-[#CCFF00] to-[#b3ff00]"
+                                          : "text-black"
+                                      }`}
+                                    >
+                                      0{idx + 1}
+                                    </span>
+                                    {idx < modules.length - 1 && (
+                                      <ChevronRight
+                                        className={`w-3.5 h-3.5 -mr-1 transition-colors duration-300 ${
+                                          activeFlowStep === idx
+                                            ? "text-[#CCFF00]/50"
+                                            : "text-gray-300"
+                                        }`}
+                                      />
+                                    )}
+                                  </div>
+
+                                  {/* Bottom: Title */}
+                                  <span
+                                    className={`text-[10px] font-bold whitespace-nowrap z-10 transition-colors duration-300 ${
+                                      activeFlowStep === idx
+                                        ? "text-white"
+                                        : "text-black"
+                                    }`}
+                                  >
+                                    {group.title.split(". ")[1] ||
+                                      group.title}
+                                  </span>
+
+                                  {/* Active Glow Effect */}
+                                  {activeFlowStep === idx && (
+                                    <>
+                                      <div className="absolute top-0 right-0 w-20 h-20 bg-[#CCFF00] rounded-full blur-[40px] opacity-20 pointer-events-none mix-blend-overlay"></div>
+                                      <div className="absolute bottom-0 left-0 w-12 h-12 bg-purple-500 rounded-full blur-[30px] opacity-20 pointer-events-none mix-blend-overlay"></div>
+                                    </>
+                                  )}
+                                </button>
+                              ))}
+                            </div>
+
+                            {/* Current Step Content */}
+                            <AnimatePresence mode="wait">
+                              <motion.div
+                                key={`${platformScheme}-${activeFlowStep}`}
+                                initial={{ opacity: 0, y: 20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -20 }}
+                                transition={{ duration: 0.3 }}
+                                className="mt-2"
+                              >
+	                                {activeFlowStep === 0 && modules[0].subGroups ? (
+	                                  <div className="space-y-6">
+	                                    {/* Sub Groups */}
+                                    {modules[0].subGroups.map((group: any, groupIdx: number) => (
+                                      <div key={group.id}>
+                                        {/* Group Header */}
+                                        <div className="flex justify-between items-center mb-5 group relative">
+                                          <div className="flex items-center gap-3">
+                                            <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 ${
+                                              groupIdx === 0 
+                                                ? 'bg-black border border-black'
+                                                : groupIdx === 1
+                                                  ? 'bg-gray-50 border border-gray-100'
+                                                  : 'bg-gradient-to-br from-[#CCFF00] to-[#FFD700] border border-[#CCFF00]'
+                                            }`}>
+                                              <span className={`font-black text-sm transition-colors ${
+                                                groupIdx === 0 
+                                                  ? 'text-[#CCFF00]'
+                                                  : groupIdx === 1
+                                                    ? 'text-gray-900'
+                                                    : 'text-black'
+                                              }`}>
+                                                {group.icon}
+                                              </span>
+                                            </div>
+                                            <div>
+                                              <div className="flex items-center gap-2">
+                                                <h5 className="font-bold text-sm text-black transition-colors">
+                                                  {group.title}
+                                                </h5>
+                                              </div>
+                                              <p className="text-[10px] text-gray-400 font-medium">
+                                                {group.description}
+                                              </p>
+                                            </div>
+                                          </div>
+                                        </div>
+
+                                        {/* Group Items */}
+                                        <div className="grid grid-cols-4 gap-4 px-1 mb-8">
+                                          {group.items.map((item: any, i: number) => (
+                                            <IconStyleButton
+                                              key={i}
+	                                              icon={item.icon}
+	                                              name={item.name}
+	                                              badge={item.badge}
+	                                              onClick={() => item.action && item.action()}
+	                                            />
+                                          ))}
+                                        </div>
+
+                                        {/* Divider */}
+                                        {groupIdx < modules[0].subGroups.length - 1 && (
+                                          <div className="w-full h-px bg-gray-100 mb-6"></div>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                ) : modules[activeFlowStep]?.subGroups ? (
+                                  /* 其他有 subGroups 的步骤（如 STEP 2 平台设置）*/
+                                  <div className="space-y-6">
+                                    {modules[activeFlowStep].subGroups.map((group: any, groupIdx: number) => (
+                                      <div key={group.id}>
+                                        <div className="flex justify-between items-center mb-5 group relative">
+                                          <div className="flex items-center gap-3">
+                                            <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 ${
+                                              groupIdx === 0
+                                                ? 'bg-black border border-black'
+                                                : 'bg-gradient-to-br from-[#CCFF00] to-[#FFD700] border border-[#CCFF00]'
+                                            }`}>
+                                              <span className={`font-black text-sm transition-colors ${
+                                                groupIdx === 0 ? 'text-[#CCFF00]' : 'text-black'
+                                              }`}>
+                                                {group.icon}
+                                              </span>
+                                            </div>
+                                            <div>
+                                              <h5 className="font-bold text-sm text-black">{group.title}</h5>
+                                              <p className="text-[10px] text-gray-400 font-medium">{group.description}</p>
+                                            </div>
+                                          </div>
+                                        </div>
+                                        <div className="grid grid-cols-4 gap-4 px-1 mb-8">
+                                          {group.items.map((item: any, i: number) => (
+                                            <IconStyleButton
+                                              key={i}
+	                                              icon={item.icon}
+	                                              name={item.name}
+	                                              badge={item.badge}
+	                                              onClick={() => item.action && item.action()}
+	                                            />
+                                          ))}
+                                        </div>
+                                        {groupIdx < modules[activeFlowStep].subGroups.length - 1 && (
+                                          <div className="w-full h-px bg-gray-100 mb-6"></div>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  modules[activeFlowStep] &&
+                                  renderItems(modules[activeFlowStep].items)
+                                )}
+                              </motion.div>
+                            </AnimatePresence>
+                          </div>
+                        ) : (
+                          <div className="space-y-6">
+                            <div className="bg-[#111] border border-white/10 p-6 rounded-3xl relative overflow-hidden flex flex-col items-center text-center shadow-[0_20px_40px_-10px_rgba(0,0,0,0.8)]">
+                              <div className="absolute -top-20 -right-20 w-48 h-48 bg-[#CCFF00] blur-[80px] opacity-10 rounded-full"></div>
+                              <div className="absolute -bottom-20 -left-20 w-48 h-48 bg-purple-600 blur-[80px] opacity-10 rounded-full"></div>
+                              
+                              <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wNSkiLz48L3N2Zz4=')] [mask-image:linear-gradient(to_bottom,white,transparent)]"></div>
+
+                              <div className="w-16 h-16 bg-[#1A1A1A] rounded-2xl flex items-center justify-center mb-5 shadow-[0_0_30px_rgba(204,255,0,0.15)] border border-[#CCFF00]/20 relative z-10 overflow-hidden group">
+                                <div className="absolute inset-0 bg-gradient-to-br from-[#CCFF00]/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                <Sparkles className="w-8 h-8 text-[#CCFF00] drop-shadow-[0_0_8px_rgba(204,255,0,0.8)]" />
+                              </div>
+                              <h3 className="text-lg font-black text-white mb-2 relative z-10 tracking-wide">AI 智能托管中</h3>
+                              <p className="text-xs text-gray-400 font-medium mb-8 relative z-10 leading-relaxed">
+                                ���为您自动分配今日最优运营策略<br/>
+                                <span className="text-[#CCFF00]/80">系统正在全速运行中...</span>
+                              </p>
+                              <div className="grid grid-cols-2 gap-3 w-full relative z-10">
+                                <div className="bg-[#1A1A1A] p-4 rounded-2xl border border-white/5 flex flex-col items-center hover:border-[#CCFF00]/30 transition-colors group">
+                                  <div className="text-xl font-black text-white mb-1 group-hover:text-[#CCFF00] transition-colors font-mono tracking-tighter">85<span className="text-sm">%</span></div>
+                                  <div className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">转化率预测</div>
+                                </div>
+                                <div className="bg-[#1A1A1A] p-4 rounded-2xl border border-white/5 flex flex-col items-center hover:border-purple-500/30 transition-colors group">
+                                  <div className="text-xl font-black text-white mb-1 group-hover:text-purple-400 transition-colors font-mono tracking-tighter">+120</div>
+                                  <div className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">建议上新数</div>
+                                </div>
+                              </div>
+                              <button className="mt-6 w-full py-3.5 rounded-xl text-xs font-black shadow-[0_0_20px_rgba(204,255,0,0.2)] bg-[#CCFF00] text-black hover:bg-[#b3ff00] transition-all relative z-10 flex items-center justify-center gap-2 group">
+                                <Zap className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                                开启全自动挂机模式
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+
+                {/* Quick Access - Only for agent role */}
+                {workspaceRole === "agent" && (
+                  <div className="mt-6 mb-4">
+                    <h3 className="text-[11px] font-black text-gray-400 mb-3 px-1 uppercase tracking-wider">快捷入口</h3>
+                    <div className="grid grid-cols-3 gap-3">
+                      <button
+                        onClick={() => setActivePage("beginner_tutorial")}
+                        className="bg-white rounded-xl p-3 border border-gray-100 shadow-sm hover:shadow-md hover:border-black/20 active:scale-95 transition-all flex flex-col items-center gap-2 group"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <Award className="w-5 h-5" />
+                        </div>
+                        <span className="text-[11px] font-bold text-gray-900">新手教程</span>
+                      </button>
+                      
+                      <button
+                        onClick={() => setActivePage("team_training")}
+                        className="bg-white rounded-xl p-3 border border-gray-100 shadow-sm hover:shadow-md hover:border-black/20 active:scale-95 transition-all flex flex-col items-center gap-2 group"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <Users className="w-5 h-5" />
+                        </div>
+                        <span className="text-[11px] font-bold text-gray-900">团队培训</span>
+                      </button>
+                      
+                      <button
+                        onClick={() => alert('联系客服功能')}
+                        className="bg-white rounded-xl p-3 border border-gray-100 shadow-sm hover:shadow-md hover:border-black/20 active:scale-95 transition-all flex flex-col items-center gap-2 group"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-green-50 text-green-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <Phone className="w-5 h-5" />
+                        </div>
+                        <span className="text-[11px] font-bold text-gray-900">联系客服</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+	                {/* Todo List */}
+	                {workspaceRole !== "platform" && (
+	                <div className="mt-2 pb-6">
+	                  <h3 className="font-black text-sm text-black mb-4 flex items-center gap-2">
+	                    <List className="w-4 h-4" />
+	                    待办��项
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="p-4 bg-white border border-gray-100 rounded-[20px] flex items-center justify-between shadow-sm group hover:border-black transition-all">
+                      <div className="flex items-center gap-3">
+                        <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                        <span className="text-xs font-bold text-gray-700">
+                          3 个待发货订单
+                        </span>
+                      </div>
+                      <button className="text-[10px] px-3 py-1.5 bg-gray-100 text-gray-600 rounded-full font-bold group-hover:bg-black group-hover:text-[#CCFF00] transition-colors">
+                        去处理
+                      </button>
+                    </div>
+                    <div className="p-4 bg-white border border-gray-100 rounded-[20px] flex items-center justify-between shadow-sm group hover:border-black transition-all">
+                      <div className="flex items-center gap-3">
+                        <div className="w-2 h-2 rounded-full bg-orange-500"></div>
+                        <span className="text-xs font-bold text-gray-700">
+                          2 个商品审核
+                        </span>
+                      </div>
+                      <button
+                        onClick={() =>
+                          setActivePage("product_audit")
+                        }
+                        className="text-[10px] px-3 py-1.5 bg-gray-100 text-gray-600 rounded-full font-bold group-hover:bg-black group-hover:text-[#CCFF00] transition-colors"
+                      >
+                        去审核
+                      </button>
+	                    </div>
+	                  </div>
+	                </div>
+	                )}
+	              </div>
+            ) : activePage === "profile" ? (
+              <ProfilePage workspaceRole={workspaceRole as "agent" | "supplier" | "platform"} robotImage={robotImage} />
+            ) : activePage === "supply_selection" ? (
+              <div className="h-full relative z-0">
+                <MiniSelectionPage
+                  currentIdentity="platform"
+                  transferredProductIds={transferredSelectionProductIds}
+                  onTransferredProductIdsChange={setTransferredSelectionProductIds}
+                  onNavigate={(page, params) => handleSelectionNavigate(page, params)}
+                />
+              </div>
+            ) : activePage === "product-detail" ? (
+              <div className="h-full relative z-0">
+                <MiniProductDetail
+                  productId={activeProductId}
+                  productData={activeAuditProduct}
+                  onBack={() => setActivePage(previousPage || "supply_selection")}
+                  onAuthAction={handleProductAuthAction}
+                  role={workspaceRole}
+                />
+              </div>
+            ) : activePage === "selection-managed" ? (
+              <div className="h-full relative z-0">
+                <MiniManagedSelection
+                  onBack={() =>
+                    setActivePage("supply_selection")
+                  }
+                />
+              </div>
+            ) : activePage === "selection-templates" ? (
+              <div className="h-full relative z-0">
+                <MiniTemplateSelection
+                  onBack={() =>
+                    setActivePage("supply_selection")
+                  }
+                />
+              </div>
+            ) : activePage === "weight_management" ? (
+              <div className="h-full relative z-0">
+                <MiniWeightManagement onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "product_audit" ? (
+              <div className="h-full relative z-0">
+                <MiniSelectionPage
+                  currentIdentity="platform"
+                  initialTab="audit"
+                  blacklistedAuditProductIds={blacklistedAuditProductIds}
+                  onNavigate={(page, params) => handleSelectionNavigate(page, params)}
+                />
+              </div>
+            ) : activePage === "product-audit-detail" ? (
+              <div className="h-full relative z-0">
+                <MiniProductAuditDetail
+                  productData={activeAuditProduct}
+                  onBack={() => setActivePage("product_audit")}
+                  onApproved={(product) => {
+                    setApprovedAuditProducts((products) => [product, ...products.filter((item) => item.id !== product.id)]);
+                    setActivePage("supply_center");
+                  }}
+                  onBlacklisted={(product) => {
+                    setBlacklistedAuditProductIds((ids) => Array.from(new Set([...ids, product.id])));
+                  }}
+                />
+              </div>
+            ) : activePage === "supply_center" ? (
+              <div className="h-full relative z-0">
+                <MiniSelectionPage
+                  currentIdentity="platform"
+                  initialTab="supply"
+                  approvedAuditProducts={approvedAuditProducts}
+                  onNavigate={(page, params) => handleSelectionNavigate(page, params)}
+                />
+              </div>
+            ) : activePage === "supply_settlement" ? (
+              <div className="h-full relative z-0">
+                <MiniSupplySettlement onNavigate={(page) => setActivePage(page)} />
+              </div>
+            ) : activePage === "supplier_risk" ? (
+              <div className="h-full relative z-0">
+                <SupplierRiskAuditView
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "supplier_mgr" ? (
+              <div className="h-full relative z-0">
+                <MiniSupplierArchiveList
+                  onBack={() => setActivePage("supply_chain")}
+                  initialSupplierName={activeSupplier?.name}
+                />
+              </div>
+            ) : activePage === "supply_chain" ? (
+              <div className="h-full relative z-0">
+                  <div className="absolute top-4 left-4 z-50">
+                      <button onClick={() => setActivePage("workspace")} className="w-8 h-8 bg-white/50 backdrop-blur rounded-full flex items-center justify-center shadow-sm border border-gray-200">
+                          <ArrowLeft className="w-5 h-5 text-black" />
+                      </button>
+                  </div>
+                <MiniSupplyChainPage 
+                  currentIdentity="platform" 
+                  onNavigate={(page, params) => {
+                     if (page === 'supplier_archive') {
+                        setActiveSupplier({ id: params.id, name: params.name });
+                        setActivePage("supplier_mgr");
+                     }
+                  }}
+                />
+              </div>
+            ) : activePage === "selection_manifest" ? (
+              <div className="h-full relative z-0">
+                <MiniSelectionManifest
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "product_library" ? (
+              <div className="h-full relative z-0">
+                <MiniProductLibrary
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "purchase" || activePage === "s2b2c_purchase" ? (
+              <div className="h-full relative z-0">
+                <MiniAgentPurchase
+                  onBack={() => setActivePage("workspace")}
+                  role={workspaceRole}
+                  initialProductIds={pendingPurchaseProductIds}
+                  initialProducts={pendingPurchaseProducts}
+                  publishedProductIds={publishedPurchaseProductIds}
+                  onNavigate={(page, params) => {
+                    if (page === "project_market") {
+                      setActivePage("project_market");
+                    } else if (page === "my_projects") {
+                      setActivePage("my_projects");
+                    } else if (page === "s2b2c_purchase") {
+                      setActivePage("s2b2c_purchase");
+                      // 可以在这里传递项目ID参数
+                    } else if (page === "platform_supply") {
+                      setPreviousPage(activePage);
+                      setActiveListingProduct(params?.productData || null);
+                      setActivePage("platform_supply");
+                    } else if (page === "product-detail") {
+                      setPreviousPage(activePage); // 记录当前页面
+                      setActiveProductId(params?.productId || null);
+                      
+                      // 增强跨境商品数据
+                      let productData = params?.productData;
+                      if (productData?.productType === 'cross-border') {
+                        const cost = productData.cost || 100;
+                        const retail = productData.price || (cost * 2);
+                        const cpsRate = 40;
+                        const cpsCommission = Math.round(retail * (cpsRate / 100));
+                        const extraProfit = retail - cost - cpsCommission;
+                        
+                        productData = {
+                          ...productData,
+                          images: [productData.image, productData.image, productData.image],
+                          pricing: {
+                            cost: cost,
+                            cpsCommission: cpsCommission,
+                            cpsRate: cpsRate,
+                            retail: retail,
+                            extraProfit: extraProfit
+                          },
+                          specs: [
+                            { id: 'spec1', name: '标准装', stock: 500 },
+                            { id: 'spec2', name: '超值装', stock: 300 }
+                          ],
+                          stats: {
+                            sales: '5.6w+',
+                            rating: 4.9,
+                            reviewCount: 1256,
+                            aiScore: 94
+                          },
+                          supplier: {
+                            name: productData.supplier || '跨境直采供应链',
+                            avatar: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=100&q=80',
+                            level: '跨境KA商家',
+                            score: 4.9
+                          },
+                          channels: ['天猫国际', '抖音跨境', '京东国际', '平台会员'],
+                          tags: ['正品保障', '海关监管', '原产地直采', '保税仓发货'],
+                          aiAnalysis: {
+                            reason: '跨境保健���类目近期搜索量环比上涨450%，该产品为海外原装进口，具备海关监管码，建议作为引流爆品。囤货模式相比CPS每件多赚¥' + extraProfit + '，月销500件预计多赚¥' + (extraProfit * 500).toLocaleString() + '。'
+                          }
+                        };
+                      }
+                      
+                      setActiveAuditProduct(productData);
+                      setActivePage("product-detail");
+                    }
+                  }}
+                  initialProjectId={null}
+                />
+              </div>
+            ) : activePage === "project_market" ? (
+              <div className="h-full relative z-0">
+                <MiniProjectMarket
+                  onBack={() => setActivePage("s2b2c_purchase")}
+                  onNavigate={(page, params) => {
+                    if (page === "project_detail") {
+                      setActiveProjectId(params?.projectId || null);
+                      setActivePage("project_detail");
+                    } else if (page === "my_projects") {
+                      setActivePage("my_projects");
+                    } else if (page === "s2b2c_purchase") {
+                      setActivePage("s2b2c_purchase");
+                    }
+                  }}
+                  agentLevel={5}
+                />
+              </div>
+            ) : activePage === "project_detail" ? (
+              <div className="h-full relative z-0">
+                <MiniProjectDetail
+                  projectId={activeProjectId || ""}
+                  onBack={() => setActivePage("project_market")}
+                  onApplySuccess={() => {
+                    setActivePage("my_projects");
+                  }}
+                  agentLevel={5}
+                />
+              </div>
+            ) : activePage === "my_projects" ? (
+              <div className="h-full relative z-0">
+                <MiniMyProjects
+                  onBack={() => setActivePage("s2b2c_purchase")}
+                  onNavigate={(page, params) => {
+                    if (page === "project_market") {
+                      setActivePage("project_market");
+                    } else if (page === "s2b2c_purchase") {
+                      setActivePage("s2b2c_purchase");
+                    }
+                  }}
+                />
+              </div>
+            ) : activePage === "cloud_warehouse" ? (
+              <div className="h-full relative z-0">
+                <MiniAgentWarehouse
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "self_upload" ? (
+              <div className="h-full relative z-0">
+                <MiniSelfUpload
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "knowledge_hub" ? (
+              <div className="h-full relative z-0">
+                <MiniKnowledgePlatform
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "video_showcase" ? (
+              <div className="h-full relative z-0">
+                <MiniVideoShowcase
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "shop_management" ? (
+              <div className="h-full relative z-0">
+                <MiniShopManagement
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "order_management" || activePage === "smart_order_center" ? (
+              <div className="h-full relative z-0">
+                <MiniOrderCenter
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "invite_chain" ? (
+              <div className="h-full relative z-0 pt-[0px] pr-[0px] pb-[-20px] pl-[0px]">
+                <MiniSupplierInviteChain
+                  onBack={() => setActivePage("workspace")}
+                  levels={agentLevels}
+                />
+              </div>
+            ) : activePage === "commission_detail" ? (
+              <div className="h-full relative z-0">
+                <MiniAgentCommission
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "agent_commission_config" ? (
+              <div className="h-full relative z-0">
+                <MiniAgentCommissionConfig
+                  onBack={() => setActivePage("workspace")}
+                  mode="profit"
+                />
+              </div>
+            ) : activePage === "platform_commission_config" ? (
+              <div className="h-full relative z-0">
+                <MiniAgentCommissionConfig
+                  onBack={() => setActivePage("platform_mode")}
+                  mode="distribution"
+                />
+              </div>
+            ) : activePage === "withdrawal_audit" ? (
+              <div className="h-full relative z-0">
+                <MiniWithdrawalAudit
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "financial_report" ? (
+              <div className="h-full relative z-0">
+                <MiniFinancialReport
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "category_mgr" ? (
+              <div className="h-full relative z-0">
+                <MiniCategoryManage
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "supplier_list" ? (
+              <div className="h-full relative z-0">
+                <MiniSupplierList
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "platform_supplier_management" ? (
+              <div className="h-full relative z-0">
+                <MiniPlatformSupplierManagement
+                  onBack={() => setActivePage("workspace")}
+                  onNavigate={(page) => setActivePage(page)}
+                  onReviewModeChange={setSupplierReviewHeaderMode}
+                />
+              </div>
+            ) : activePage === "profit_config" || activePage === "recruit_config" || activePage === "sales_profit_config" ? (
+              <div className="h-full relative z-0">
+                <MiniProfitConfigNew
+                  onBack={() => setActivePage("workspace")}
+                  levels={agentLevels}
+                  onUpdateLevels={setAgentLevels}
+                  purchaseProducts={purchaseProducts}
+                  onNavigate={(page) => setActivePage(page)}
+                  configContext={
+                    activePage === "recruit_config"
+                      ? "recruit"
+                      : activePage === "sales_profit_config"
+                        ? "sales"
+                        : "profit"
+                  }
+                />
+              </div>
+            ) : activePage === "product_profit_config" ? (
+              <div className="h-full relative z-0">
+                <MiniProfitConfigNew
+                  onBack={() => setActivePage("profit_config")}
+                  levels={agentLevels}
+                  onUpdateLevels={setAgentLevels}
+                  purchaseProducts={purchaseProducts}
+                  onNavigate={(page) => setActivePage(page)}
+                  directToProductConfig={true}
+                />
+              </div>
+            ) : activePage === "invite_supplier" ? (
+              <div className="h-full relative z-0">
+                <MiniInviteSupplier
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "marketing_tasks" ? (
+              <div className="h-full relative z-0">
+                <MiniMarketingTasks
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "ai_marketing" ? (
+              <div className="h-full relative z-0">
+                <MiniAIMarketing
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "daily_checkin" ? (
+              <div className="h-full relative z-0">
+                <MiniDailyCheckin
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "invite_fission" ? (
+              <div className="h-full relative z-0">
+                <MiniInviteFission
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "team_management" ? (
+              <div className="h-full relative z-0">
+                <MiniTeamManagement
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "team_training" ? (
+              <div className="h-full relative z-0">
+                <MiniTeamTraining
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "commission_stats" || activePage === "profit_statistics" ? (
+              <div className="h-full relative z-0">
+                <MiniCommissionStats
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "team_data" || activePage === "team_data_dashboard" ? (
+              <div className="h-full relative z-0">
+                <MiniTeamData
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "data_dashboard" ? (
+              <div className="h-full relative z-0">
+                <MiniDataDashboard
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "fortune_store" ? (
+              <div className="h-full relative z-0">
+                 <MiniFortuneStore onBack={() => setActivePage("market")} />
+              </div>
+            ) : activePage === "ai_video_factory" ? (
+              <div className="h-full relative z-0">
+                 <MiniVideoFactory onBack={() => setActivePage("market")} />
+              </div>
+            ) : activePage === "marketing_center" ? (
+              <div className="h-full relative z-0">
+                 <MiniMarketingCenter onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "activity_management" ? (
+              <div className="h-full relative z-0">
+                 <MiniActivityManagement onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "marketing_materials" ? (
+              <div className="h-full relative z-0">
+                 <MiniMarketingMaterials onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "platform_product_center" ? (
+              <div className="h-full relative z-0">
+                 <MiniPlatformProductCenter onNavigate={setActivePage} />
+              </div>
+            ) : activePage === "product_line_center" ? (
+              <div className="h-full relative z-0">
+                 <MiniProductLineCenter onNavigate={setActivePage} />
+              </div>
+            ) : activePage === "platform_supply" ? (
+              <div className="h-full relative z-0">
+                 <MiniPlatformSupply
+                   onNavigate={setActivePage}
+                   initialProduct={activeListingProduct}
+                   onPublished={(product) => {
+                     setPublishedPurchaseProductIds((ids) => Array.from(new Set([...ids, product.id])));
+                   }}
+                 />
+              </div>
+            ) : activePage === "supplier_products" ? (
+              <div className="h-full relative z-0">
+                 <MiniSupplierProducts onNavigate={setActivePage} />
+              </div>
+            ) : activePage === "supplier_product_review" ? (
+              <div className="h-full relative z-0">
+                 <MiniSupplierProducts initialTab="review" onNavigate={setActivePage} />
+              </div>
+            ) : activePage === "product_analysis" ? (
+              <div className="h-full relative z-0">
+                 <MiniSupplierAnalysis />
+              </div>
+            ) : activePage === "pending_orders" ? (
+              <div className="h-full relative z-0">
+                 <MiniSupplierPendingOrders />
+              </div>
+            ) : activePage === "supplier_order_management" ? (
+              <div className="h-full relative z-0">
+                 <MiniSupplierPendingOrders initialTab="all" title="订单管理" />
+              </div>
+            ) : activePage === "after_sales" ? (
+              <div className="h-full relative z-0">
+                 <MiniSupplierAfterSales />
+              </div>
+            ) : activePage === "logistics_tracking" ? (
+              <div className="h-full relative z-0">
+                 <MiniSupplierLogistics />
+              </div>
+            ) : activePage === "sales_data" ? (
+              <div className="h-full relative z-0">
+                 <MiniSupplierSalesData />
+              </div>
+            ) : activePage === "pending_settlement" ? (
+              <div className="h-full relative z-0">
+                 <MiniSupplierPendingSettlement onNavigate={setActivePage} />
+              </div>
+            ) : activePage === "revenue_detail" ? (
+              <div className="h-full relative z-0">
+                 <MiniSupplierRevenueDetail />
+              </div>
+            ) : activePage === "withdrawal_apply" ? (
+              <div className="h-full relative z-0">
+                 <MiniSupplierWithdrawalApply />
+              </div>
+            ) : activePage === "supplier_invite" ? (
+              <div className="h-full relative z-0">
+                 <MiniSupplierInvite />
+              </div>
+            ) : activePage === "sub_suppliers" ? (
+              <div className="h-full relative z-0">
+                 <MiniSubSuppliers />
+              </div>
+            ) : activePage === "team_performance" ? (
+              <div className="h-full relative z-0">
+                 <MiniTeamPerformance />
+              </div>
+            ) : activePage === "commission_income" ? (
+              <div className="h-full relative z-0">
+                 <MiniCommissionIncome />
+              </div>
+            ) : activePage === "knowledge_hub" ? (
+              <div className="h-full relative z-0">
+                 <MiniKnowledgeHub />
+              </div>
+            ) : activePage === "platform_dashboard" ? (
+              <div className="h-full relative z-0">
+                 <MiniPlatformDashboard />
+              </div>
+            ) : activePage === "agent_management" ? (
+              <div className="h-full relative z-0">
+                 <MiniAgentManagement onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "order_processing" ? (
+              <div className="h-full relative z-0">
+                 <MiniOrderProcessing onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "data_analysis" ? (
+              <div className="h-full relative z-0">
+                 <MiniDataAnalysis onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "financial_settlement" ? (
+              <div className="h-full relative z-0">
+                 <MiniFinancialSettlement onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "distribution" ? (
+              <div className="h-full relative z-0">
+                 <MiniDistribution onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "ai_config_center" ? (
+              <div className="h-full relative z-0">
+                 <MiniAIConfigCenter onBack={() => setActivePage("workspace")} initialTab={aiConfigTab} />
+              </div>
+            ) : activePage === "platform_mode" ? (
+              <div className="h-full relative z-0">
+                <MiniPlatformBuild onBack={() => setActivePage("workspace")} onNavigate={(page, params) => setActivePage(page)} />
+              </div>
+            ) : activePage === "user_management" ? (
+              <div className="h-full relative z-0">
+                <MiniUserManagement onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "team_structure" ? (
+              <div className="h-full relative z-0">
+                <MiniTeamStructure onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "user_profile" ? (
+              <div className="h-full relative z-0">
+                <MiniUserProfile onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "membership" ? (
+              <div className="h-full relative z-0">
+                <MiniMembership onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "customer_service" ? (
+              <div className="h-full relative z-0">
+                <MiniCustomerService onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "invite_poster" ? (
+              <div className="h-full relative z-0">
+                <MiniInvitePoster onBack={() => setActivePage("workspace")} levels={agentLevels} />
+              </div>
+            ) : activePage === "platform_config" ? (
+              <div className="h-full relative z-0">
+                 <MiniPlatformConfig onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "operation_settings" ? (
+              <div className="h-full relative z-0">
+                 <MiniOperationSettings onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "agent_mode" ? (
+              <div className="h-full relative z-0">
+                 <MiniAgentMode onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : activePage === "product_operation" ? (
+              <div className="h-full relative z-0">
+                 <MiniProductOperation onBack={() => setActivePage("workspace")} />
+              </div>
+            ) : (
+              ROLE_OPERATION_PAGE_IDS.includes(activePage as (typeof ROLE_OPERATION_PAGE_IDS)[number]) ? (
+                <MiniRoleOperationsPage pageId={activePage} role={workspaceRole} />
+              ) : <>
+                {/* 代理页面组件 */}
+                <AgentPages activePage={activePage} setActivePage={setActivePage} />
+                <AgentTeamPages activePage={activePage} setActivePage={setActivePage} />
+                <AgentDataPages activePage={activePage} setActivePage={setActivePage} />
+                
+                {/* 如果以上组件都返回null，则显示默认消息页面 */}
+                {![
+                  "product_selection", "smart_selection", "purchase_order", "financial_details",
+                  "ai_marketing_materials", "daily_checkin", "team_management", "team_training",
+                  "beginner_tutorial", "marketing_tasks", "order_management", "data_dashboard",
+                  "team_data_dashboard", "profit_statistics"
+                ].includes(activePage) && (
+              // Default Home (Message List)
+              <>
+                {/* Hot Q&A Section */}
+                <div className="px-5 mt-4 mb-6">
+                  <div className="flex justify-between items-center mb-4">
+                    <div className="relative inline-block">
+                      <h2 className="text-[17px] font-black text-black relative z-0 tracking-wide flex items-center gap-2">
+                        <Zap className="w-4 h-4 text-[#CCFF00]" style={{ filter: 'drop-shadow(0 0 4px rgba(204, 255, 0, 0.6))' }} />
+                        <span>任务看板</span>
+                      </h2>
+                    </div>
+                    <div className="w-5 h-5 bg-black rounded-[6px] flex items-center justify-center">
+                      <div className="w-2 h-2 bg-[#CCFF00] rounded-[1px]"></div>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2 p-[0px]">
+                    {[
+                      { 
+                        title: "待审商品", 
+                        count: 12, 
+                        desc: "商品上架申请", 
+                        icon: Package, 
+                        page: "product_audit",
+                        accentColor: "#3B82F6"
+                      },
+                      { 
+                        title: "��驻审批", 
+                        count: 5, 
+                        desc: "新供应商审核", 
+                        icon: Building, 
+                        page: "supplier_audit",
+                        accentColor: "#A855F7"
+                      },
+                      { 
+                        title: "风险预警", 
+                        count: 2, 
+                        desc: "资质异常提醒", 
+                        icon: AlertCircle, 
+                        page: "risk_view",
+                        accentColor: "#EF4444"
+                      }
+                    ].map((task, i) => (
+                      <div 
+                        key={i}
+                        onClick={() => setActivePage(task.page)}
+                        className="w-[150px] h-[86px] flex-shrink-0 bg-white rounded-2xl p-3.5 border-2 border-gray-200 flex flex-col justify-between relative overflow-hidden active:scale-95 transition-all group cursor-pointer hover:border-[#CCFF00] hover:shadow-lg"
+                      >
+                         {/* 底纹效果 */}
+                         <div className="absolute inset-0 opacity-[0.03]">
+                           <div className="absolute top-0 right-0 w-20 h-20 rounded-full blur-3xl" style={{ backgroundColor: task.accentColor }}></div>
+                           <div className="absolute bottom-0 left-0 w-16 h-16 bg-[#CCFF00] rounded-full blur-2xl"></div>
+                         </div>
+                         <div className="absolute inset-0 bg-gradient-to-br from-gray-50/50 to-transparent"></div>
+                         
+                         {/* 左上角装饰 */}
+                         <div className="absolute top-0 left-0 w-12 h-12 opacity-10" style={{ background: `linear-gradient(135deg, ${task.accentColor} 0%, transparent 100%)` }}></div>
+                         
+                         <div className="flex justify-between items-start relative z-10">
+                            <div className="flex flex-col">
+                              <span className="font-black text-[13px] text-black group-hover:text-[#CCFF00] transition-colors">{task.title}</span>
+                              <span className="text-[10px] text-gray-500 font-medium mt-0.5">{task.desc}</span>
+                            </div>
+                         </div>
+                         
+                         <div className="flex items-center gap-1.5 mt-2 relative z-10">
+                            <div className={`h-1.5 w-1.5 rounded-full ${task.count > 0 ? 'animate-pulse shadow-[0_0_6px_rgba(204,255,0,0.8)]' : 'bg-gray-300'}`} style={{ backgroundColor: task.count > 0 ? task.accentColor : undefined }}></div>
+                            <span className={`text-[10px] font-bold ${task.count > 0 ? 'text-black' : 'text-gray-400'}`}>
+                              {task.count} 项待处理
+                            </span>
+                         </div>
+                         
+                         {/* 右下角极光绿装饰线 */}
+                         <div className="absolute bottom-0 right-0 w-16 h-0.5 bg-gradient-to-l from-[#CCFF00]/30 to-transparent"></div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                {/* 
+
+
+��
+                  </div>
+                </div>
+
+                {/* Message List */}
+                <div className="px-2 space-y-1">
+                  {[
+                    {
+                      name: "小财神",
+                      tag: "财务官",
+                      tagColor: "bg-[#FFF8E1] text-[#F57F17]",
+                      time: "昨天 08:30",
+                      msg: "昨日收益已到账，请核对",
+                      btn: "查看账目",
+                      badge: 5,
+                      sub: "为您核对了昨天的流水，共计营收 12,580 元",
+                    },
+                    {
+                      name: "Boss小秘",
+                      tag: "Boss助理",
+                      tagColor: "bg-[#E0F2F1] text-[#004D40]",
+                      time: "昨天 09:45",
+                      msg: "今日日程安排已更新",
+                      btn: "查看日报",
+                      btnYellow: true,
+                      badge: 1,
+                      sub: "Boss，今天有3个重要会议，请注意查看",
+                    },
+                    {
+                      name: "心心",
+                      tag: "业务管家",
+                      tagColor: "bg-[#F5F5F5] text-gray-600",
+                      time: "昨天 10:30",
+                      msg: "本周客户增长趋势",
+                      btn: "查看报表",
+                      badge: 2,
+                      sub: "本周新增客�� 128 人，环比增长 15%",
+                    },
+                    {
+                      name: "陈院长",
+                      tag: "成长教练",
+                      tagColor: "bg-[#E0F7FA] text-[#006064]",
+                      time: "昨天 10:30",
+                      msg: "今日成长计划已生成",
+                      btn: "查看计划",
+                      badge: 6,
+                      sub: "主要是陪伴boss成长，制定成长计划后的跟踪执行等",
+                    },
+                    {
+                      name: "买买",
+                      tag: "选品官",
+                      tagColor: "bg-[#FFF3E0] text-[#E65100]",
+                      time: "昨天 11:15",
+                      msg: "请先完成供应商入驻申请",
+                      btn: "去申请",
+                      badge: 1,
+                      sub: "需要完善企业信息后方可对接供应链",
+                    },
+                    {
+                      name: "小���师",
+                      tag: "天赋潜能分析师",
+                      tagColor: "bg-[#F3E8FF] text-[#7E22CE]",
+                      time: "昨天 10:30",
+                      msg: "测��测，自己做什么更挣钱",
+                      btn: "MBTI测试",
+                      badge: 6,
+                      sub: "亲，测试越详细，给你的养成计划越精准",
+                    },
+                  ].map((item, i) => (
+                    <motion.div
+                      layout
+                      key={i}
+                      onClick={() => {
+                        setActiveChat(item);
+                        setActivePage("chat_detail");
+                      }}
+                      className="group flex gap-3 px-4 py-4 border-b border-gray-100 last:border-0 hover:bg-gray-50 active:bg-gray-100 transition-all cursor-pointer relative"
+                    >
+                      <div className="relative flex-shrink-0">
+                        {/* Custom Avatars with Growth/Identity Theme */}
+                        <div className="relative transition-transform duration-300 group-hover:scale-105">
+                          {item.name === "小财神" && (
+                            <ImageWithFallback 
+                              src="https://images.unsplash.com/photo-1760328249114-9010f6065b33?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHwzZCUyMHJlbmRlciUyMGNoYXJhY3RlciUyMGN1dGUlMjBib3klMjBidXNpbmVzcyUyMHN1aXQlMjBjYXJ0b29ufGVufDF8fHx8MTc2OTY1OTk0NXww&ixlib=rb-4.1.0&q=80&w=1080" 
+                              alt="小财神" 
+                              className="w-[48px] h-[48px] rounded-full object-cover shadow-md border-2 border-white bg-amber-50" 
+                            />
+                          )}
+                          {item.name === "Boss小秘" && (
+                            <ImageWithFallback 
+                              src="https://images.unsplash.com/photo-1634896941598-b6b500a502a7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHwzZCUyMHJlbmRlciUyMGNoYXJhY3RlciUyMGN1dGUlMjBnaXJsJTIwb2ZmaWNlJTIwYXNzaXN0YW50JTIwY2FydG9vbnxlbnwxfHx8fDE3Njk2NTk5NDZ8MA&ixlib=rb-4.1.0&q=80&w=1080" 
+                              alt="Boss小秘" 
+                              className="w-[48px] h-[48px] rounded-full object-cover shadow-md border-2 border-white bg-emerald-50" 
+                            />
+                          )}
+                          {item.name === "心心" && (
+                            <ImageWithFallback 
+                              src="https://images.unsplash.com/photo-1733765601550-0d79dc6566e2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHwzZCUyMHJlbmRlciUyMGNoYXJhY3RlciUyMGN1dGUlMjBnaXJsJTIwcGluayUyMGhlYXJ0JTIwbG92ZSUyMGNhcnRvb258ZW58MXx8fHwxNzY5NjU5OTQ2fDA&ixlib=rb-4.1.0&q=80&w=1080" 
+                              alt="心心" 
+                              className="w-[48px] h-[48px] rounded-full object-cover shadow-md border-2 border-white bg-rose-50" 
+                            />
+                          )}
+                          {item.name === "陈院长" && (
+                            <ImageWithFallback 
+                              src="https://images.unsplash.com/photo-1743247299142-8f1c919776c4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHwzZCUyMHJlbmRlciUyMGNoYXJhY3RlciUyMGRvY3RvciUyMG1hbGUlMjBjYXJ0b29ufGVufDF8fHx8MTc2OTY1OTk0Nnww&ixlib=rb-4.1.0&q=80&w=1080" 
+                              alt="陈院长" 
+                              className="w-[48px] h-[48px] rounded-full object-cover shadow-md border-2 border-white bg-cyan-50" 
+                            />
+                          )}
+                          {item.name === "买买" && (
+                            <ImageWithFallback 
+                              src="https://images.unsplash.com/photo-1662234295822-3074512098c2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHwzZCUyMHJlbmRlciUyMGNoYXJhY3RlciUyMGdpcmwlMjBmYXNoaW9uJTIwc2hvcHBpbmclMjBjYXJ0b29ufGVufDF8fHx8MTc2OTY1OTk0Nnww&ixlib=rb-4.1.0&q=80&w=1080" 
+                              alt="买买" 
+                              className="w-[48px] h-[48px] rounded-full object-cover shadow-md border-2 border-white bg-orange-50" 
+                            />
+                          )}
+                          {item.name === "小法师" && (
+                            <ImageWithFallback 
+                              src="https://images.unsplash.com/photo-1628260412297-a3377e45006f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHwzZCUyMHJlbmRlciUyMGNoYXJhY3RlciUyMGJveSUyMHRlY2glMjBnbGFzc2VzJTIwY3JlYXRpdmUlMjBjYXJ0b29ufGVufDF8fHx8MTc2OTY1OTk0Nnww&ixlib=rb-4.1.0&q=80&w=1080" 
+                              alt="小法师" 
+                              className="w-[48px] h-[48px] rounded-full object-cover shadow-md border-2 border-white bg-purple-50" 
+                            />
+                          )}
+                          
+                          {/* Identity Indicator */}
+                          <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white rounded-full border border-gray-100 flex items-center justify-center shadow-sm">
+                             <TrendingUp className="w-3 h-3 text-blue-600" />
+                          </div>
+                        </div>
+
+                        {/* Notification Badge */}
+                        {item.badge > 0 && (
+                          <div className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] flex items-center justify-center rounded-full border-2 border-white font-bold shadow-sm z-10">
+                            {item.badge}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0 flex flex-col justify-center">
+                        <div className="flex justify-between items-center mb-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-[15px] text-gray-900 group-hover:text-blue-600 transition-colors">
+                              {item.name}
+                            </span>
+                            <span
+                              className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium border ${
+                                item.tag === 'VIP' ? 'bg-amber-50 text-amber-600 border-amber-100' : 
+                                item.tag === 'NEW' ? 'bg-green-50 text-green-600 border-green-100' :
+                                'bg-gray-50 text-gray-500 border-gray-100'
+                              }`}
+                            >
+                              {item.tag}
+                            </span>
+                          </div>
+                          <span className="text-[11px] text-gray-400 font-medium">
+                            {item.time}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-4">
+                           <div className="flex-1 min-w-0">
+                              <p className="text-[12px] text-gray-600 font-medium truncate mb-0.5">
+                                {item.msg}
+                              </p>
+                              <div className="flex items-center gap-1.5">
+                                <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span>
+                                <p className="text-[10px] text-gray-400 truncate">
+                                  {item.sub || "成长计���进行中..."}
+                                </p>
+                              </div>
+                           </div>
+                           
+                           {/* Action Button / Status */}
+                           <div className="flex-shrink-0">
+                              <div className={`
+                                h-7 px-3 rounded-full flex items-center gap-1 text-[11px] font-bold shadow-sm transition-all
+                                ${item.btnYellow 
+                                  ? "bg-[#EBFF00] text-black hover:bg-[#D4E600]" 
+                                  : "bg-gray-900 text-white hover:bg-gray-800"}
+                              `}>
+                                <span>{item.btn}</span>
+                                <ChevronRight className="w-3 h-3 opacity-60" />
+                              </div>
+                           </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              </>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Cyberpunk AI Flow Switcher / Editor Area - Only visible in AI Flow mode */}
+          {activePage === "workspace" && viewMode === "ai" && (
+            <div className="absolute inset-y-0 right-0 pointer-events-none z-[90] flex justify-end items-center pr-[15px]">
+              {/* AI Flow Switcher - Modern Clean Palette */}
+              <div className="pointer-events-auto flex flex-col items-center gap-2 bg-white backdrop-blur-xl border border-gray-200 rounded-[24px] py-3 px-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.08)] relative group/palette transition-all duration-300 hover:border-gray-300 hover:shadow-[0_4px_24px_rgba(0,0,0,0.12)]">
+                
+                {/* Background */}
+                <div className="absolute inset-0 rounded-[24px] bg-gradient-to-b from-gray-50 via-transparent to-gray-50 opacity-50 pointer-events-none"></div>
+
+                {/* 1. 页面装修 (Page Decor) */}
+                <button 
+                  onClick={() => {
+                    setAiConfigTab('miniapp');
+                    setActivePage('ai_config_center');
+                  }}
+                  className="relative group w-11 h-11 rounded-2xl flex flex-col items-center justify-center gap-1 hover:bg-gray-100 transition-all"
+                >
+                  <div className="absolute inset-0 rounded-2xl bg-gray-50 opacity-0 group-hover:opacity-100 transition-colors"></div>
+                  <Layout className="w-4 h-4 text-gray-600 group-hover:text-gray-900 transition-colors relative z-10" />
+                  <span className="text-[8px] text-gray-500 group-hover:text-gray-900 font-bold relative z-10 tracking-wider">装修</span>
+                  
+                  {/* Tooltip */}
+                  <div className="absolute right-[130%] top-1/2 -translate-y-1/2 px-3 py-2 bg-white border border-gray-200 text-gray-900 text-xs rounded-xl opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0 whitespace-nowrap pointer-events-none font-bold flex items-center gap-2 shadow-lg">
+                    页面装修 <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                  </div>
+                </button>
+
+                <div className="w-6 h-[1px] bg-gray-200"></div>
+
+                {/* 2. 代理模式 (Agent Mode) */}
+                <button 
+                  onClick={() => {
+                    setAiConfigTab('agent');
+                    setActivePage('ai_config_center');
+                  }}
+                  className="relative group w-11 h-11 rounded-2xl flex flex-col items-center justify-center gap-1 hover:bg-blue-50 transition-all"
+                >
+                  <div className="absolute inset-0 rounded-2xl bg-blue-50 opacity-0 group-hover:opacity-100 transition-colors"></div>
+                  <Users className="w-4 h-4 text-gray-600 group-hover:text-blue-600 transition-colors relative z-10" />
+                  <span className="text-[8px] text-gray-500 group-hover:text-blue-600 font-bold relative z-10 tracking-wider">代理</span>
+                  
+                  {/* Tooltip */}
+                  <div className="absolute right-[130%] top-1/2 -translate-y-1/2 px-3 py-2 bg-white border border-gray-200 text-gray-900 text-xs rounded-xl opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0 whitespace-nowrap pointer-events-none font-bold flex items-center gap-2 shadow-lg">
+                    代理模式 <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                  </div>
+                </button>
+
+                <div className="w-6 h-[1px] bg-gray-200"></div>
+
+                {/* 3. 操盘SOP (Operation SOP) */}
+                <button 
+                  onClick={() => {
+                    setAiConfigTab('sop');
+                    setActivePage('ai_config_center');
+                  }}
+                  className="relative group w-11 h-11 rounded-2xl flex flex-col items-center justify-center gap-1 hover:bg-purple-50 transition-all"
+                >
+                  <div className="absolute inset-0 rounded-2xl bg-purple-50 opacity-0 group-hover:opacity-100 transition-colors"></div>
+                  <Check className="w-4 h-4 text-gray-600 group-hover:text-purple-600 transition-colors relative z-10" />
+                  <span className="text-[8px] text-gray-500 group-hover:text-purple-600 font-bold relative z-10 tracking-wider">SOP</span>
+                  
+                  {/* Tooltip */}
+                  <div className="absolute right-[130%] top-1/2 -translate-y-1/2 px-3 py-2 bg-white border border-gray-200 text-gray-900 text-xs rounded-xl opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0 whitespace-nowrap pointer-events-none font-bold flex items-center gap-2 shadow-lg">
+                    操盘SOP <span className="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
+                  </div>
+                </button>
+
+                <div className="w-6 h-[1px] bg-gray-200"></div>
+
+                {/* 4. 全局向导 (Global Guide) */}
+                <button 
+                  onClick={() => {
+                    setAiConfigTab('wizard');
+                    setActivePage('ai_config_center');
+                  }}
+                  className="relative group w-11 h-11 rounded-2xl flex flex-col items-center justify-center gap-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-all shadow-sm"
+                >
+                  <Sparkles className="w-4 h-4 text-amber-600 relative z-10" />
+                  <span className="text-[8px] text-amber-600 font-bold relative z-10 tracking-wider">向导</span>
+                  
+                  {/* Tooltip */}
+                  <div className="absolute right-[130%] top-1/2 -translate-y-1/2 px-3 py-2 bg-white border border-gray-200 text-gray-900 text-xs rounded-xl opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0 whitespace-nowrap pointer-events-none shadow-lg font-bold flex items-center gap-2">
+                    全局向导 <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+                  </div>
+                </button>
+
+              </div>
+            </div>
+          )}
+
+          {authProgressProduct && (
+            <AuthApplyModal
+              isOpen={showAuthProgressModal}
+              onClose={() => setShowAuthProgressModal(false)}
+              product={authProgressProduct}
+              projectContext={{
+                mode: authProgressProduct.projectName || authProgressProduct.authProject ? "single" : "multi",
+                currentProjectId: authProgressProduct.projectId,
+                currentProjectName: authProgressProduct.projectName || authProgressProduct.authProject,
+                availableProjectsCount: 1,
+                inviterLevel: "D2",
+                applicantBossLevel: 3,
+              }}
+              userRole="agent"
+              onConfirm={() => setShowAuthProgressModal(false)}
+            />
+          )}
+
+          {/* Bottom Navigation */}
+          {[
+            "home",
+            "task",
+            "market",
+            "workspace",
+            "profile",
+          ].includes(activePage) && (
+            <div className="absolute bottom-0 left-0 w-full z-[100]">
+              <div className="w-full bg-black px-4 pb-[22px] pt-[14px] flex items-center justify-between rounded-t-[24px] shadow-[0_-10px_40px_rgba(0,0,0,0.5)] border-t border-white/5 relative mt-0">
+                {/* Cyber Line */}
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1/3 h-[2px] bg-gradient-to-r from-transparent via-[#CCFF00]/50 to-transparent blur-[1px]"></div>
+
+                {[
+                  {
+                    id: "home",
+                    icon: MessageSquare,
+                    label: "消息",
+                  },
+                  {
+                    id: "task",
+                    icon: CheckCircle,
+                    label: "任务",
+                  },
+                  {
+                    id: "workspace",
+                    icon: Grid,
+                    label: "工作台",
+                  },
+                  {
+                    id: "market",
+                    icon: ShoppingBag,
+                    label: "市场",
+                  },
+                  { id: "profile", icon: User, label: "我的" },
+                ].map((tab, index) => {
+                  const Icon = tab.icon;
+                  const isActive = activePage === tab.id;
+                  const isMiddle = index === 2;
+
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActivePage(tab.id)}
+                      className={`relative flex flex-col items-center justify-center transition-all duration-300 group flex-1 ${isMiddle ? "-mt-8" : ""}`}
+                    >
+                      {isMiddle ? (
+                        // Middle Button (Workspace) - "Reactor Core"
+                        <div className="relative flex flex-col items-center">
+                          <div className="relative group-active:scale-95 transition-transform duration-200">
+                            <div className="absolute inset-0 bg-[#CCFF00] rounded-[18px] blur opacity-40 animate-pulse"></div>
+                            <div className="w-12 h-12 rounded-[18px] flex items-center justify-center shadow-[0_0_20px_rgba(204,255,0,0.3)] border-[4px] border-black bg-[#CCFF00] text-black relative z-10">
+                              <Icon
+                                className="w-6 h-6"
+                                strokeWidth={2.5}
+                              />
+                            </div>
+                          </div>
+                          <span className="text-[9px] font-black mt-1.5 text-gray-500 group-hover:text-[#CCFF00] transition-colors tracking-wide">
+                            {tab.label}
+                          </span>
+                        </div>
+                      ) : (
+                        // Other Buttons
+                        <div className="relative flex flex-col items-center gap-1">
+                          {isActive && (
+                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 bg-[#CCFF00]/10 rounded-full blur-md" />
+                          )}
+                          <Icon
+                            className={`w-5 h-5 transition-all duration-300 relative z-10 ${
+                              isActive
+                                ? "text-[#CCFF00] drop-shadow-[0_0_5px_rgba(204,255,0,0.5)]"
+                                : "text-gray-600 group-hover:text-gray-400"
+                            }`}
+                            strokeWidth={isActive ? 2.5 : 2}
+                          />
+                          <span
+                            className={`text-[9px] font-medium transition-colors relative z-10 ${isActive ? "text-[#CCFF00]" : "text-gray-600"}`}
+                          >
+                            {tab.label}
+                          </span>
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+        </div>
+      </CartBadgeProvider>
+    </LevelProvider>
+  );
+}

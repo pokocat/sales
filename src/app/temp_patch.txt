@@ -1,0 +1,18 @@
+Lines to replace in待审核列表 (around line 1457-1466):
+                      {supplier.productType && (() => {
+                        const style = getProductTypeStyle(supplier.productType);
+                        return (
+                          <span className={`px-2.5 py-1 rounded-md text-xs font-medium ${style.bgClass} ${style.textClass} shadow-sm ${style.shadowClass}`}>
+                            {style.emoji} {supplier.productType}
+                          </span>
+                        );
+                      })()}
+                      {supplier.purchaseType && supplier.purchaseType.length > 0 && (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {supplier.purchaseType.map((type, idx) => (
+                            <span key={idx} className="px-2.5 py-1 text-[11px] rounded-md font-medium bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-sm shadow-blue-200">
+                              {type}
+                            </span>
+                          ))}
+                        </div>
+                      )}

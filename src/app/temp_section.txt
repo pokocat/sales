@@ -1,0 +1,12 @@
+  // 删除分类
+  const handleDeleteCategory = (category: string) => {
+    if (category === "全部") {
+      toast.error('无法删除"全部"分类');
+      return;
+    }
+    setCategories(categories.filter(c => c !== category));
+    if (filterCategory === category) {
+      setFilterCategory("all");
+    }
+    toast.success(`已删除分类：${category}`);
+  };

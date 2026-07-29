@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Package,
@@ -55,6 +55,17 @@ import { BatchAIOptimization } from "./BatchAIOptimization";
 import { ProductDetailDialog } from "./ProductDetailDialog";
 import { toast } from 'sonner';
 import { additionalProducts } from "./additionalProducts";
+import {
+  canTransitionSupplyLifecycle,
+  getSupplyLifecycleLabel,
+  type SupplyLifecycleStatus,
+} from "@aiopc/supply-domain";
+import {
+  configureSupplyProduct,
+  getSupplyCatalog,
+  getSupplyLifecycleSnapshot,
+  transitionSupplyLifecycle,
+} from "@aiopc/supply-workflow";
 
 interface TierPrice {
   minQty: number;
@@ -135,6 +146,8 @@ interface SelectedProduct {
   preorderStock?: number; // 总预售库存（所有供应商汇总）
   shippingSpeed?: string; // 最快发货时效
   preorderDelivery?: string; // 预售发货时效
+  lifecycleStatus?: SupplyLifecycleStatus;
+  selectedOfferId?: string;
 }
 
 interface CampaignProduct {
@@ -200,8 +213,12 @@ export function DualSourceSelectionCenter({
   const [selectedProduct, setSelectedProduct] = useState<SelectedProduct | null>(null);
   const [showProductDetail, setShowProductDetail] = useState(false);
   const [shelvedProducts, setShelvedProducts] = useState<string[]>([]);
+  const [lifecycleByProduct, setLifecycleByProduct] = useState<Record<string, SupplyLifecycleStatus>>({});
+  const [selectedOfferByProduct, setSelectedOfferByProduct] = useState<Record<string, string>>({});
+  const [catalogProducts, setCatalogProducts] = useState<SelectedProduct[]>([]);
   const [sortBy, setSortBy] = useState<'default' | 'price-asc' | 'price-desc' | 'sales-desc' | 'ai-score-desc' | 'profit-desc' | 'conversion-desc'>('default');
   const [quickFilter, setQuickFilter] = useState<'all' | 'high-profit-low-competition' | 'high-conversion' | 'trending' | 'beginner-friendly'>('all');
+  const tenantId = "demo-platform";
   
   // 自建标签分类管理
   const [categories, setCategories] = useState<string[]>([
@@ -927,7 +944,93 @@ export function DualSourceSelectionCenter({
   ];
 
   // 合并基础商品和额外商品
-  const selectionProducts: SelectedProduct[] = [...baseProducts, ...additionalProducts as any];
+  const selectionProducts = catalogProducts;
+
+  const getSelectedOfferId = (product: SelectedProduct) =>
+    selectedOfferByProduct[product.id] ?? product.selectedOfferId;
+
+  const getLifecycleStatus = (product: SelectedProduct): SupplyLifecycleStatus =>
+    lifecycleByProduct[product.id] ??
+    product.lifecycleStatus ??
+    (product.source === "self" ? "pending_configuration" : "candidate");
+
+  useEffect(() => {
+    let isCurrent = true;
+    void getSupplyLifecycleSnapshot(tenantId)
+      .then((snapshot) => {
+        if (!isCurrent) return;
+        setLifecycleByProduct(
+          Object.fromEntries(
+            Object.entries(snapshot.products).map(([productId, product]) => [
+              productId,
+              product.lifecycleStatus,
+            ]),
+          ),
+        );
+        setSelectedOfferByProduct(
+          Object.fromEntries(
+            Object.entries(snapshot.products)
+              .filter(([, product]) => Boolean(product.selectedOfferId))
+              .map(([productId, product]) => [productId, product.selectedOfferId as string]),
+          ),
+        );
+        setShelvedProducts(
+          Object.entries(snapshot.products)
+            .filter(([, product]) => product.lifecycleStatus === "published")
+            .map(([productId]) => productId),
+        );
+      })
+      .catch((error) => console.warn("Unable to load supply workflow", error));
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [tenantId]);
+
+  useEffect(() => {
+    let isCurrent = true;
+    void getSupplyCatalog()
+      .then(({ products }) => {
+        if (isCurrent) setCatalogProducts(products as unknown as SelectedProduct[]);
+      })
+      .catch((error) => {
+        console.warn("Unable to load supply catalog", error);
+        toast.error("供应链商品池加载失败");
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  const moveProductToLifecycle = async (
+    product: SelectedProduct,
+    nextStatus: SupplyLifecycleStatus,
+  ) => {
+    const currentStatus = getLifecycleStatus(product);
+    if (!canTransitionSupplyLifecycle(currentStatus, nextStatus)) {
+      toast.error(`商品当前为“${getSupplyLifecycleLabel(currentStatus)}”，不能执行该操作`);
+      return false;
+    }
+
+    try {
+      const { product: persistedProduct } = await transitionSupplyLifecycle({
+        tenantId,
+        productId: product.id,
+        from: currentStatus,
+        to: nextStatus,
+        selectedOfferId: getSelectedOfferId(product),
+      });
+      setLifecycleByProduct((current) => ({
+        ...current,
+        [product.id]: persistedProduct.lifecycleStatus,
+      }));
+      return true;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "供应链状态更新失败");
+      return false;
+    }
+  };
 
   // 搜索建议处理函数
   const getSearchSuggestions = () => {
@@ -1173,26 +1276,86 @@ export function DualSourceSelectionCenter({
     setShowProductDetail(true);
   };
 
-  // 处理上架
-  const handleShelveProduct = (productId: string) => {
+  // 上架前必须完成审核和配置，避免把候选商品直接放入供品库。
+  const handleShelveProduct = async (productId: string) => {
+    const product = selectionProducts.find((item) => item.id === productId);
+    if (!product) return;
+
     if (shelvedProducts.includes(productId)) {
       toast.error("该商品已上架");
       return;
     }
+
+    if (!(await moveProductToLifecycle(product, "published"))) {
+      toast.error("请先完成商品审核与供货配置后再上架");
+      return;
+    }
+
     setShelvedProducts([...shelvedProducts, productId]);
     toast.success("商品已成功上架到平台产品库");
   };
 
-  // 批量上架
-  const handleBatchShelve = () => {
-    const newlyShelved = selectedProducts.filter(id => !shelvedProducts.includes(id));
-    if (newlyShelved.length === 0) {
-      toast.error("选中的商品已全部上架");
+  // 批量动作只推进一个生命周期阶段，审核、配置、上架不能被跳过。
+  const handleBatchLifecycleAdvance = async () => {
+    const products = selectionProducts.filter((product) => selectedProducts.includes(product.id));
+    if (products.length === 0) {
+      toast.error("请先选择商品");
       return;
     }
-    setShelvedProducts([...shelvedProducts, ...newlyShelved]);
+
+    const results = await Promise.all(products.map(async (product) => {
+      const currentStatus = getLifecycleStatus(product);
+      const nextStatus: SupplyLifecycleStatus | undefined = {
+        candidate: "pending_audit",
+        approved: "pending_configuration",
+        pending_configuration: "published",
+      }[currentStatus];
+
+      if (currentStatus === "approved") {
+        const selectedOfferId = getSelectedOfferId(product) ?? product.suppliers?.[0]?.id;
+        if (!selectedOfferId) {
+          toast.error(`商品“${product.name}”缺少可用供应商报价`);
+          return { product, nextStatus, changed: false };
+        }
+
+        try {
+          const { product: configuredProduct } = await configureSupplyProduct({
+            tenantId,
+            productId: product.id,
+            selectedOfferId,
+            suggestedRetailPrice: product.price,
+          });
+          setLifecycleByProduct((current) => ({ ...current, [product.id]: configuredProduct.lifecycleStatus }));
+          setSelectedOfferByProduct((current) => ({ ...current, [product.id]: selectedOfferId }));
+          return { product, nextStatus, changed: true };
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : "供应商报价配置失败");
+          return { product, nextStatus, changed: false };
+        }
+      }
+
+      return {
+        product,
+        nextStatus,
+        changed: nextStatus ? await moveProductToLifecycle(product, nextStatus) : false,
+      };
+    }));
+    const changedCount = results.filter((result) => result.changed).length;
+
+    if (changedCount === 0) {
+      toast.error("所选商品当前没有可推进的流程步骤");
+      return;
+    }
+
+    setShelvedProducts((current) => [
+      ...current,
+      ...results
+        .filter((result) => result.changed && result.nextStatus === "published")
+        .map((result) => result.product.id)
+        .filter((id) => !current.includes(id)),
+    ]);
     setSelectedProducts([]);
-    toast.success(`成功上架 ${newlyShelved.length} 件商品`);
+    toast.success(`已推进 ${changedCount} 件商品的供应链流程`);
   };
 
   // 处理一键选品营销
@@ -1253,18 +1416,18 @@ export function DualSourceSelectionCenter({
             <motion.button
               whileHover={selectedProducts.length > 0 ? { scale: 1.05, y: -1 } : {}}
               whileTap={selectedProducts.length > 0 ? { scale: 0.95 } : {}}
-              onClick={handleBatchShelve}
+              onClick={handleBatchLifecycleAdvance}
               disabled={selectedProducts.length === 0}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all duration-200 border ${
                 selectedProducts.length > 0
                   ? "bg-gradient-to-r from-emerald-400 to-green-500 text-white border-transparent shadow-lg hover:shadow-green-900/20"
                   : "bg-white/10 text-white/40 border-white/10 cursor-not-allowed backdrop-blur-sm"
               }`}
-              title={selectedProducts.length === 0 ? "请先勾选需要上架的商品" : "将选中的商品一键上架"}
+              title={selectedProducts.length === 0 ? "请先勾选需要处理的商品" : "按商品当前状态推进审核、配置或上架"}
             >
               <Upload className="w-4 h-4" />
               <span className="text-sm font-bold">
-                批量上架
+                批量推进
               </span>
               {selectedProducts.length > 0 && (
                 <span className="ml-1 bg-white/20 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold shadow-sm backdrop-blur-sm min-w-[20px] text-center">
@@ -2007,6 +2170,14 @@ export function DualSourceSelectionCenter({
                     <h3 className="font-semibold text-gray-800 mb-2 line-clamp-2">
                       {product.name}
                     </h3>
+                    <div className="mb-2 flex items-center gap-2 text-xs">
+                      <span className="rounded-full bg-gray-100 px-2 py-1 font-medium text-gray-600">
+                        {getSupplyLifecycleLabel(getLifecycleStatus(product))}
+                      </span>
+                      {getSelectedOfferId(product) && (
+                        <span className="text-gray-400">已锁定供货报价</span>
+                      )}
+                    </div>
                     <div className="flex items-center justify-between mb-2">
                       <div>
                         <span className="text-lg font-bold text-purple-600">

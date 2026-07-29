@@ -35,6 +35,7 @@ import { MiniManagedSelection } from './MiniManagedSelection';
 import { MiniTemplateSelection } from './MiniTemplateSelection';
 import { RoleTabSearchHeader } from './RoleTabSearchHeader';
 import { ProductCard } from './ProductCard';
+import { CompactListPager } from './CompactListPager';
 import { mockProducts, productTypes as importedProductTypes } from '../../data/products';
 
 interface MiniSelectionPageProps {
@@ -326,14 +327,58 @@ export function MiniSelectionPage({
     </div>
   );
 
-  const renderCatalogHeader = (module: 'audit' | 'selection') => {
-    const isAudit = module === 'audit';
+  const renderSelectionGateways = () => (
+    <div className="grid grid-cols-2 gap-2">
+      <button
+        type="button"
+        onClick={() => setActiveModule('managed')}
+        className="h-[78px] bg-black text-[#CCFF00] px-2.5 py-2 rounded-xl relative overflow-hidden text-left active:scale-[0.98] transition-transform border border-[#CCFF00]/20"
+      >
+        <div className="absolute top-0 right-0 w-14 h-14 bg-[#CCFF00]/10 rounded-full blur-xl -mr-5 -mt-5 pointer-events-none" />
+        <div className="relative h-full flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1">
+            <div className="w-7 h-7 rounded-lg bg-[#CCFF00]/20 flex items-center justify-center">
+              <Crown className="w-3.5 h-3.5 text-[#CCFF00] fill-current" />
+            </div>
+            <span className="bg-[#CCFF00]/20 px-1.5 py-0.5 rounded text-[7px] leading-none font-black text-[#CCFF00]">懒人必备</span>
+          </div>
+          <div>
+            <h3 className="text-[12px] leading-none font-black italic tracking-wide">选品托管</h3>
+            <p className="mt-1 text-[8px] leading-none text-gray-400 font-medium">AI 自动推品 · 每日更新</p>
+          </div>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setActiveModule('template')}
+        className="h-[78px] bg-white px-2.5 py-2 rounded-xl relative overflow-hidden text-left active:scale-[0.98] transition-transform border border-gray-100 shadow-sm"
+      >
+        <div className="absolute bottom-0 left-0 w-14 h-14 bg-gray-50 rounded-full blur-xl -ml-5 -mb-5 pointer-events-none" />
+        <div className="relative h-full flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1">
+            <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center">
+              <Layers className="w-3.5 h-3.5 text-black" />
+            </div>
+            <span className="bg-gray-100 px-1.5 py-0.5 rounded text-[7px] leading-none font-black text-gray-500">爆款复制</span>
+          </div>
+          <div>
+            <h3 className="text-[12px] leading-none font-black italic tracking-wide text-black">按模板选品</h3>
+            <p className="mt-1 text-[8px] leading-none text-gray-500 font-medium">场景化方案 · 一键部署</p>
+          </div>
+        </div>
+      </button>
+    </div>
+  );
+
+  const renderCatalogHeader = () => {
     return (
         <div className="bg-[#CCFF00] px-3 pt-3 pb-3 rounded-b-[24px] shadow-sm relative overflow-hidden shrink-0 z-20">
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none"></div>
           <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/20 rounded-full blur-xl -ml-5 -mb-5 pointer-events-none"></div>
           <div className="relative z-10 space-y-2">
             {renderModuleTabs()}
+            {activeModule === 'selection' && renderSelectionGateways()}
             <div className="bg-black/10 p-1.5 rounded-[13px] flex items-center gap-1">
               <div className="flex-1 min-w-[106px] bg-white rounded-[8px] h-7 flex items-center shadow-sm px-2.5 py-0">
                 <Sparkles className="w-2.5 h-2.5 text-gray-400 mr-1 shrink-0" />
@@ -341,7 +386,7 @@ export function MiniSelectionPage({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={isAudit ? '搜索待审核商品...' : '搜索候选运营商品...'}
+                  placeholder="搜索候选供品、供应商..."
                   className="flex-1 min-w-0 text-[9px] bg-transparent border-none outline-none placeholder:text-gray-400 text-black"
                 />
               </div>
@@ -365,7 +410,7 @@ export function MiniSelectionPage({
                 }}
                 className={`h-7 min-w-[68px] px-2 rounded-[8px] text-[8px] font-black tracking-wide transition-all flex items-center justify-center whitespace-nowrap shadow-sm ${isBatchMode ? 'bg-black text-[#CCFF00]' : 'bg-white text-gray-700 hover:bg-black hover:text-[#CCFF00]'}`}
               >
-                {isBatchMode ? '完成' : isAudit ? '批量审核' : '批量转进货'}
+                {isBatchMode ? '完成' : '批量'}
               </button>
               <button onClick={() => setShowFilters(!showFilters)} className={`h-7 w-7 rounded-[8px] transition-all flex items-center justify-center shadow-sm active:scale-95 shrink-0 ${showFilters ? 'bg-white text-gray-700 rotate-90 scale-105' : 'bg-black text-[#CCFF00]'}`}>
                 <Filter className="w-3 h-3" />
@@ -398,15 +443,15 @@ export function MiniSelectionPage({
   const renderStatusTabs = (module: 'audit' | 'selection') => {
     const statusTabs = getStatusTabs(module);
     return (
-      <div className="shrink-0 bg-[#F5F7F9] px-4 pb-1.5 pt-2">
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+      <div className="shrink-0 bg-[#F5F7F9] px-4 pb-0.5 pt-1">
+        <div className="flex gap-1 overflow-x-auto no-scrollbar">
           {statusTabs.map(tab => {
             const isActive = activeStatus === tab.id;
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveStatus(tab.id)}
-                className={`h-7 shrink-0 rounded-[11px] border px-3 text-[10px] font-semibold transition-all flex items-center justify-center whitespace-nowrap ${
+                className={`h-5 shrink-0 rounded-[8px] border px-2.5 text-[9px] font-semibold transition-all flex items-center justify-center whitespace-nowrap ${
                   isActive
                     ? 'bg-black text-[#CCFF00] border-black shadow-[0_4px_10px_rgba(0,0,0,0.14)]'
                     : 'bg-white text-gray-800 border-gray-200 shadow-[0_2px_8px_rgba(0,0,0,0.05)] hover:text-black'
@@ -422,76 +467,18 @@ export function MiniSelectionPage({
   };
 
   const renderPaginationBar = (label: string, count: number) => (
-    <div className="sticky top-0 z-10 bg-[#F5F7F9] flex items-center justify-between px-1 py-0.5">
-      <div className="text-[10px] font-medium text-gray-600">
-        {label} ({count})
-        {totalPages > 1 && <span className="ml-2 text-gray-400">第{currentPage}/{totalPages}页</span>}
-      </div>
-      <div className="flex items-center gap-1">
-        <select
-          value={itemsPerPage}
-          onChange={(event) => {
-            setItemsPerPage(Number(event.target.value));
-            setCurrentPage(1);
-          }}
-          className="h-5 px-1.5 pr-5 rounded text-[9px] font-bold bg-white text-black border border-gray-200 hover:border-black shadow-sm appearance-none cursor-pointer"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%23666' d='M5 6L3 4h4z'/%3E%3C/svg%3E")`,
-            backgroundRepeat: "no-repeat",
-            backgroundPosition: "right 2px center",
-            backgroundSize: "10px",
-          }}
-        >
-          <option value={5}>5条</option>
-          <option value={10}>10条</option>
-          <option value={20}>20条</option>
-          <option value={50}>50条</option>
-        </select>
-        <div className="w-px h-4 bg-gray-300 mx-0.5" />
-        <button
-          onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-          disabled={currentPage === 1}
-          className={`w-5 h-5 rounded text-[10px] font-bold transition-all flex items-center justify-center ${
-            currentPage === 1
-              ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-              : "bg-white text-black border border-gray-200 hover:border-black shadow-sm"
-          }`}
-        >
-          ←
-        </button>
-        <div className="flex items-center gap-0.5">
-          <input
-            type="number"
-            min={1}
-            max={totalPages}
-            value={currentPage}
-            onChange={(event) => {
-              const value = Number(event.target.value);
-              if (value >= 1 && value <= totalPages) {
-                setCurrentPage(value);
-              }
-            }}
-            className="w-6 h-4 px-0.5 rounded text-[9px] font-bold text-center bg-white text-black border-[0.5px] border-black shadow-md"
-          />
-          <span className="text-[8px] text-gray-500">/ {totalPages}</span>
-        </div>
-        <button
-          onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-          disabled={currentPage === totalPages}
-          className={`w-5 h-5 rounded text-[10px] font-bold transition-all flex items-center justify-center ${
-            currentPage === totalPages
-              ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-              : "bg-white text-black border border-gray-200 hover:border-black shadow-sm"
-          }`}
-        >
-          →
-        </button>
-        <div className="w-px h-4 bg-gray-300 mx-0.5" />
-        <button className="h-6 px-1.5 rounded-[8px] text-[8px] font-black transition-all flex items-center gap-0.5 bg-white text-black shadow-sm border border-black">
-          ▦ 卡片
-        </button>
-      </div>
-    </div>
+    <CompactListPager
+      label={label}
+      count={count}
+      currentPage={currentPage}
+      totalPages={totalPages}
+      itemsPerPage={itemsPerPage}
+      onItemsPerPageChange={(value) => {
+        setItemsPerPage(value);
+        setCurrentPage(1);
+      }}
+      onPageChange={setCurrentPage}
+    />
   );
 
   // --- Product Center Module Switcher Logic ---
@@ -506,7 +493,7 @@ export function MiniSelectionPage({
   if (activeModule === 'audit') {
     return (
       <div className="h-full flex flex-col bg-[#F5F7F9]">
-	         {renderCatalogHeader('audit')}
+	         {renderCatalogHeader()}
 
       {/* 筛选面板 (AnimatePresence) */}
       <AnimatePresence>
@@ -669,7 +656,7 @@ export function MiniSelectionPage({
   // DEFAULT VIEW: Selection Center
   return (
     <div className="h-full flex flex-col bg-[#F5F7F9]">
-	         {renderCatalogHeader('selection')}
+	         {renderCatalogHeader()}
 
       {/* 筛选面板 (AnimatePresence) */}
       <AnimatePresence>
@@ -785,53 +772,8 @@ export function MiniSelectionPage({
 
           {renderStatusTabs('selection')}
 	      
-	      {/* Product List Content */}
+      {/* Product List Content */}
       <div className="flex-1 overflow-y-auto px-4 pb-24 space-y-4 no-scrollbar">
-        {/* Functional Entrance Cards */}
-        <div className="grid grid-cols-2 gap-3">
-            <div 
-                onClick={() => setActiveModule('managed')}
-                className="bg-black text-[#CCFF00] p-4 rounded-2xl relative overflow-hidden group cursor-pointer shadow-lg active:scale-95 transition-all border border-[#CCFF00]/20"
-            >
-                <div className="absolute top-0 right-0 w-24 h-24 bg-[#CCFF00]/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none"></div>
-                <div className="relative z-10">
-                    <div className="flex justify-between items-start mb-3">
-                        <div className="w-10 h-10 rounded-full bg-[#CCFF00]/20 flex items-center justify-center backdrop-blur-md group-hover:scale-110 transition-transform">
-                            <Crown className="w-5 h-5 text-[#CCFF00] fill-current" />
-                        </div>
-                        <div className="bg-[#CCFF00]/20 px-2 py-0.5 rounded text-[9px] font-bold text-[#CCFF00] flex items-center gap-1">
-                            <Zap className="w-2.5 h-2.5 fill-current" /> 懒人必备
-                        </div>
-                    </div>
-                    <h3 className="text-[15px] font-black italic tracking-wide mb-1">选品托管</h3>
-                    <p className="text-[10px] text-gray-400 font-medium leading-snug opacity-80">
-                        AI自动推品<br/>每日更新·躺赚模式
-                    </p>
-                </div>
-            </div>
-
-            <div 
-                onClick={() => setActiveModule('template')}
-                className="bg-white p-4 rounded-2xl relative overflow-hidden group cursor-pointer border border-gray-100 shadow-sm active:scale-95 transition-all hover:border-black/10"
-            >
-                <div className="absolute bottom-0 left-0 w-20 h-20 bg-gray-50 rounded-full blur-2xl -ml-5 -mb-5 pointer-events-none"></div>
-                <div className="relative z-10">
-                    <div className="flex justify-between items-start mb-3">
-                        <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center group-hover:scale-110 transition-transform">
-                            <Layers className="w-5 h-5 text-black" />
-                        </div>
-                         <div className="bg-gray-100 px-2 py-0.5 rounded text-[9px] font-bold text-gray-500 group-hover:bg-black group-hover:text-[#CCFF00] transition-colors">
-                            爆款复制
-                        </div>
-                    </div>
-                    <h3 className="text-[15px] font-black italic tracking-wide mb-1 text-black">按模板选品</h3>
-                    <p className="text-[10px] text-gray-500 font-medium leading-snug">
-                        场景化方案<br/>一键部署·快速落地
-                    </p>
-                </div>
-            </div>
-        </div>
-
         {renderPaginationBar('候选商品', filteredProducts.length)}
 
         {paginatedProducts.map((originalProduct, index) => {

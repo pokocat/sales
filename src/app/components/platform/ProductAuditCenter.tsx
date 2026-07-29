@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   CheckCircle,
@@ -37,6 +37,7 @@ import {
 import { toast } from 'sonner';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { ProductAuditModal } from './ProductAuditModal';
+import { auditSupplyProduct, getSupplyCatalog, getSupplyLifecycleSnapshot } from '@aiopc/supply-workflow';
 
 interface PendingProduct {
   id: string;
@@ -98,6 +99,8 @@ export function ProductAuditCenter() {
   const [expandedModules, setExpandedModules] = useState<string[]>(['basic', 'images', 'specs', 'docs', 'price', 'supplier']);
   const [moduleStatus, setModuleStatus] = useState<Record<string, 'approved' | 'needs-work' | 'rejected' | 'pending'>>({});
   const [moduleFeedback, setModuleFeedback] = useState<Record<string, string>>({});
+  const [auditProducts, setAuditProducts] = useState<PendingProduct[]>([]);
+  const tenantId = 'demo-platform';
 
   const toggleSupplySection = (productId: string) => {
     setCollapsedSupplySections(prev =>
@@ -107,8 +110,8 @@ export function ProductAuditCenter() {
     );
   };
 
-  // 模拟待审核商品数据
-  const pendingProducts: PendingProduct[] = [
+  // Deprecated seed data retained temporarily for visual-field reference during API migration.
+  const seedPendingProducts: PendingProduct[] = [
     {
       id: 'P001',
       name: '智能温控保温杯',
@@ -225,6 +228,60 @@ export function ProductAuditCenter() {
     },
   ];
 
+  useEffect(() => {
+    let isCurrent = true;
+    void Promise.all([getSupplyCatalog(), getSupplyLifecycleSnapshot(tenantId)])
+      .then(([catalog, lifecycle]) => {
+        if (!isCurrent) return;
+        setAuditProducts(
+          catalog.products
+            .filter((product) => Boolean(lifecycle.products[product.id]))
+            .map((product) => {
+              const workflow = lifecycle.products[product.id];
+              const status = workflow.lifecycleStatus === 'pending_audit'
+                ? 'pending'
+                : workflow.lifecycleStatus === 'approved'
+                  ? 'approved'
+                  : 'rejected';
+              const aiRecommendation = product.completeness < 75
+                ? 'reject'
+                : product.aiScore < 85
+                  ? 'review'
+                  : 'approve';
+              return {
+                id: product.id,
+                name: product.name,
+                supplier: product.supplier,
+                supplierId: String((product.suppliers[0] as { id?: string } | undefined)?.id ?? product.id),
+                category: product.category,
+                price: product.price,
+                cost: product.costPrice,
+                images: [product.name],
+                description: `${product.category} · ${product.productType}`,
+                submitDate: workflow.updatedAt.slice(0, 10),
+                status,
+                aiScore: product.aiScore,
+                marketPotential: Math.round(product.conversionRate * 2.5),
+                complianceScore: product.completeness,
+                qualityScore: product.completeness,
+                aiRecommendation,
+                aiReason: `AI评分 ${product.aiScore}，资料完整度 ${product.completeness}%`,
+              };
+            }),
+        );
+      })
+      .catch((error) => {
+        console.warn('Unable to load audit queue', error);
+        toast.error('审核队列加载失败');
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [tenantId]);
+
+  const pendingProducts = auditProducts;
+
   // 应用快速筛选
   const applyQuickFilter = (product: PendingProduct) => {
     if (quickFilter === 'all') return true;
@@ -314,7 +371,7 @@ export function ProductAuditCenter() {
     }
   };
 
-  const confirmApprove = (notes: string, moduleStatus: Record<string, any>, moduleFeedback: Record<string, any>) => {
+  const confirmApprove = async (notes: string, moduleStatus: Record<string, any>, moduleFeedback: Record<string, any>) => {
     const product = pendingProducts.find(p => p.id === approvingProductId);
     const needsWorkModules = Object.entries(moduleStatus).filter(([_, status]) => status === 'needs-work');
     
@@ -323,13 +380,19 @@ export function ProductAuditCenter() {
     console.log('Module feedback:', moduleFeedback);
     console.log('Overall notes:', notes);
     
-    // 实际应用中这里会调用API，将所有审核数据发送给供应商
-    setShowApproveModal(false);
-    setSuccessMessage(`商品「${product?.name}」已通过审核${needsWorkModules.length > 0 ? `，${needsWorkModules.length}个模块需要优化` : ''}`);
-    setShowSuccessToast(true);
-    setTimeout(() => setShowSuccessToast(false), 3000);
-    setApprovingProductId(null);
-    setApproveNotes('');
+    if (!product) return;
+    try {
+      await auditSupplyProduct({ tenantId, productId: product.id, approved: true, notes });
+      setAuditProducts((current) => current.map((item) => item.id === product.id ? { ...item, status: 'approved' } : item));
+      setShowApproveModal(false);
+      setSuccessMessage(`商品「${product.name}」已通过审核${needsWorkModules.length > 0 ? `，${needsWorkModules.length}个模块需要优化` : ''}`);
+      setShowSuccessToast(true);
+      setTimeout(() => setShowSuccessToast(false), 3000);
+      setApprovingProductId(null);
+      setApproveNotes('');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '审核提交失败');
+    }
   };
 
   const handleReject = (productId: string) => {
@@ -354,7 +417,7 @@ export function ProductAuditCenter() {
     setShowRejectModal(true);
   };
 
-  const confirmReject = () => {
+  const confirmReject = async () => {
     if (!rejectReason.trim()) {
       alert('请填写拒绝原因');
       return;
@@ -365,15 +428,21 @@ export function ProductAuditCenter() {
       .map(p => p.name)
       .join('、');
     
-    console.log('Reject products:', productIds, 'Reason:', rejectReason);
-    // 实际应用中这里会调用API
-    setShowRejectModal(false);
-    setSuccessMessage(`商品「${productNames}」已拒绝，原因：${rejectReason}`);
-    setShowSuccessToast(true);
-    setTimeout(() => setShowSuccessToast(false), 3000);
-    setRejectReason('');
-    setRejectingProductId(null);
-    setSelectedProducts([]);
+    try {
+      await Promise.all(productIds.map((productId) =>
+        auditSupplyProduct({ tenantId, productId, approved: false, notes: rejectReason }),
+      ));
+      setAuditProducts((current) => current.map((item) => productIds.includes(item.id) ? { ...item, status: 'rejected' } : item));
+      setShowRejectModal(false);
+      setSuccessMessage(`商品「${productNames}」已拒绝，原因：${rejectReason}`);
+      setShowSuccessToast(true);
+      setTimeout(() => setShowSuccessToast(false), 3000);
+      setRejectReason('');
+      setRejectingProductId(null);
+      setSelectedProducts([]);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '驳回提交失败');
+    }
   };
 
   const toggleProductSelection = (productId: string) => {

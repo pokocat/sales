@@ -46,6 +46,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      '@aiopc/supply-domain': path.resolve(__dirname, '../aiopc-shared/supply-domain.ts'),
+      '@aiopc/supply-workflow': path.resolve(__dirname, '../aiopc-shared/supply-workflow-client.ts'),
     },
   },
 })

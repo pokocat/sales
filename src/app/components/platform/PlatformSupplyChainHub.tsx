@@ -17,8 +17,16 @@ import { SelfOperatedProductUpload } from './SelfOperatedProductUpload';
 
 type PlatformSupplyView = 'dual-selection' | 'audit' | 'library' | 'suppliers' | 'self-upload';
 
-export function PlatformSupplyChainHub() {
-  const [currentView, setCurrentView] = useState<PlatformSupplyView>('dual-selection');
+interface PlatformSupplyChainHubProps {
+  initialView?: PlatformSupplyView;
+}
+
+export function PlatformSupplyChainHub({ initialView = 'dual-selection' }: PlatformSupplyChainHubProps) {
+  const [currentView, setCurrentView] = useState<PlatformSupplyView>(initialView);
+
+  useEffect(() => {
+    setCurrentView(initialView);
+  }, [initialView]);
 
   useEffect(() => {
     const handleSwitchToSelfUpload = () => {

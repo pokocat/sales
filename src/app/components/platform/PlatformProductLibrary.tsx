@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Package,
@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { toast } from "sonner";
 import { ProductCardForSelection } from "./ProductCardForSelection";
+import { getSupplyCatalog, getSupplyLifecycleSnapshot, type SupplyCatalogProduct } from '@aiopc/supply-workflow';
 
 interface ProductInLibrary {
   id: string;
@@ -58,6 +59,8 @@ interface ProductInLibrary {
   images: string[];
   supplyMethods: string[];
   tags: string[];
+  source: 'platform' | 'supplier' | 'self';
+  productMode: string;
 }
 
 export function PlatformProductLibrary() {
@@ -66,6 +69,9 @@ export function PlatformProductLibrary() {
   const [expandedProducts, setExpandedProducts] = useState<string[]>([]);
   const [collapsedSupplySections, setCollapsedSupplySections] = useState<string[]>([]);
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
+  const [catalogProducts, setCatalogProducts] = useState<SupplyCatalogProduct[]>([]);
+  const [publishedProductIds, setPublishedProductIds] = useState<string[]>([]);
+  const tenantId = 'demo-platform';
   
   // 高级筛选状态
   const [isFilterExpanded, setIsFilterExpanded] = useState(false);
@@ -152,8 +158,8 @@ export function PlatformProductLibrary() {
     );
   };
 
-  // 模拟供品中心数据（已审核通过的商品）
-  const productsInLibrary: ProductInLibrary[] = [
+  // Deprecated seed data retained temporarily for visual-field reference during API migration.
+  const seedProductsInLibrary: ProductInLibrary[] = [
     {
       id: 'P001',
       name: '智能温控保温杯',
@@ -417,6 +423,66 @@ export function PlatformProductLibrary() {
     },
   ];
 
+  useEffect(() => {
+    let isCurrent = true;
+    void Promise.all([getSupplyCatalog(), getSupplyLifecycleSnapshot(tenantId)])
+      .then(([catalog, lifecycle]) => {
+        if (!isCurrent) return;
+        setCatalogProducts(catalog.products);
+        setPublishedProductIds(
+          Object.entries(lifecycle.products)
+            .filter(([, product]) => product.lifecycleStatus === 'published')
+            .map(([productId]) => productId),
+        );
+      })
+      .catch((error) => {
+        console.warn('Unable to load published supply products', error);
+        toast.error('供品中心加载失败');
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [tenantId]);
+
+  const productsInLibrary: ProductInLibrary[] = catalogProducts
+    .filter((product) => publishedProductIds.includes(product.id))
+    .map((product) => {
+      const offers = product.suppliers as Array<{ supplyMethods?: string[] }>;
+      const supplyMethods = Array.from(new Set(offers.flatMap((offer) => offer.supplyMethods ?? [])));
+      return {
+        id: product.id,
+        name: product.name,
+        supplier: product.supplier,
+        category: product.category,
+        price: product.price,
+        cost: product.costPrice,
+        stock: product.stockAvailable,
+        sales: product.totalSales,
+        rating: Number((4.4 + product.aiScore / 200).toFixed(1)),
+        reviews: product.shareCount,
+        image: product.name,
+        status: 'active',
+        approvedDate: product.addedDate,
+        profit: product.price - product.costPrice,
+        profitMargin: product.profitMargin,
+        aiScore: product.aiScore,
+        complianceScore: product.completeness,
+        qualityScore: product.completeness,
+        marketPotential: Math.round(product.conversionRate * 2.5),
+        currentStock: product.stockAvailable,
+        presaleStock: product.preorderStock,
+        monthSales: product.monthlySales,
+        shareUsers: product.shareCount,
+        conversionRate: product.conversionRate,
+        images: [product.name],
+        supplyMethods,
+        tags: product.tags,
+        source: product.source,
+        productMode: product.productMode,
+      };
+    });
+
   // 自建标签分类管理
   const [categories, setCategories] = useState<string[]>([
     "全部",
@@ -480,8 +546,8 @@ export function PlatformProductLibrary() {
   const filteredProducts = productsInLibrary.filter(product => {
     const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = filterCategory === 'all' || product.category === filterCategory;
-    const matchesSource = filterSource === 'all' || (filterSource === 'platform' && product.supplyMethods.includes('云仓批发')) || (filterSource === 'supplier' && product.supplyMethods.includes('独家授权')) || (filterSource === 'self' && product.supplyMethods.includes('自营平台CPS'));
-    const matchesMode = filterMode === 'all' || (filterMode === 'cross-border' && product.supplyMethods.includes('跨境电商')) || (filterMode === 'cps' && product.supplyMethods.includes('CPS')) || (filterMode === 'knowledge' && product.supplyMethods.includes('知识付费')) || (filterMode === 'medicine' && product.supplyMethods.includes('医药产品')) || (filterMode === 'normal' && product.supplyMethods.includes('普通商品')) || (filterMode === 'local-life' && product.supplyMethods.includes('本地生活'));
+    const matchesSource = filterSource === 'all' || product.source === filterSource;
+    const matchesMode = filterMode === 'all' || product.productMode === filterMode;
     const matchesSupplyMethods = filterSupplyMethods.length === 0 || filterSupplyMethods.every(method => product.supplyMethods.includes(method));
     const matchesTags = filterTags.length === 0 || filterTags.every(tag => product.tags.includes(tag));
     const matchesQuickFilter = applyQuickFilter(product);
@@ -510,7 +576,9 @@ export function PlatformProductLibrary() {
     totalProducts: productsInLibrary.length,
     totalSales: productsInLibrary.reduce((sum, p) => sum + p.sales, 0),
     totalRevenue: productsInLibrary.reduce((sum, p) => sum + (p.sales * p.price), 0),
-    avgRating: (productsInLibrary.reduce((sum, p) => sum + p.rating, 0) / productsInLibrary.length).toFixed(1)
+    avgRating: productsInLibrary.length
+      ? (productsInLibrary.reduce((sum, p) => sum + p.rating, 0) / productsInLibrary.length).toFixed(1)
+      : '0.0'
   };
 
   return (

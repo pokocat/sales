@@ -1,17 +1,21 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import {
   Bot,
   Building2,
   Check,
+  ClipboardCheck,
   CircleDollarSign,
+  Eye,
   FileText,
   Image as ImageIcon,
   PackageCheck,
+  Save,
   ShieldCheck,
   Sparkles,
   Truck,
+  Upload,
   X,
 } from 'lucide-react';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
@@ -50,6 +54,155 @@ interface AuditProduct {
   weight?: string;
   origin?: string;
   spu?: string;
+  mainImage?: string;
+  mainImages?: string[];
+  sceneImage?: string;
+  sceneImages?: string[];
+  detailImage?: string;
+  detailImages?: string[];
+  videos?: string[];
+  productVideo?: string;
+  videoUrl?: string;
+}
+
+type AuditEditData = {
+  name: string;
+  brand: string;
+  category: string;
+  barcode: string;
+  specs: string;
+  unit: string;
+  material: string;
+  origin: string;
+  description: string;
+  cost: string;
+  retail: string;
+  stock: string;
+  presaleStock: string;
+  mainAssets: number;
+  sceneAssets: number;
+  detailAssets: number;
+  videoAssets: number;
+};
+
+const auditEditTabs = [
+  { id: 'basic', label: '基础资料', icon: FileText },
+  { id: 'assets', label: '商品内容', icon: ImageIcon },
+  { id: 'fulfillment', label: '履约价格', icon: Truck },
+  { id: 'review', label: '审核结论', icon: ClipboardCheck },
+] as const;
+
+function AuditEditWorkspace({
+  data,
+  requiredIssueCount,
+  onChange,
+  onPreview,
+  onApprove,
+}: {
+  data: AuditEditData;
+  requiredIssueCount: number;
+  onChange: (next: AuditEditData) => void;
+  onPreview: () => void;
+  onApprove: () => void;
+}) {
+  const [activeTab, setActiveTab] = useState<(typeof auditEditTabs)[number]['id']>('basic');
+  const uploadInputRef = useRef<HTMLInputElement>(null);
+  const [uploadTarget, setUploadTarget] = useState<'mainAssets' | 'sceneAssets' | 'detailAssets' | 'videoAssets'>('mainAssets');
+  const update = (key: keyof AuditEditData, value: string | number) => onChange({ ...data, [key]: value });
+  const materialGroups = [
+    { key: 'mainAssets' as const, label: '商品主图', required: true, icon: ImageIcon },
+    { key: 'sceneAssets' as const, label: '场景图', required: false, icon: ImageIcon },
+    { key: 'detailAssets' as const, label: '详情图', required: true, icon: ImageIcon },
+    { key: 'videoAssets' as const, label: '商品视频', required: false, icon: PackageCheck },
+  ];
+  const contentMaterialGroups = materialGroups.filter((group) => group.key !== 'mainAssets');
+  const handleMaterialUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const fileCount = event.target.files?.length || 0;
+    if (!fileCount) return;
+    const nextCount = Math.min(5, data[uploadTarget] + fileCount);
+    update(uploadTarget, nextCount);
+    toast.success(`已添加 ${Math.min(fileCount, 5 - data[uploadTarget])} 个素材到当前分类`);
+    event.target.value = '';
+  };
+
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-[#F5F7F9]">
+      <div className="shrink-0 border-b border-gray-200 bg-white px-4 pb-3 pt-4">
+        <div className="flex items-start justify-between gap-3 pr-24">
+          <div>
+            <p className="text-[10px] font-black text-lime-700">商品审核 / 编辑模式</p>
+            <h2 className="mt-0.5 text-[18px] font-black text-gray-950">编辑审核资料</h2>
+            <p className="mt-1 text-[10px] font-medium text-gray-400">资料保存后可切换预览，确认后再执行审核</p>
+          </div>
+          <span className="mt-1 shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[9px] font-black text-amber-700">待审核</span>
+        </div>
+        <div className="mt-3 grid grid-cols-4 gap-1 rounded-lg border border-gray-200 bg-gray-50 p-1">
+          {auditEditTabs.map((tab) => {
+            const active = activeTab === tab.id;
+            const Icon = tab.icon;
+            return (
+              <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} className={`flex h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md text-[9px] font-black ${active ? 'bg-black text-[#CCFF00]' : 'text-gray-500'}`}>
+                <Icon className="h-3.5 w-3.5" />
+                <span className="truncate">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <input ref={uploadInputRef} type="file" multiple accept="image/*,video/*" onChange={handleMaterialUpload} className="hidden" />
+      <div className="min-h-0 flex-1 overflow-y-auto p-3 pb-24 no-scrollbar">
+        {activeTab === 'basic' && (
+          <div className="space-y-3">
+            <div className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm">
+              <div className="mb-3 flex items-center gap-2"><FileText className="h-4 w-4" /><h3 className="text-[13px] font-black">基础属性</h3></div>
+              <div className="grid grid-cols-2 gap-x-3">
+                {[
+                  ['商品名称', 'name', '输入商品名称'], ['品牌', 'brand', '输入品牌'], ['商品类目', 'category', '选择商品类目'], ['条形码', 'barcode', '扫描或输入条形码'], ['规格型号', 'specs', '如：500ml'], ['计量单位', 'unit', '如：个'], ['材质成分', 'material', '如：304不锈钢'], ['产地/发货地', 'origin', '如：浙江永康'],
+                ].map(([label, key, placeholder]) => (
+                  <label key={key} className="border-b border-gray-100 py-2.5">
+                    <span className="block text-[9px] font-bold text-gray-400">{label}</span>
+                    <input value={data[key as keyof AuditEditData] as string} onChange={(event) => update(key as keyof AuditEditData, event.target.value)} placeholder={placeholder} className="mt-1 w-full bg-transparent text-[11px] font-bold text-gray-900 outline-none placeholder:text-gray-300" />
+                  </label>
+                ))}
+              </div>
+              <label className="mt-2 block border-t border-gray-100 pt-2.5"><span className="text-[9px] font-bold text-gray-400">商品介绍</span><textarea value={data.description} onChange={(event) => update('description', event.target.value)} className="mt-1 h-20 w-full resize-none bg-transparent text-[11px] font-medium leading-4 text-gray-700 outline-none placeholder:text-gray-300" placeholder="补充商品卖点、使用方式与服务说明" /></label>
+            </div>
+            <div className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm">
+              <div className="flex items-start justify-between gap-3"><div className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-md bg-lime-50 text-lime-700"><ImageIcon className="h-4 w-4" /></span><div><h3 className="text-[13px] font-black">商品主体</h3><p className="mt-0.5 text-[9px] font-medium text-gray-400">主图、白底图与包装外观属于基础资料</p></div></div><div className="flex items-center gap-1"><span className="text-[9px] font-black text-gray-500">{data.mainAssets}/5</span><button type="button" aria-label="上传商品主体" title="上传商品主体" onClick={() => { setUploadTarget('mainAssets'); uploadInputRef.current?.click(); }} className="flex h-6 w-6 items-center justify-center rounded bg-gray-100 text-gray-600"><Upload className="h-3.5 w-3.5" /></button></div></div>
+              <div className="mt-3 grid grid-cols-5 gap-1.5">{Array.from({ length: 5 }, (_, index) => <span key={index} className={`flex aspect-square items-center justify-center rounded-md border text-[9px] font-black ${index < data.mainAssets ? 'border-lime-300 bg-lime-50 text-lime-700' : 'border-dashed border-gray-200 bg-gray-50 text-gray-400'}`}>{index < data.mainAssets ? <Check className="h-3 w-3" /> : index + 1}</span>)}</div>
+              <button type="button" onClick={() => { update('mainAssets', 5); toast.success('已为「商品主体」创建补齐任务'); }} className={`mt-3 h-8 w-full rounded-md text-[10px] font-black ${data.mainAssets >= 5 ? 'border border-gray-200 bg-white text-gray-500' : 'bg-black text-[#CCFF00]'}`}>{data.mainAssets >= 5 ? '主体素材已补齐' : 'AI 补齐主体素材'}</button>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'assets' && (
+          <div className="space-y-3">
+            <div className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm">
+              <div className="flex items-start justify-between gap-3"><div><h3 className="text-[13px] font-black">商品内容</h3><p className="mt-1 text-[9px] font-medium text-gray-400">场景、详情与视频素材，每类最多 5 个位置</p></div><span className="rounded bg-[#CCFF00] px-1.5 py-1 text-[8px] font-black">审核必看</span></div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {contentMaterialGroups.map((group) => {
+                const Icon = group.icon;
+                const complete = data[group.key] >= 5;
+                return <div key={group.key} className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm"><div className="flex items-center justify-between gap-1"><div className="flex items-center gap-1.5"><Icon className="h-3.5 w-3.5" /><span className="text-[10px] font-black">{group.label}</span></div><div className="flex items-center gap-1"><span className="text-[9px] font-black text-gray-500">{data[group.key]}/5</span><button type="button" aria-label={`上传${group.label}`} title={`上传${group.label}`} onClick={() => { setUploadTarget(group.key); uploadInputRef.current?.click(); }} className="flex h-5 w-5 items-center justify-center rounded bg-gray-100 text-gray-600"><Upload className="h-3 w-3" /></button></div></div><div className="mt-2 grid grid-cols-5 gap-1">{Array.from({ length: 5 }, (_, index) => <span key={index} className={`flex aspect-square items-center justify-center rounded border text-[8px] font-black ${index < data[group.key] ? 'border-lime-300 bg-lime-50 text-lime-700' : 'border-dashed border-gray-200 bg-gray-50 text-gray-400'}`}>{index < data[group.key] ? <Check className="h-2.5 w-2.5" /> : index + 1}</span>)}</div><button type="button" onClick={() => { update(group.key, 5); toast.success(`已为「${group.label}」创建补齐任务`); }} className={`mt-2 h-7 w-full rounded-md text-[9px] font-black ${complete ? 'border border-gray-200 bg-white text-gray-500' : 'bg-black text-[#CCFF00]'}`}>{complete ? '已补齐' : 'AI 补齐 5 位'}</button></div>;
+              })}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'fulfillment' && (
+          <div className="space-y-3"><div className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm"><div className="mb-3 flex items-center gap-2"><CircleDollarSign className="h-4 w-4" /><h3 className="text-[13px] font-black">履约与价格</h3></div><div className="grid grid-cols-2 gap-3">{[['供货成本', 'cost'], ['建议零售价', 'retail'], ['现货库存', 'stock'], ['预售库存', 'presaleStock']].map(([label, key]) => <label key={key} className="rounded-md bg-gray-50 p-2.5"><span className="block text-[9px] font-bold text-gray-400">{label}</span><input inputMode="numeric" value={data[key as keyof AuditEditData] as string} onChange={(event) => update(key as keyof AuditEditData, event.target.value)} className="mt-1 w-full bg-transparent text-[14px] font-black text-gray-950 outline-none" /></label>)}</div></div><div className="rounded-lg border border-lime-200 bg-lime-50 p-3 text-[10px] font-medium leading-4 text-lime-800">当前履约口径为现货优先、24 小时发货。提交审核前请确认库存和供货价格与供应商实际报价一致。</div></div>
+        )}
+
+        {activeTab === 'review' && (
+          <div className="space-y-3"><div className={`rounded-lg border p-3 ${requiredIssueCount > 0 ? 'border-amber-200 bg-amber-50' : 'border-lime-200 bg-lime-50'}`}><div className="flex items-center gap-2"><ShieldCheck className={`h-4 w-4 ${requiredIssueCount > 0 ? 'text-amber-700' : 'text-lime-700'}`} /><h3 className="text-[13px] font-black">准入资料检查</h3></div><p className="mt-2 text-[10px] font-medium leading-4 text-gray-600">{requiredIssueCount > 0 ? `仍有 ${requiredIssueCount} 项准入资料待补。完善基础资料和详情图后，回到预览确认。` : '准入资料已齐全，可以在预览模式执行审核通过。'}</p></div><div className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm"><h3 className="text-[13px] font-black">审核操作</h3><p className="mt-1 text-[10px] font-medium leading-4 text-gray-400">预览模式用于核对对外展示；编辑模式用于校对资料和创建补齐任务。</p><button type="button" onClick={onPreview} className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-black text-[11px] font-black text-[#CCFF00]"><Eye className="h-3.5 w-3.5" />保存并返回预览</button></div></div>
+        )}
+      </div>
+
+      <div className="absolute bottom-0 left-0 right-0 z-20 flex gap-2 border-t border-gray-100 bg-white px-3 pb-7 pt-2.5"><button type="button" onClick={onPreview} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-gray-100 text-[11px] font-black text-gray-700"><Eye className="h-3.5 w-3.5" />预览</button><button type="button" onClick={onApprove} className="flex h-10 flex-[1.25] items-center justify-center gap-1.5 rounded-full bg-black text-[11px] font-black text-[#CCFF00]"><Save className="h-3.5 w-3.5" />保存并审核</button></div>
+    </div>
+  );
 }
 
 interface MiniProductAuditDetailProps {
@@ -74,6 +227,7 @@ const defaultProduct: AuditProduct = {
   price: 199,
   cost: 89,
   image: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=600',
+  mainImages: ['https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=1000'],
   description: '食品级不锈钢内胆，触控温度显示，支持一件代发并提供售后保障。',
   submitDate: '2024-01-15',
   status: 'pending',
@@ -765,6 +919,26 @@ function LegacyMiniProductAuditDetail({ onBack, productData, onApproved }: MiniP
  */
 export function MiniProductAuditDetail({ onBack, productData, onApproved, onBlacklisted }: MiniProductAuditDetailProps) {
   const product = productData || defaultProduct;
+  const [viewMode, setViewMode] = useState<'preview' | 'edit'>('preview');
+  const [editData, setEditData] = useState<AuditEditData>(() => ({
+    name: product.name,
+    brand: product.brand || '',
+    category: product.category || '',
+    barcode: product.barcode || '',
+    specs: product.specs || '',
+    unit: product.unit || '',
+    material: product.material || '',
+    origin: product.origin || '',
+    description: product.description || '',
+    cost: String(product.cost || ''),
+    retail: String(product.price || ''),
+    stock: String(product.stock || ''),
+    presaleStock: String(product.presaleStock || ''),
+    mainAssets: product.mainImages?.length || (product.mainImage ? 1 : 0),
+    sceneAssets: product.sceneImages?.length || (product.sceneImage ? 1 : 0),
+    detailAssets: product.detailImages?.length || (product.detailImage ? 1 : 0),
+    videoAssets: product.videos?.length || (product.productVideo || product.videoUrl ? 1 : 0),
+  }));
   const [reviewAction, setReviewAction] = useState<ReviewAction | null>(null);
   const [reviewReason, setReviewReason] = useState('');
   const [selectedSupplementTargets, setSelectedSupplementTargets] = useState<string[]>([]);
@@ -772,26 +946,43 @@ export function MiniProductAuditDetail({ onBack, productData, onApproved, onBlac
   const [assetAssistant, setAssetAssistant] = useState<{ action: AssetAssistantAction; target: string } | null>(null);
   const [assetPrompt, setAssetPrompt] = useState('');
 
-  const missingBasicFields = [product.category, product.productType, product.barcode, product.specs, product.unit, product.origin]
-    .filter((value) => !value || value === '-');
-  const hasRequiredBasicIssue = missingBasicFields.length > 0;
-  const issueCount = hasRequiredBasicIssue ? 2 : 1;
-  const detailProduct = {
+  const auditProduct = {
     ...product,
-    title: product.name,
+    name: editData.name,
+    brand: editData.brand,
+    category: editData.category,
+    barcode: editData.barcode,
+    specs: editData.specs,
+    unit: editData.unit,
+    material: editData.material,
+    origin: editData.origin,
+    description: editData.description,
+    cost: Number(editData.cost) || product.cost,
+    price: Number(editData.retail) || product.price,
+    stock: Number(editData.stock) || product.stock,
+    presaleStock: Number(editData.presaleStock) || product.presaleStock,
+  };
+  const missingBasicFields = [auditProduct.category, auditProduct.productType, auditProduct.barcode, auditProduct.specs, auditProduct.unit, auditProduct.origin]
+    .filter((value) => !value || value === '-');
+  const missingDetailImageCount = auditProduct.detailImages?.length ? 0 : 1;
+  const requiredIssueCount = missingBasicFields.length + missingDetailImageCount;
+  const issueCount = requiredIssueCount + 1;
+  const detailProduct = {
+    ...auditProduct,
+    title: auditProduct.name,
     productType: 'normal',
     sourceMode: product.supplyMethod || '一件代发',
-    supplyMethods: product.tags?.length ? product.tags : [product.supplyMethod || '一件代发'],
+    supplyMethods: [product.supplyMethod || '一件代发'],
     price: {
-      cost: product.cost,
-      bulkPrice: product.cost,
-      distribution: product.cost,
-      dropshipPrice: Math.round(product.cost * 1.3),
-      retail: product.price,
-      listPrice: product.price,
-      market: product.price,
-      profit: product.price - product.cost,
-      margin: product.price ? Math.round(((product.price - product.cost) / product.price) * 100) : 0,
+      cost: auditProduct.cost,
+      bulkPrice: auditProduct.cost,
+      distribution: auditProduct.cost,
+      dropshipPrice: Math.round(auditProduct.cost * 1.3),
+      retail: auditProduct.price,
+      listPrice: auditProduct.price,
+      market: auditProduct.price,
+      profit: auditProduct.price - auditProduct.cost,
+      margin: auditProduct.price ? Math.round(((auditProduct.price - auditProduct.cost) / auditProduct.price) * 100) : 0,
     },
     aiAnalysis: {
       score: product.aiScore,
@@ -835,8 +1026,13 @@ export function MiniProductAuditDetail({ onBack, productData, onApproved, onBlac
   };
 
   const approveProduct = () => {
+    if (requiredIssueCount > 0) {
+      setViewMode('edit');
+      toast.error('请先补齐准入资料后再审核通过');
+      return;
+    }
     toast.success('商品审核通过，已进入供品中心');
-    onApproved?.({ ...product, status: 'approved' });
+    onApproved?.({ ...auditProduct, status: 'approved' });
     if (!onApproved) window.setTimeout(onBack, 700);
   };
 
@@ -849,23 +1045,38 @@ export function MiniProductAuditDetail({ onBack, productData, onApproved, onBlac
 
   return (
     <div className="relative h-full min-h-0 overflow-hidden">
-      <MiniProductDetail
-        productId={product.id}
-        productData={detailProduct}
-        onBack={onBack}
-        role="platform"
-        auditMode={{
-          score: product.aiScore,
-          issueCount,
-          reason: product.aiReason,
-          onSupplement: () => {
-            setReviewAction('supplement');
-          },
-          onBlacklist: () => setReviewAction('blacklist'),
-          onApprove: approveProduct,
-          onAssetAssistant: (action, target) => setAssetAssistant({ action, target }),
-        }}
-      />
+      {viewMode === 'preview' ? (
+        <MiniProductDetail
+          productId={auditProduct.id}
+          productData={detailProduct}
+          onBack={onBack}
+          role="platform"
+          auditMode={{
+            score: auditProduct.aiScore,
+            issueCount,
+            requiredIssueCount,
+            approvalBlockedReason: `请先补齐 ${requiredIssueCount} 项准入资料：基础信息与图文详情为必填项`,
+            reason: auditProduct.aiReason,
+            onSupplement: () => setViewMode('edit'),
+            onBlacklist: () => setReviewAction('blacklist'),
+            onApprove: approveProduct,
+            onAssetAssistant: (action, target) => setAssetAssistant({ action, target }),
+          }}
+        />
+      ) : (
+        <AuditEditWorkspace
+          data={editData}
+          requiredIssueCount={requiredIssueCount}
+          onChange={setEditData}
+          onPreview={() => { setViewMode('preview'); toast.success('审核资料已保存，已切换到商品预览'); }}
+          onApprove={approveProduct}
+        />
+      )}
+
+      <div className="absolute right-3 top-3 z-50 flex h-9 items-center rounded-full border border-gray-200 bg-white/95 p-1 shadow-lg backdrop-blur">
+        <button type="button" aria-pressed={viewMode === 'preview'} onClick={() => setViewMode('preview')} className={`flex h-7 items-center gap-1 rounded-full px-2 text-[9px] font-black transition-colors ${viewMode === 'preview' ? 'bg-black text-[#CCFF00]' : 'text-gray-500'}`}><Eye className="h-3 w-3" />预览</button>
+        <button type="button" aria-pressed={viewMode === 'edit'} onClick={() => setViewMode('edit')} className={`flex h-7 items-center gap-1 rounded-full px-2 text-[9px] font-black transition-colors ${viewMode === 'edit' ? 'bg-black text-[#CCFF00]' : 'text-gray-500'}`}><FileText className="h-3 w-3" />编辑</button>
+      </div>
 
       <AnimatePresence>
         {reviewAction && (

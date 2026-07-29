@@ -1,5 +1,6 @@
 // 商品数据生成工具 - 根据项目生成完整的商品数据
 import { projectMarketData, type Project } from './projectData';
+import type { SupplyLifecycleStatus } from '@aiopc/supply-domain';
 
 // 商品接口（与MiniAgentPurchase保持一致）
 export interface PurchaseProduct {
@@ -78,6 +79,7 @@ export interface PurchaseProduct {
   authProject?: string;       // 所属授权项目名称
   needsChannel?: boolean;     // 是否需要绑定收单渠道
   needsCPS?: boolean;         // 是否需要配置CPS
+  lifecycleStatus: SupplyLifecycleStatus;
 }
 
 // 官方收单渠道数量计算
@@ -801,6 +803,10 @@ export function generateCompleteProducts(): PurchaseProduct[] {
       authProject: (base as any).authProject || project.name,
       needsChannel: (base as any).needsChannel !== undefined ? (base as any).needsChannel : (base.supplyMethod.includes('官方') && Math.random() < 0.15),
       needsCPS: (base as any).needsCPS !== undefined ? (base as any).needsCPS : (base.productType === 'cps' && Math.random() < 0.25),
+      // 与 PC 端统一：未授权商品先进入候选池，已授权商品进入待配置池。
+      lifecycleStatus: (base as any).authStatus === 'authorized'
+        ? 'approved'
+        : 'candidate',
     };
   });
 }

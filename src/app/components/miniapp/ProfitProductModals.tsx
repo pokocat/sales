@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Search, Settings, Grid, List, Plus, Filter, ArrowUpDown, X, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
+import { CompactListPager } from "./CompactListPager";
 
 interface ProfitProductModalsProps {
   showProductExceptionConfig: boolean;
@@ -499,42 +500,24 @@ export function ProfitProductModals({
 
                   return (
                     <>
-                      {/* Sticky分页控件 */}
-                      <div className="sticky top-0 z-10 bg-[#F5F7F9] flex items-center justify-between px-1 pt-1 pb-2">
-                        <div className="text-[10px] font-bold text-gray-400">
-                          {productConfigTab === "default"
-                            ? "默认模式商品"
-                            : productConfigTab === "custom"
-                            ? "特殊模式商品"
-                            : "全部商品"} ({filteredProducts.length})
-                          {totalPages > 1 && (
-                            <span className="ml-2 text-gray-300">第{currentPage}/{totalPages}页</span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <select
-                            value={itemsPerPage}
-                            onChange={(e) => { setItemsPerPage(Number(e.target.value)); setCurrentPage(1); }}
-                            className="h-5 px-1.5 pr-5 rounded text-[9px] font-bold bg-white text-black border border-gray-200 hover:border-black shadow-sm appearance-none cursor-pointer"
-                            style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%23666' d='M5 6L3 4h4z'/%3E%3C/svg%3E")`, backgroundRepeat: "no-repeat", backgroundPosition: "right 2px center", backgroundSize: "10px" }}
-                          >
-                            <option value={5}>5条</option>
-                            <option value={10}>10条</option>
-                            <option value={20}>20条</option>
-                            <option value={50}>50条</option>
-                          </select>
-                          <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
-                          <button onClick={() => setCurrentPage((prev: number) => Math.max(1, prev - 1))} disabled={currentPage === 1} className={`w-5 h-5 rounded text-[10px] font-bold transition-all flex items-center justify-center ${currentPage === 1 ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-white text-black border border-gray-200 hover:border-black shadow-sm"}`}>←</button>
+                      <CompactListPager
+                        label={productConfigTab === "default" ? "默认模式商品" : productConfigTab === "custom" ? "特殊模式商品" : "全部商品"}
+                        count={filteredProducts.length}
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        itemsPerPage={itemsPerPage}
+                        onItemsPerPageChange={(value) => {
+                          setItemsPerPage(value);
+                          setCurrentPage(1);
+                        }}
+                        onPageChange={setCurrentPage}
+                        viewControl={
                           <div className="flex items-center gap-0.5">
-                            <input type="number" min={1} max={totalPages} value={currentPage} onChange={(e) => { const val = Number(e.target.value); if (val >= 1 && val <= totalPages) setCurrentPage(val); }} className="w-6 h-4 px-0.5 rounded text-[9px] font-bold text-center bg-white text-black border-[0.5px] border-black shadow-md" />
-                            <span className="text-[8px] text-gray-500">/ {totalPages}</span>
+                            <button type="button" aria-label="卡片视图" onClick={() => setProductViewMode("card")} className={`flex h-5 w-5 items-center justify-center rounded-[6px] transition-all ${productViewMode === "card" ? "bg-black text-[#CCFF00]" : "border border-gray-200 bg-white text-gray-400 shadow-sm hover:text-black"}`}><Grid className="h-2.5 w-2.5" /></button>
+                            <button type="button" aria-label="列表视图" onClick={() => setProductViewMode("table")} className={`flex h-5 w-5 items-center justify-center rounded-[6px] transition-all ${productViewMode === "table" ? "bg-black text-[#CCFF00]" : "border border-gray-200 bg-white text-gray-400 shadow-sm hover:text-black"}`}><List className="h-2.5 w-2.5" /></button>
                           </div>
-                          <button onClick={() => setCurrentPage((prev: number) => Math.min(totalPages, prev + 1))} disabled={currentPage === totalPages} className={`w-5 h-5 rounded text-[10px] font-bold transition-all flex items-center justify-center ${currentPage === totalPages ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-white text-black border border-gray-200 hover:border-black shadow-sm"}`}>→</button>
-                          <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
-                          <button onClick={() => setProductViewMode("card")} className={`w-5 h-5 rounded flex items-center justify-center transition-all ${productViewMode === "card" ? "bg-black text-[#CCFF00]" : "text-gray-400 hover:text-black"}`}><Grid className="w-3.5 h-3.5" /></button>
-                          <button onClick={() => setProductViewMode("table")} className={`w-5 h-5 rounded flex items-center justify-center transition-all ${productViewMode === "table" ? "bg-black text-[#CCFF00]" : "text-gray-400 hover:text-black"}`}><List className="w-3.5 h-3.5" /></button>
-                        </div>
-                      </div>
+                        }
+                      />
 
                       {/* 商品展示区域 */}
                       {productViewMode === "card" ? (

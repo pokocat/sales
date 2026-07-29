@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from 'sonner';
+import { CompactListPager } from './CompactListPager';
 import {
   ChevronLeft,
   ShoppingCart,
@@ -3414,7 +3415,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
           const nextIndex = (currentIndex + 1) % modes.length;
           setDisplayMode(modes[nextIndex]);
         }}
-        className="h-6 px-1.5 rounded-[8px] text-[8px] font-black transition-all flex items-center gap-0.5 bg-white text-black shadow-sm border border-black"
+        className="h-5 px-1.5 rounded-[6px] text-[8px] font-black transition-all flex items-center gap-0.5 bg-white text-black shadow-sm border border-black"
       >
         {displayMode === "standard" && <Grid className="w-2.5 h-2.5" />}
         {displayMode === "list" && <BarChart2 className="w-2.5 h-2.5" />}
@@ -3963,9 +3964,9 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
                 </>
               )}
 
-              <div className="px-4 pt-1.5 pb-1 bg-[#F5F7F9]">
+              <div className="px-4 pt-1 pb-0.5 bg-[#F5F7F9]">
                 <div className="overflow-x-auto scrollbar-hide">
-                  <div className="flex gap-2 min-w-max">
+                  <div className="flex gap-1 min-w-max">
                     {authFilterConfig.map((auth) => {
                       const active = authFilter === auth.id;
 
@@ -3973,7 +3974,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
                         <button
                           key={auth.id}
                           onClick={() => setAuthFilter(auth.id)}
-                          className={`h-7 shrink-0 rounded-[11px] border px-3 text-[10px] font-semibold whitespace-nowrap transition-all flex items-center justify-center gap-1.5 ${
+                          className={`h-5 shrink-0 rounded-[8px] border px-2.5 text-[9px] font-semibold whitespace-nowrap transition-all flex items-center justify-center gap-1 ${
                             active
                               ? "bg-black text-[#CCFF00] border-black shadow-[0_4px_10px_rgba(0,0,0,0.14)]"
                               : "bg-white text-gray-700 border-gray-200 shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:text-black"
@@ -3990,100 +3991,23 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
               {/* Products List */}
               <div className="flex-1 overflow-y-auto px-[16px] py-[0px] m-[0px] [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                 {(() => {
-                  const totalPages = Math.ceil(sortedProducts.length / itemsPerPage);
+                  const totalPages = Math.max(1, Math.ceil(sortedProducts.length / itemsPerPage));
                   
                   return (
                     <>
-                <div className="sticky top-0 z-10 bg-[#F5F7F9] flex items-center justify-between px-1 pt-0.5 pb-1.5">
-                  <div className="text-[10px] font-medium text-gray-600">
-                    {selectedProjectId ? `全部商品 (${sortedProducts.length})` : `所有货源 (${sortedProducts.length})`}
-                    {totalPages > 1 && (
-                      <span className="ml-2 text-gray-400">
-                        第{currentPage}/{totalPages}页
-                      </span>
-                    )}
-                  </div>
-                  
-                  {/* 分页按钮 - 右侧 */}
-                  <div className="flex items-center gap-1">
-                    {/* 每页条数选择器 */}
-                    <select
-                      value={itemsPerPage}
-                      onChange={(e) => {
-                        setItemsPerPage(Number(e.target.value));
-                        setCurrentPage(1);
-                      }}
-                      className="h-5 px-1.5 pr-5 rounded text-[9px] font-bold bg-white text-black border border-gray-200 hover:border-black shadow-sm appearance-none cursor-pointer"
-                      style={{
-                        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%23666' d='M5 6L3 4h4z'/%3E%3C/svg%3E")`,
-                        backgroundRepeat: 'no-repeat',
-                        backgroundPosition: 'right 2px center',
-                        backgroundSize: '10px'
-                      }}
-                    >
-                      <option value={5}>5条</option>
-                      <option value={10}>10条</option>
-                      <option value={20}>20条</option>
-                      <option value={50}>50条</option>
-                    </select>
-
-                    <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
-
-                    <button
-                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                      disabled={currentPage === 1}
-                      className={`w-5 h-5 rounded text-[10px] font-bold transition-all flex items-center justify-center ${
-                        currentPage === 1
-                          ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                          : "bg-white text-black border border-gray-200 hover:border-black shadow-sm"
-                      }`}
-                    >
-                      ←
-                    </button>
-                    
-                    {/* 页码输入框 */}
-                    <div className="flex items-center gap-0.5">
-                      <input
-                        type="number"
-                        min={1}
-                        max={totalPages}
-                        value={currentPage}
-                        onChange={(e) => {
-                          const val = Number(e.target.value);
-                          if (val >= 1 && val <= totalPages) {
-                            setCurrentPage(val);
-                          }
-                        }}
-                        onKeyPress={(e) => {
-                          if (e.key === 'Enter') {
-                            const val = Number((e.target as HTMLInputElement).value);
-                            if (val >= 1 && val <= totalPages) {
-                              setCurrentPage(val);
-                            }
-                          }
-                        }}
-                        className="w-6 h-4 px-0.5 rounded text-[9px] font-bold text-center bg-white text-black border-[0.5px] border-black shadow-md"
-                      />
-                      <span className="text-[8px] text-gray-500">/ {totalPages}</span>
-                    </div>
-                    
-                    <button
-                      onClick={() => {
-                        setCurrentPage(prev => Math.min(totalPages, prev + 1));
-                      }}
-                      disabled={currentPage === totalPages}
-                      className={`w-5 h-5 rounded text-[10px] font-bold transition-all flex items-center justify-center ${
-                        currentPage === totalPages
-                          ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                          : "bg-white text-black border border-gray-200 hover:border-black shadow-sm"
-                      }`}
-                    >
-                      →
-                    </button>
-                    <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
-                    {renderViewTool()}
-                  </div>
-                </div>
+                <CompactListPager
+                  label={selectedProjectId ? '全部商品' : '所有货源'}
+                  count={sortedProducts.length}
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  itemsPerPage={itemsPerPage}
+                  onItemsPerPageChange={(value) => {
+                    setItemsPerPage(value);
+                    setCurrentPage(1);
+                  }}
+                  onPageChange={setCurrentPage}
+                  viewControl={renderViewTool()}
+                />
 
                 {/* 商品展示区域 - 根据展示模式切换 */}
                 {(() => {

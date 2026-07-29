@@ -31,7 +31,8 @@ import {
   CirclePlay,
   RefreshCw,
   Clock3,
-  ShieldCheck
+  ShieldCheck,
+  GripVertical
 } from 'lucide-react';
 
 interface MiniSelfUploadProps {
@@ -46,10 +47,86 @@ const SALES_CHANNELS = [
   { id: 'jd', name: '京东', note: '品质货架 · 参数与服务保障' }
 ];
 
+type MaterialAssetState = 'empty' | 'uploaded' | 'ai';
+type MainImageActionTarget = { index: number; label: string; state: MaterialAssetState };
+type MainImageConversationMessage = { role: 'assistant' | 'user'; text: string };
+type PendingMainImageUpload = { index: number; label: string; fileName: string; preview?: string; aiReady: boolean; aiMode: boolean };
+
+const MATERIALS_PER_GROUP = 5;
+
+const BASE_MATERIAL_GROUPS = [
+  { id: 'main', label: '商品主图', description: '封面、白底、角度与核心卖点图', required: true, kind: 'image' },
+  { id: 'scene', label: '场景图', description: '真实使用场景、人群与氛围表达', required: false, kind: 'image' },
+  { id: 'detail', label: '详情图', description: '参数、材质、工艺与购买理由', required: true, kind: 'image' },
+  { id: 'video', label: '商品视频', description: '功能演示、开箱、口播与短视频素材', required: false, kind: 'video' },
+] as const;
+
+const MAIN_MATERIAL_GROUP = BASE_MATERIAL_GROUPS[0];
+const CONTENT_MATERIAL_GROUPS = BASE_MATERIAL_GROUPS.filter(group => group.id !== 'main' && group.id !== 'detail');
+const getMaterialSlotId = (groupId: string, index: number) => `${groupId}::${index}`;
+const MAIN_IMAGE_SLOT_LABELS = ['封面主图', '白底展示', '细节展示', '多角度展示', '核心卖点'];
+const BASIC_VISUAL_ASSET_GROUPS = [
+  {
+    id: 'marketing-main',
+    label: '营销主图',
+    description: '投放、种草与活动主视觉',
+    labels: ['利益点主图', '场景转化图', '活动氛围图'],
+    slotClass: 'w-[112px] aspect-[3/4]'
+  },
+  {
+    id: 'marketing-banner',
+    label: '营销 Banner',
+    description: '渠道横幅、利益点与活动头图',
+    labels: ['品牌横幅', '利益点横幅', '活动横幅'],
+    slotClass: 'w-[176px] aspect-[16/7]'
+  },
+  {
+    id: 'detail-page',
+    label: '商品详情页图',
+    description: '详情首屏、卖点、参数、场景与服务保障',
+    labels: ['详情首屏', '核心卖点', '参数说明', '使用场景', '服务保障'],
+    slotClass: 'w-[116px] aspect-square'
+  }
+] as const;
+const getAssetSlotCount = (groupId: string) => BASIC_VISUAL_ASSET_GROUPS.find(group => group.id === groupId)?.labels.length || MATERIALS_PER_GROUP;
+
+const recognizeMainImageSlot = (fileName: string) => {
+  const name = fileName.toLowerCase();
+  if (['白底', 'white', 'whitebg', 'background'].some(keyword => name.includes(keyword))) return 1;
+  if (['细节', 'detail', 'closeup', 'close-up'].some(keyword => name.includes(keyword))) return 2;
+  if (['角度', '多角度', 'angle', 'view'].some(keyword => name.includes(keyword))) return 3;
+  if (['卖点', 'selling', 'feature', 'highlight'].some(keyword => name.includes(keyword))) return 4;
+  if (['封面', '主图', 'cover', 'main', 'hero'].some(keyword => name.includes(keyword))) return 0;
+  return null;
+};
+
 export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
   const [activeTab, setActiveTab] = useState('basic');
   const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
-  const [contentFiles, setContentFiles] = useState<any[]>([]);
+  const [, setContentFiles] = useState<any[]>([]);
+  const [materialAssets, setMaterialAssets] = useState<Record<string, MaterialAssetState>>({});
+  const [materialAssetPreviews, setMaterialAssetPreviews] = useState<Record<string, string>>({});
+  const [selectedMaterialSlot, setSelectedMaterialSlot] = useState<string>(getMaterialSlotId('main', 0));
+  const [showMaterialGenerator, setShowMaterialGenerator] = useState(false);
+  const [showMainImageOptimizer, setShowMainImageOptimizer] = useState(false);
+  const [mainImageActionTarget, setMainImageActionTarget] = useState<MainImageActionTarget | null>(null);
+  const [mainImageAiTarget, setMainImageAiTarget] = useState<MainImageActionTarget | null>(null);
+  const [pendingMainImageUpload, setPendingMainImageUpload] = useState<PendingMainImageUpload | null>(null);
+  const [batchUploadGroupId, setBatchUploadGroupId] = useState<string | null>(null);
+  const [draggedMainImageIndex, setDraggedMainImageIndex] = useState<number | null>(null);
+  const [recognizedMainImageSlots, setRecognizedMainImageSlots] = useState<string[]>([]);
+  const [showKnowledgeImageImport, setShowKnowledgeImageImport] = useState(false);
+  const [selectedKnowledgeImageNames, setSelectedKnowledgeImageNames] = useState<string[]>([]);
+  const [mainImageAiPrompt, setMainImageAiPrompt] = useState('');
+  const [mainImageConversation, setMainImageConversation] = useState<MainImageConversationMessage[]>([]);
+  const [mainImageBackground, setMainImageBackground] = useState('pure-white');
+  const [mainImageOptimizeScope, setMainImageOptimizeScope] = useState<'current' | 'all'>('current');
+  const [mainImageEnhancements, setMainImageEnhancements] = useState<string[]>(['主体居中', '增强清晰度']);
+  const [mainImageOptimizing, setMainImageOptimizing] = useState(false);
+  const [optimizedMainImageSlots, setOptimizedMainImageSlots] = useState<string[]>([]);
+  const [materialPrompt, setMaterialPrompt] = useState('突出商品核心卖点，保持品牌视觉和商品真实规格一致。');
+  const [aiMaterialGroup, setAiMaterialGroup] = useState<string>('scene');
+  const [generatingMaterials, setGeneratingMaterials] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const [showPreview, setShowPreview] = useState(false);
@@ -102,13 +179,16 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
   });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const materialInputRef = useRef<HTMLInputElement>(null);
+  const mainImageReferenceInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const newFiles = Array.from(e.target.files).map(file => ({
         name: file.name,
         size: (file.size / 1024 / 1024).toFixed(2) + ' MB',
-        type: file.type.includes('image') ? 'image' : file.type.includes('pdf') ? 'pdf' : 'doc'
+        type: file.type.includes('image') ? 'image' : file.type.includes('pdf') ? 'pdf' : 'doc',
+        preview: file.type.includes('image') ? URL.createObjectURL(file) : undefined
       }));
       setUploadedFiles([...uploadedFiles, ...newFiles]);
       setKnowledgeOptimized(false);
@@ -123,11 +203,306 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
       const newFiles = Array.from(e.target.files).map(file => ({
         name: file.name,
         size: (file.size / 1024 / 1024).toFixed(2) + ' MB',
-        type: file.type.includes('video') ? 'video' : 'image'
+        type: file.type.includes('video') ? 'video' : 'image',
+        preview: file.type.includes('image') ? URL.createObjectURL(file) : undefined
       }));
-      setContentFiles(prev => [...prev, ...newFiles]);
-      toast.success(`已添加 ${newFiles.length} 个商品内容文件`);
+      const [groupId, indexText] = selectedMaterialSlot.split('::');
+      const startIndex = Number(indexText) || 0;
+      if (batchUploadGroupId === groupId) {
+        const imageFiles = newFiles.filter(file => file.type === 'image');
+        const slotCount = getAssetSlotCount(groupId);
+        const occupiedSlots = new Set(Array.from({ length: slotCount }, (_, index) => index)
+          .filter(index => materialAssets[getMaterialSlotId(groupId, index)] && materialAssets[getMaterialSlotId(groupId, index)] !== 'empty'));
+        const assignedSlots = new Set<number>();
+        const assignments = imageFiles.slice(0, slotCount).flatMap(file => {
+          const recognizedIndex = groupId === 'main' ? recognizeMainImageSlot(file.name) : null;
+          const fallbackIndex = Array.from({ length: slotCount }, (_, index) => index)
+            .find(index => !occupiedSlots.has(index) && !assignedSlots.has(index));
+          const targetIndex = recognizedIndex !== null && !occupiedSlots.has(recognizedIndex) && !assignedSlots.has(recognizedIndex)
+            ? recognizedIndex
+            : fallbackIndex;
+          if (targetIndex === undefined) return [];
+          assignedSlots.add(targetIndex);
+          return [{ file, index: targetIndex }];
+        });
+        setBatchUploadGroupId(null);
+        e.target.value = '';
+        if (assignments.length === 0) {
+          toast.error('没有可用的图片位置，请替换已有图片');
+          return;
+        }
+        setMaterialAssets(current => assignments.reduce<Record<string, MaterialAssetState>>(
+          (next, assignment) => ({ ...next, [getMaterialSlotId(groupId, assignment.index)]: 'uploaded' }),
+          current
+        ));
+        setMaterialAssetPreviews(current => assignments.reduce<Record<string, string>>(
+          (next, assignment) => assignment.file.preview ? { ...next, [getMaterialSlotId(groupId, assignment.index)]: assignment.file.preview } : next,
+          current
+        ));
+        if (groupId === 'main') {
+          setRecognizedMainImageSlots(current => Array.from(new Set([
+            ...current,
+            ...assignments.map(assignment => getMaterialSlotId('main', assignment.index))
+          ])));
+        }
+        const groupLabel = groupId === 'main' ? '商品主图' : BASIC_VISUAL_ASSET_GROUPS.find(group => group.id === groupId)?.label || '商品素材';
+        toast.success(`${groupId === 'main' ? '已自动识别并放入' : '已批量添加'} ${assignments.length} 张${groupLabel}`);
+        return;
+      }
+      if (groupId === 'main') {
+        const file = newFiles[0];
+        if (file.type !== 'image') {
+          toast.error('商品主图仅支持 JPG、PNG 等图片文件');
+          e.target.value = '';
+          return;
+        }
+        const labels = MAIN_IMAGE_SLOT_LABELS;
+        setPendingMainImageUpload({
+          index: startIndex,
+          label: labels[startIndex] || '商品主图',
+          fileName: file.name,
+          preview: file.preview,
+          aiReady: false,
+          aiMode: true
+        });
+        setMainImageAiTarget({ index: startIndex, label: labels[startIndex] || '商品主图', state: 'uploaded' });
+        setMainImageOptimizeScope('current');
+        setMainImageAiPrompt('');
+        setMainImageConversation([
+          { role: 'assistant', text: '想怎么优化这张图？' }
+        ]);
+        e.target.value = '';
+        return;
+      }
+      const availableCount = Math.max(getAssetSlotCount(groupId) - startIndex, 0);
+      const filesForGroup = newFiles.slice(0, availableCount);
+      const group = BASE_MATERIAL_GROUPS.find(item => item.id === groupId) || BASIC_VISUAL_ASSET_GROUPS.find(item => item.id === groupId);
+
+      if (filesForGroup.length === 0) {
+        toast.error('当前分类的 5 个素材位已满，请替换已有素材');
+        return;
+      }
+
+      setContentFiles(prev => [...prev, ...filesForGroup]);
+      setMaterialAssets(current => filesForGroup.reduce<Record<string, MaterialAssetState>>(
+        (next, _, fileIndex) => ({ ...next, [getMaterialSlotId(groupId, startIndex + fileIndex)]: 'uploaded' }),
+        current
+      ));
+      setMaterialAssetPreviews(current => filesForGroup.reduce<Record<string, string>>(
+        (next, file, fileIndex) => file.preview ? { ...next, [getMaterialSlotId(groupId, startIndex + fileIndex)]: file.preview } : next,
+        current
+      ));
+      toast.success(`已添加 ${filesForGroup.length} 个文件到「${group?.label || '商品素材'}」`);
     }
+  };
+
+  const startMaterialUpload = (groupId: string, preferredIndex?: number) => {
+    setBatchUploadGroupId(null);
+    const firstEmptyIndex = Array.from({ length: getAssetSlotCount(groupId) }, (_, index) => index)
+      .find(index => !materialAssets[getMaterialSlotId(groupId, index)] || materialAssets[getMaterialSlotId(groupId, index)] === 'empty');
+    setSelectedMaterialSlot(getMaterialSlotId(groupId, preferredIndex ?? firstEmptyIndex ?? 0));
+    materialInputRef.current?.click();
+  };
+
+  const startMainImageBatchUpload = () => {
+    startAssetBatchUpload('main');
+  };
+
+  const startAssetBatchUpload = (groupId: string) => {
+    setBatchUploadGroupId(groupId);
+    setSelectedMaterialSlot(getMaterialSlotId(groupId, 0));
+    materialInputRef.current?.click();
+  };
+
+  const moveMainImage = (fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex) return;
+    const fromSlotId = getMaterialSlotId('main', fromIndex);
+    const toSlotId = getMaterialSlotId('main', toIndex);
+    setMaterialAssets(current => ({
+      ...current,
+      [fromSlotId]: current[toSlotId] || 'empty',
+      [toSlotId]: current[fromSlotId] || 'empty'
+    }));
+    setMaterialAssetPreviews(current => {
+      const next = { ...current };
+      const fromPreview = current[fromSlotId];
+      const toPreview = current[toSlotId];
+      if (toPreview) next[fromSlotId] = toPreview; else delete next[fromSlotId];
+      if (fromPreview) next[toSlotId] = fromPreview; else delete next[toSlotId];
+      return next;
+    });
+    setOptimizedMainImageSlots(current => {
+      const fromOptimized = current.includes(fromSlotId);
+      const toOptimized = current.includes(toSlotId);
+      const next = current.filter(slotId => slotId !== fromSlotId && slotId !== toSlotId);
+      if (toOptimized) next.push(fromSlotId);
+      if (fromOptimized) next.push(toSlotId);
+      return next;
+    });
+    setRecognizedMainImageSlots(current => {
+      const fromRecognized = current.includes(fromSlotId);
+      const toRecognized = current.includes(toSlotId);
+      const next = current.filter(slotId => slotId !== fromSlotId && slotId !== toSlotId);
+      if (toRecognized) next.push(fromSlotId);
+      if (fromRecognized) next.push(toSlotId);
+      return next;
+    });
+    toast.success(`已调整为 ${MAIN_IMAGE_SLOT_LABELS[toIndex]}`);
+  };
+
+  const confirmPendingMainImageUpload = () => {
+    if (!pendingMainImageUpload) return;
+    const slotId = getMaterialSlotId('main', pendingMainImageUpload.index);
+    setMaterialAssets(current => ({ ...current, [slotId]: pendingMainImageUpload.aiReady ? 'ai' : 'uploaded' }));
+    setMaterialAssetPreviews(current => pendingMainImageUpload.preview
+      ? { ...current, [slotId]: pendingMainImageUpload.preview }
+      : current
+    );
+    if (pendingMainImageUpload.aiReady) {
+      setOptimizedMainImageSlots(current => Array.from(new Set([...current, slotId])));
+    }
+    setRecognizedMainImageSlots(current => current.filter(item => item !== slotId));
+    toast.success(`${pendingMainImageUpload.aiReady ? 'AI 优化草稿已' : '图片已'}上传到「${pendingMainImageUpload.label}」`);
+    setPendingMainImageUpload(null);
+  };
+
+  const openMainImageAiDialog = (target: MainImageActionTarget | null, scope: 'current' | 'all') => {
+    const targetLabel = target?.label || '全部商品主图';
+    setMainImageAiTarget(target);
+    setMainImageOptimizeScope(scope);
+    setMainImageAiPrompt('');
+    setMainImageConversation([
+      {
+        role: 'assistant',
+        text: target?.state === 'empty'
+          ? `我会为「${targetLabel}」生成 800 × 800 商品图草稿。告诉我想突出的卖点、背景或构图。`
+          : `我会以「${targetLabel}」原图为基础进行优化。告诉我需要保留或调整的内容。`
+      }
+    ]);
+    setShowMainImageOptimizer(true);
+  };
+
+  const openPendingMainImageAiEditor = () => {
+    if (!pendingMainImageUpload) return;
+    const target = { index: pendingMainImageUpload.index, label: pendingMainImageUpload.label, state: 'uploaded' as MaterialAssetState };
+    setMainImageAiTarget(target);
+    setMainImageOptimizeScope('current');
+    setMainImageAiPrompt('');
+    setMainImageConversation([
+      { role: 'assistant', text: '想怎么优化这张图？' }
+    ]);
+    setPendingMainImageUpload(current => current ? { ...current, aiMode: true } : current);
+  };
+
+  const sendMainImageAiPrompt = () => {
+    const prompt = mainImageAiPrompt.trim();
+    if (!prompt) return;
+    setMainImageConversation(current => [
+      ...current,
+      { role: 'user', text: prompt },
+      { role: 'assistant', text: '已记录，我会保持商品主体、规格和品牌信息一致，并生成可审核草稿。' }
+    ]);
+    setMainImageAiPrompt('');
+  };
+
+  const importKnowledgeImages = () => {
+    const selectedImages = uploadedFiles
+      .filter(file => file.type === 'image' && selectedKnowledgeImageNames.includes(file.name))
+      .slice(0, MATERIALS_PER_GROUP);
+    if (selectedImages.length === 0) return;
+    setMaterialAssets(current => selectedImages.reduce<Record<string, MaterialAssetState>>(
+      (next, _, index) => ({ ...next, [getMaterialSlotId('main', index)]: 'uploaded' }),
+      current
+    ));
+    setMaterialAssetPreviews(current => selectedImages.reduce<Record<string, string>>(
+      (next, file, index) => file.preview ? { ...next, [getMaterialSlotId('main', index)]: file.preview } : next,
+      current
+    ));
+    setShowKnowledgeImageImport(false);
+    toast.success(`已从知识库导入 ${selectedImages.length} 张商品主图`);
+  };
+
+  const handleMainImageReferenceUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!mainImageActionTarget || !event.target.files?.length) return;
+    const slotId = getMaterialSlotId('main', mainImageActionTarget.index);
+    const target = { ...mainImageActionTarget, state: 'uploaded' as MaterialAssetState };
+    setMaterialAssets(current => ({ ...current, [slotId]: 'uploaded' }));
+    setMaterialAssetPreviews(current => ({ ...current, [slotId]: URL.createObjectURL(event.target.files[0]) }));
+    setMainImageActionTarget(null);
+    openMainImageAiDialog(target, 'current');
+    toast.success(`已添加「${target.label}」参考图，可继续通过 AI 对话生成草稿`);
+    event.target.value = '';
+  };
+
+  const fillMaterialGroup = (groupId: string) => {
+    const emptySlotIds = Array.from({ length: getAssetSlotCount(groupId) }, (_, index) => getMaterialSlotId(groupId, index))
+      .filter(slotId => !materialAssets[slotId] || materialAssets[slotId] === 'empty');
+    const group = BASE_MATERIAL_GROUPS.find(item => item.id === groupId) || BASIC_VISUAL_ASSET_GROUPS.find(item => item.id === groupId);
+    if (emptySlotIds.length === 0) {
+      toast.message(`「${group?.label || '当前分类'}」的 5 个素材位已齐全`);
+      return;
+    }
+    setMaterialAssets(current => emptySlotIds.reduce<Record<string, MaterialAssetState>>((next, id) => ({ ...next, [id]: 'ai' }), current));
+    toast.success(`已为「${group?.label || '当前分类'}」生成 ${emptySlotIds.length} 项素材草稿，请逐项确认后入库`);
+  };
+
+  const toggleMainImageEnhancement = (enhancement: string) => {
+    setMainImageEnhancements(current => current.includes(enhancement)
+      ? current.filter(item => item !== enhancement)
+      : [...current, enhancement]);
+  };
+
+  const applyMainImageOptimization = () => {
+    const currentSlot = mainImageAiTarget
+      ? getMaterialSlotId('main', mainImageAiTarget.index)
+      : selectedMaterialSlot.startsWith('main::') ? selectedMaterialSlot : getMaterialSlotId('main', 0);
+    const targetSlotIds = mainImageOptimizeScope === 'all'
+      ? Array.from({ length: MATERIALS_PER_GROUP }, (_, index) => getMaterialSlotId('main', index))
+      : [currentSlot];
+    const backgroundName = ({ 'pure-white': '纯白', 'warm-white': '暖白', 'soft-gray': '浅灰', charcoal: '深灰' } as Record<string, string>)[mainImageBackground];
+
+    setMainImageOptimizing(true);
+    window.setTimeout(() => {
+      if (pendingMainImageUpload && mainImageAiTarget && pendingMainImageUpload.index === mainImageAiTarget.index) {
+        setPendingMainImageUpload(current => current ? { ...current, aiReady: true } : current);
+        setMainImageOptimizing(false);
+        setShowMainImageOptimizer(false);
+        setMainImageAiTarget(null);
+        setMainImageConversation([]);
+        toast.success(`已按${backgroundName}底色生成优化草稿，请确认上传`);
+        return;
+      }
+      setMaterialAssets(current => targetSlotIds.reduce<Record<string, MaterialAssetState>>((next, slotId) => (
+        next[slotId] && next[slotId] !== 'empty' ? next : { ...next, [slotId]: 'ai' }
+      ), current));
+      setOptimizedMainImageSlots(current => Array.from(new Set([
+        ...current,
+        ...targetSlotIds.filter(slotId => materialAssets[slotId] && materialAssets[slotId] !== 'empty')
+      ])));
+      setMainImageOptimizing(false);
+      setShowMainImageOptimizer(false);
+      setMainImageAiTarget(null);
+      setMainImageConversation([]);
+      toast.success(`已按${backgroundName}底色生成商品主图优化草稿`);
+    }, 650);
+  };
+
+  const generateMaterialDrafts = () => {
+    const emptySlotIds = Array.from({ length: getAssetSlotCount(aiMaterialGroup) }, (_, index) => getMaterialSlotId(aiMaterialGroup, index))
+      .filter(slotId => !materialAssets[slotId] || materialAssets[slotId] === 'empty');
+    const group = BASE_MATERIAL_GROUPS.find(item => item.id === aiMaterialGroup);
+
+    if (emptySlotIds.length === 0) {
+      toast.message(`「${group?.label || '当前分类'}」的 5 个素材位已齐全`);
+      return;
+    }
+    setGeneratingMaterials(true);
+    window.setTimeout(() => {
+      setMaterialAssets(current => emptySlotIds.reduce<Record<string, MaterialAssetState>>((next, id) => ({ ...next, [id]: 'ai' }), current));
+      setGeneratingMaterials(false);
+      setShowMaterialGenerator(false);
+      toast.success(`已为「${group?.label || '当前分类'}」生成 ${emptySlotIds.length} 项素材草稿，请逐项确认后入库`);
+    }, 700);
   };
 
   const toggleGeneratedItem = (
@@ -239,11 +614,18 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
 
   const activeTabIndex = tabs.findIndex(tab => tab.id === activeTab);
   const productName = formData.name || '待识别商品';
-  const requiredBaseMaterialCount = Math.min(contentFiles.length, 4);
-  const contentComplete = requiredBaseMaterialCount >= 4 && detailGenerated;
+  const materialGroupCounts = BASE_MATERIAL_GROUPS.reduce<Record<string, number>>((counts, group) => {
+    counts[group.id] = Array.from({ length: MATERIALS_PER_GROUP }, (_, index) => materialAssets[getMaterialSlotId(group.id, index)])
+      .filter(state => state && state !== 'empty').length;
+    return counts;
+  }, {});
+  const contentMaterialAssetCount = CONTENT_MATERIAL_GROUPS.reduce((total, group) => total + materialGroupCounts[group.id], 0);
+  const knowledgeImageFiles = uploadedFiles.filter(file => file.type === 'image' && file.preview);
+  const contentComplete = CONTENT_MATERIAL_GROUPS.filter(group => group.required)
+    .every(group => materialGroupCounts[group.id] === MATERIALS_PER_GROUP) && detailGenerated;
   const contentVersionCount = (detailGenerated ? 1 : 0) + channelVersions.length;
   const completionItems = [
-    { label: '基础', done: Boolean(formData.name && formData.brand) },
+    { label: '基础', done: Boolean(formData.name && formData.brand && materialGroupCounts.main === MATERIALS_PER_GROUP) },
     { label: '内容', done: contentComplete },
     { label: '推广', done: marketingConfigured },
     { label: '定价', done: Boolean(formData.costPrice && formData.retailPrice) }
@@ -411,6 +793,59 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
   const grossMargin = suggestedRetailPrice > 0 ? Math.round((grossProfit / suggestedRetailPrice) * 100) : 0;
   const formatMoney = (value: number) => value > 0 ? `¥${value}` : '--';
 
+  const renderBasicVisualAssetGroup = (group: typeof BASIC_VISUAL_ASSET_GROUPS[number]) => {
+    const filledCount = group.labels.filter((_, index) => {
+      const state = materialAssets[getMaterialSlotId(group.id, index)];
+      return state && state !== 'empty';
+    }).length;
+    return (
+      <div key={group.id} className="bg-white rounded-lg p-3 shadow-sm border border-gray-100">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start gap-2">
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-lime-50 text-lime-700"><ImageIcon className="h-4 w-4" /></span>
+            <div className="min-w-0">
+              <h3 className="text-sm font-black text-gray-950">{group.label}</h3>
+              <p className="mt-0.5 text-[9px] font-medium text-gray-400">{group.description}</p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" onClick={() => startAssetBatchUpload(group.id)} className="flex h-7 items-center justify-center gap-1 rounded-md border border-gray-200 bg-white px-2 text-[9px] font-black text-gray-700" aria-label={`批量上传${group.label}`}><Upload className="h-3.5 w-3.5" />批量</button>
+            <button type="button" onClick={() => fillMaterialGroup(group.id)} className="flex h-7 items-center justify-center gap-1 rounded-md bg-black px-2 text-[9px] font-black text-[#CCFF00]" aria-label={`AI生成${group.label}`}><Sparkles className="h-3.5 w-3.5" />AI生成</button>
+          </div>
+        </div>
+        <div className="mt-3 -mr-3 overflow-hidden">
+          <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pr-3 no-scrollbar">
+            {group.labels.map((label, index) => {
+              const slotId = getMaterialSlotId(group.id, index);
+              const state = materialAssets[slotId] || 'empty';
+              const preview = materialAssetPreviews[slotId];
+              return (
+                <div key={slotId} className={`relative flex shrink-0 snap-start flex-col items-center justify-center overflow-hidden rounded-md border border-dashed ${group.slotClass} ${state === 'empty' ? 'border-gray-200 bg-gray-50' : state === 'ai' ? 'border-lime-300 bg-lime-50' : 'border-sky-200 bg-sky-50'}`}>
+                  {preview && <img src={preview} alt={`${label}预览`} className="absolute inset-0 h-full w-full object-cover" />}
+                  {preview && <span className="absolute inset-0 bg-black/10" />}
+                  <span className={`absolute right-2 top-2 rounded px-1 py-0.5 text-[8px] font-black ${preview ? 'bg-black/60 text-white' : 'text-gray-400'}`}>{index + 1}/{group.labels.length}</span>
+                  {state === 'empty' ? (
+                    <button type="button" onClick={() => startMaterialUpload(group.id, index)} className="absolute inset-0 flex flex-col items-center justify-center" aria-label={`添加${label}`}><Plus className="h-5 w-5 text-gray-400" /><span className="mt-1 text-[9px] font-black text-gray-400">{label}</span></button>
+                  ) : (
+                    <>
+                      {!preview && <ImageIcon className={`h-5 w-5 ${state === 'ai' ? 'text-lime-700' : 'text-sky-700'}`} />}
+                      <span className={`relative mt-1 rounded px-1.5 py-0.5 text-[8px] font-black ${preview ? 'bg-black/65 text-white' : state === 'ai' ? 'bg-lime-100 text-lime-800' : 'bg-sky-100 text-sky-800'}`}>{state === 'ai' ? 'AI草稿' : '已上传'}</span>
+                      <div className="absolute bottom-1.5 left-1.5 right-1.5 z-10 grid grid-cols-2 gap-1">
+                        <button type="button" onClick={() => startMaterialUpload(group.id, index)} className="flex h-7 items-center justify-center gap-1 rounded bg-white/95 text-[8px] font-black text-gray-800"><Upload className="h-3 w-3" />替换</button>
+                        <button type="button" onClick={() => { setMaterialAssets(current => ({ ...current, [slotId]: 'ai' })); toast.success(`已生成「${label}」AI 优化草稿`); }} className="flex h-7 items-center justify-center gap-1 rounded bg-black/95 text-[8px] font-black text-[#CCFF00]"><Sparkles className="h-3 w-3" />AI优化</button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <p className="mt-2 text-[8px] font-medium text-gray-400">已完成 {filledCount}/{group.labels.length}</p>
+      </div>
+    );
+  };
+
   return (
     <div className="relative flex flex-col h-full bg-[#F5F7F9]">
       {/* 录入状态：商品信息完成后再进入预览 */}
@@ -471,6 +906,22 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
       </div>
 
       {/* Content */}
+      <input
+        ref={materialInputRef}
+        id="product-content-upload"
+        type="file"
+        multiple
+        accept="image/*,video/*"
+        onChange={handleContentFileUpload}
+        className="hidden"
+      />
+      <input
+        ref={mainImageReferenceInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleMainImageReferenceUpload}
+        className="hidden"
+      />
       <div className="flex-1 overflow-y-auto p-3 pb-24 space-y-3 no-scrollbar">
         <AnimatePresence mode="wait">
           {/* TAB 1: 基础信息 */}
@@ -826,6 +1277,121 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                 </div>
               </div>
 
+              {/* 商品主体属于基础资料，不在商品内容中重复维护。 */}
+              <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-100">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-start gap-2">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-lime-50 text-lime-700">
+                      <ImageIcon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="text-sm font-black text-gray-950">商品主图</h3>
+                        <span className="rounded bg-[#CCFF00] px-1 py-0.5 text-[8px] font-black text-black">必填</span>
+                      </div>
+                      <p className="mt-0.5 text-[9px] font-medium text-gray-400">800 × 800 px · JPG/PNG · 单张不超过 10 MB</p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button type="button" onClick={startMainImageBatchUpload} className="flex h-7 items-center justify-center gap-1 rounded-md border border-gray-200 bg-white px-2 text-[9px] font-black text-gray-700" aria-label="批量上传商品主图">
+                      <Upload className="h-3.5 w-3.5" />批量
+                    </button>
+                    <button type="button" onClick={() => openMainImageAiDialog(null, 'all')} className="flex h-7 items-center justify-center gap-1 rounded-md bg-black px-2 text-[9px] font-black text-[#CCFF00]" aria-label="AI优化商品主图">
+                      <Sparkles className="h-3.5 w-3.5" />AI优化
+                    </button>
+                  </div>
+                </div>
+                {knowledgeImageFiles.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => { setSelectedKnowledgeImageNames(knowledgeImageFiles.slice(0, MATERIALS_PER_GROUP).map(file => file.name)); setShowKnowledgeImageImport(true); }}
+                    className="mt-2 flex h-8 w-full items-center justify-between rounded-md border border-lime-200 bg-lime-50 px-2.5 text-left"
+                  >
+                    <span className="flex items-center gap-1.5 text-[10px] font-black text-lime-800"><ImageIcon className="h-3.5 w-3.5" />从知识库导入主图</span>
+                    <span className="rounded bg-white px-1.5 py-0.5 text-[8px] font-black text-lime-700">识别到 {knowledgeImageFiles.length} 张图片</span>
+                  </button>
+                )}
+                <div className="mt-3 -mr-3 overflow-hidden">
+                  <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pr-3 no-scrollbar">
+                  {['封面主图', '白底展示', '细节展示', '多角度展示', '核心卖点'].map((label, index) => {
+                    const slotId = getMaterialSlotId(MAIN_MATERIAL_GROUP.id, index);
+                    const materialState = materialAssets[slotId] || 'empty';
+                    const preview = materialAssetPreviews[slotId];
+                    const optimized = optimizedMainImageSlots.includes(slotId);
+                    const recognized = recognizedMainImageSlots.includes(slotId);
+                    return (
+                      <div
+                        key={slotId}
+                        draggable={materialState !== 'empty'}
+                        onDragStart={event => {
+                          if (materialState === 'empty') return;
+                          event.dataTransfer.effectAllowed = 'move';
+                          event.dataTransfer.setData('text/plain', String(index));
+                          setDraggedMainImageIndex(index);
+                        }}
+                        onDragOver={event => {
+                          if (draggedMainImageIndex !== null) event.preventDefault();
+                        }}
+                        onDrop={event => {
+                          event.preventDefault();
+                          const fromIndex = draggedMainImageIndex ?? Number(event.dataTransfer.getData('text/plain'));
+                          if (!Number.isNaN(fromIndex)) moveMainImage(fromIndex, index);
+                          setDraggedMainImageIndex(null);
+                        }}
+                        onDragEnd={() => setDraggedMainImageIndex(null)}
+                        title={materialState === 'empty' ? undefined : '拖动调整图片顺序'}
+                        className={`relative flex aspect-square shrink-0 snap-start flex-col items-center justify-center overflow-hidden rounded-md border border-dashed transition-colors ${index === 0 ? 'w-[132px]' : 'w-[116px]'} ${materialState === 'empty' ? 'border-gray-200 bg-gray-50 hover:border-[#CCFF00]' : materialState === 'ai' ? 'border-lime-300 bg-lime-50 cursor-grab active:cursor-grabbing' : 'border-sky-200 bg-sky-50 cursor-grab active:cursor-grabbing'} ${draggedMainImageIndex === index ? 'scale-95 opacity-50' : ''}`}
+                      >
+                        {preview && <img src={preview} alt={`${label}预览`} className="absolute inset-0 h-full w-full rounded-md object-cover" />}
+                        {preview && <span className="absolute inset-0 bg-black/10" />}
+                        {index === 0 && materialState === 'empty' && <span className="absolute left-2 top-2 rounded bg-[#CCFF00] px-1 py-0.5 text-[8px] font-black text-black">必传</span>}
+                        <span className={`absolute right-2 top-2 rounded px-1 py-0.5 text-[8px] font-black ${preview ? 'bg-black/60 text-white' : 'text-gray-400'}`}>{index + 1}/5</span>
+                        {!preview && materialState !== 'empty' && <ImageIcon className={`h-6 w-6 ${materialState === 'ai' ? 'text-lime-700' : 'text-sky-700'}`} />}
+                        {materialState === 'empty' ? (
+                          <button
+                            type="button"
+                            aria-label={`添加商品主图${label}`}
+                            onClick={() => startMaterialUpload('main', index)}
+                            className="absolute inset-0 flex flex-col items-center justify-center"
+                          >
+                            <Plus className="h-6 w-6 text-gray-400" />
+                            <span className="mt-1 text-[10px] font-black text-gray-400">{label}</span>
+                          </button>
+                        ) : (
+                          <>
+                            <span className={`absolute left-2 top-2 rounded px-1.5 py-0.5 text-[8px] font-black ${preview ? 'bg-black/65 text-white' : materialState === 'ai' ? 'bg-lime-100 text-lime-800' : 'bg-sky-100 text-sky-800'}`}>
+                              {recognized ? 'AI识别' : optimized ? '已优化' : materialState === 'ai' ? 'AI草稿' : '已上传'}
+                            </span>
+                            <GripVertical className="absolute right-2 top-7 h-3.5 w-3.5 text-white drop-shadow" aria-label="拖动排序" />
+                            <div className="absolute bottom-1.5 left-1.5 right-1.5 z-10 grid grid-cols-2 gap-1">
+                              <button
+                                type="button"
+                                aria-label={`替换${label}`}
+                                onClick={() => startMaterialUpload('main', index)}
+                                className="flex h-7 items-center justify-center gap-1 rounded bg-white/95 text-[8px] font-black text-gray-800 shadow-sm"
+                              >
+                                <Upload className="h-3 w-3" />替换
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`AI 优化${label}`}
+                                onClick={() => openMainImageAiDialog({ index, label, state: materialState }, 'current')}
+                                className="flex h-7 items-center justify-center gap-1 rounded bg-black/95 text-[8px] font-black text-[#CCFF00] shadow-sm"
+                              >
+                                <Sparkles className="h-3 w-3" />AI优化
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                  </div>
+                </div>
+              </div>
+
+              {BASIC_VISUAL_ASSET_GROUPS.slice(0, 2).map(renderBasicVisualAssetGroup)}
+
               {/* 3. 基础属性表单 */}
 	              <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-100">
                 <h3 className="text-sm font-bold flex items-center gap-2 mb-4">
@@ -1001,17 +1567,6 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                     </div>
                   </div>
 
-                  {/* 推荐语/卖点 */}
-                  <div>
-                    <label className="text-xs font-bold text-gray-700 mb-1.5 block">推荐语 / 卖点</label>
-                    <textarea
-                      value={formData.description}
-                      onChange={e => setFormData({ ...formData, description: e.target.value })}
-                      className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-black focus:ring-0 outline-none resize-none h-20"
-                      placeholder="输入商品推荐语..."
-                    />
-                  </div>
-
                   {/* 供货状态：供应商提交履约条件，平台后续决定上架 */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
@@ -1126,8 +1681,20 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                       <option value="cod">顺丰到付</option>
                     </select>
                   </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-gray-700 mb-1.5 block">推荐语 / 核心卖点</label>
+                    <textarea
+                      value={formData.description}
+                      onChange={e => setFormData({ ...formData, description: e.target.value })}
+                      className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-black focus:ring-0 outline-none resize-none h-20"
+                      placeholder="填写可用于详情页与营销素材的推荐语、核心卖点..."
+                    />
+                  </div>
                 </div>
               </div>
+
+              {renderBasicVisualAssetGroup(BASIC_VISUAL_ASSET_GROUPS[2])}
             </motion.div>
           )}
 
@@ -1142,7 +1709,7 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
             >
               <div className="grid grid-cols-4 gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
                 {[
-                  { id: 'base', label: '基础素材', count: `${requiredBaseMaterialCount}/4` },
+                  { id: 'base', label: '内容素材', count: `${contentMaterialAssetCount}/${CONTENT_MATERIAL_GROUPS.length * MATERIALS_PER_GROUP}` },
                   { id: 'detail', label: '宝贝详情', count: detailGenerated ? '1/1' : '0/1' },
                   { id: 'channel', label: '渠道适配', count: `${channelVersions.length}/5` },
                   { id: 'version', label: '内容版本', count: `${contentVersionCount}个` }
@@ -1160,52 +1727,121 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
               </div>
 
               {contentSubTab === 'base' && (
-                <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-100">
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <div>
-                      <h3 className="text-sm font-black flex items-center gap-2">
-                        <ImageIcon className="w-4 h-4 text-black" />
-                        基础商品素材
-                      </h3>
-                      <p className="mt-1 text-[10px] font-medium text-gray-500">建立渠道适配与 AI 生成使用的原始素材库</p>
+                <div className="space-y-3">
+                  <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-100">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-black flex items-center gap-2">
+                          <ImageIcon className="w-4 h-4 text-black" />
+                          商品内容素材
+                        </h3>
+                        <p className="mt-1 text-[10px] font-medium text-gray-500">场景、详情与视频按分类管理，每一类最多上传 5 个素材</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowMaterialGenerator(current => !current)}
+                        className="h-8 shrink-0 rounded-lg bg-black px-2.5 text-xs font-bold text-[#CCFF00] flex items-center gap-1"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        {showMaterialGenerator ? '收起' : 'AI生成'}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => toast.message('AI 素材任务已创建，生成后需要人工确认')}
-                      className="h-8 shrink-0 rounded-lg bg-black px-2.5 text-xs font-bold text-[#CCFF00] flex items-center gap-1"
-                    >
-                      <Bot className="w-3 h-3" />
-                      AI生成
-                    </button>
+
+                    {showMaterialGenerator && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="mt-3 overflow-hidden rounded-lg border border-black bg-black p-3 text-white"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <Bot className="h-4 w-4 text-[#CCFF00]" />
+                            <span className="text-[11px] font-black">AI 素材生成</span>
+                          </div>
+                          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[8px] font-bold text-[#CCFF00]">生成后需审核</span>
+                        </div>
+                        <textarea
+                          value={materialPrompt}
+                          onChange={event => setMaterialPrompt(event.target.value)}
+                          className="mt-2 h-14 w-full resize-none rounded-md border border-white/15 bg-white/10 p-2 text-[10px] leading-4 text-white outline-none placeholder:text-white/40 focus:border-[#CCFF00]"
+                          placeholder="描述商品卖点、使用场景、风格与禁用元素..."
+                        />
+                        <div className="mt-2 grid grid-cols-2 gap-1.5">
+                          {CONTENT_MATERIAL_GROUPS.map(group => {
+                            const selected = aiMaterialGroup === group.id;
+                            const GroupIcon = group.kind === 'video' ? Video : ImageIcon;
+                            return (
+                              <button
+                                key={group.id}
+                                type="button"
+                                onClick={() => setAiMaterialGroup(group.id)}
+                                className={`flex h-7 items-center justify-center gap-1 rounded-md border px-2 text-[9px] font-black ${selected ? 'border-[#CCFF00] bg-[#CCFF00] text-black' : 'border-white/15 bg-white/5 text-white/75'}`}
+                              >
+                                <GroupIcon className="h-3 w-3" />{group.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={generateMaterialDrafts}
+                          disabled={generatingMaterials}
+                          className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-[#CCFF00] text-[11px] font-black text-black disabled:opacity-60"
+                        >
+                          {generatingMaterials ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                          {generatingMaterials ? '正在生成素材草稿...' : `补齐「${BASE_MATERIAL_GROUPS.find(group => group.id === aiMaterialGroup)?.label || '当前分类'}」空位`}
+                        </button>
+                      </motion.div>
+                    )}
                   </div>
 
-                  <input id="product-content-upload" type="file" multiple accept="image/*,video/*" onChange={handleContentFileUpload} className="hidden" />
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      { label: '商品主图', required: true },
-                      { label: '白底图', required: true },
-                      { label: '细节图', required: true },
-                      { label: '规格参数图', required: true },
-                      { label: '商品视频', required: false, wide: true }
-                    ].map((item, idx) => (
-                      <label
-                        key={item.label}
-                        htmlFor="product-content-upload"
-                        className={`${item.wide ? 'col-span-2 aspect-[3/1]' : 'aspect-[4/3]'} relative flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 hover:border-[#CCFF00]`}
-                      >
-                        <span className={`absolute left-2 top-2 rounded px-1.5 py-0.5 text-[8px] font-black ${item.required ? 'bg-[#CCFF00] text-black' : 'border border-gray-200 bg-white text-gray-500'}`}>
-                          {item.required ? '必填' : '选填'}
-                        </span>
-                        {item.wide ? <Video className="w-5 h-5 text-gray-400 mb-1" /> : <Plus className="w-5 h-5 text-gray-400 mb-1" />}
-                        <span className="text-[10px] font-bold text-gray-600">{item.label}</span>
-                        {contentFiles.length > idx && (
-                          <span className="absolute right-2 top-2 rounded-full bg-lime-100 p-1">
-                            <Check className="w-3 h-3 text-lime-700" />
-                          </span>
-                        )}
-                      </label>
-                    ))}
-                  </div>
+                  {CONTENT_MATERIAL_GROUPS.map(group => {
+                    const isVideo = group.kind === 'video';
+                    const GroupIcon = isVideo ? Video : ImageIcon;
+                    const filledCount = materialGroupCounts[group.id];
+                    return (
+                      <div key={group.id} className="bg-white rounded-lg p-3 shadow-sm border border-gray-100">
+                        <div className="mb-2 flex items-start justify-between gap-2">
+                          <div className="flex min-w-0 items-start gap-2">
+                            <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${isVideo ? 'bg-violet-50 text-violet-700' : 'bg-lime-50 text-lime-700'}`}>
+                              <GroupIcon className="h-3.5 w-3.5" />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <h4 className="text-[11px] font-black text-gray-900">{group.label}</h4>
+                                <span className={`rounded px-1 py-0.5 text-[8px] font-black ${group.required ? 'bg-[#CCFF00] text-black' : 'bg-gray-100 text-gray-500'}`}>{group.required ? '必填' : '选填'}</span>
+                              </div>
+                              <p className="mt-0.5 text-[8px] leading-3 font-medium text-gray-400">{group.description}</p>
+                            </div>
+                          </div>
+                          <span className="shrink-0 rounded-full bg-gray-100 px-1.5 py-0.5 text-[9px] font-black text-gray-600">{filledCount}/5</span>
+                        </div>
+                        <div className="grid grid-cols-5 gap-1.5">
+                          {Array.from({ length: MATERIALS_PER_GROUP }, (_, index) => {
+                            const slotId = getMaterialSlotId(group.id, index);
+                            const materialState = materialAssets[slotId] || 'empty';
+                            return (
+                              <label
+                                key={slotId}
+                                htmlFor="product-content-upload"
+                                onClick={() => setSelectedMaterialSlot(slotId)}
+                                className={`relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-md border border-dashed transition-colors ${materialState === 'empty' ? 'border-gray-200 bg-gray-50 hover:border-[#CCFF00]' : materialState === 'ai' ? 'border-lime-300 bg-lime-50' : 'border-sky-200 bg-sky-50'}`}
+                              >
+                                <span className="absolute left-1 top-1 text-[8px] font-black text-gray-400">{index + 1}</span>
+                                {materialState === 'empty' ? <Plus className="h-4 w-4 text-gray-400" /> : <GroupIcon className={`h-4 w-4 ${materialState === 'ai' ? 'text-lime-700' : 'text-sky-700'}`} />}
+                                {materialState !== 'empty' && (
+                                  <span className={`absolute bottom-1 rounded px-1 py-0.5 text-[7px] font-black ${materialState === 'ai' ? 'bg-lime-200 text-lime-800' : 'bg-sky-100 text-sky-700'}`}>
+                                    {materialState === 'ai' ? 'AI' : '已传'}
+                                  </span>
+                                )}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <p className="px-1 text-[9px] font-medium leading-4 text-gray-400">每类素材最多 5 个位置。AI 草稿仅用于预览，提交审核前请确认商品、规格、场景与实际供货信息一致。</p>
                 </div>
               )}
 
@@ -2211,6 +2847,472 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                   </div>
                 ))}
               </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {pendingMainImageUpload && (
+          <motion.div
+            className="absolute inset-0 z-50 flex items-end bg-black/45"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setPendingMainImageUpload(null)}
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+              onClick={event => event.stopPropagation()}
+              className="max-h-[88%] w-full overflow-y-auto rounded-t-lg bg-[#F5F7F9] px-4 pb-6 pt-4 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-black text-lime-700">商品主图 / {pendingMainImageUpload.index + 1}/5</p>
+                  <h2 className="mt-0.5 text-base font-black text-gray-950">确认「{pendingMainImageUpload.label}」</h2>
+                  <p className="mt-1 text-[10px] font-medium text-gray-500">可直接上传，或在当前图片上优化后确认上传</p>
+                </div>
+                <button type="button" aria-label="取消本次主图上传" onClick={() => setPendingMainImageUpload(null)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white">
+                  <X className="h-4 w-4 text-gray-700" />
+                </button>
+              </div>
+
+              <div className="mt-4 flex gap-3 rounded-lg border border-gray-100 bg-white p-3">
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md bg-gray-100">
+                  {pendingMainImageUpload.preview && <img src={pendingMainImageUpload.preview} alt={`${pendingMainImageUpload.label}待上传预览`} className="h-full w-full object-cover" />}
+                  {pendingMainImageUpload.aiReady && <span className="absolute inset-x-1 bottom-1 rounded bg-black/80 py-0.5 text-center text-[8px] font-black text-[#CCFF00]">AI 草稿</span>}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[11px] font-black text-gray-900">{pendingMainImageUpload.fileName}</p>
+                  <p className="mt-1 text-[9px] font-medium text-gray-400">800 × 800 px 商品主图 · 尚未上传</p>
+                  <p className={`mt-2 text-[9px] font-black ${pendingMainImageUpload.aiReady ? 'text-lime-700' : 'text-gray-500'}`}>
+                    {pendingMainImageUpload.aiReady ? 'AI 草稿已生成' : '待确认上传'}
+                  </p>
+                </div>
+              </div>
+
+              {pendingMainImageUpload.aiMode ? (
+                <>
+                  <div className="mt-3 rounded-lg border border-gray-100 bg-white p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-black text-gray-950">AI 对话</p>
+                      <span className="rounded bg-lime-50 px-2 py-1 text-[8px] font-black text-lime-800">当前图片</span>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-1">
+                      {[
+                        { id: 'pure-white', label: '纯白', swatch: 'border border-gray-300 bg-white' },
+                        { id: 'warm-white', label: '暖白', swatch: 'bg-[#FFF3DF]' },
+                        { id: 'soft-gray', label: '浅灰', swatch: 'bg-[#DCE1E7]' },
+                        { id: 'charcoal', label: '深灰', swatch: 'bg-[#22252A]' }
+                      ].map(option => {
+                        const selected = mainImageBackground === option.id;
+                        return <button key={option.id} type="button" aria-pressed={selected} onClick={() => setMainImageBackground(option.id)} className={`flex h-6 items-center gap-1 rounded-full border px-2 text-[8px] font-black ${selected ? 'border-black bg-black text-[#CCFF00]' : 'border-gray-200 bg-white text-gray-500'}`}><span className={`h-2.5 w-2.5 rounded-full ${option.swatch}`} />{option.label}</button>;
+                      })}
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                      {[
+                        { value: '智能抠图', label: '智能抠图' },
+                        { value: '主体居中', label: '主体居中' },
+                        { value: '增强清晰度', label: '增强清晰度' },
+                        { value: '去除杂物', label: '去除杂物' }
+                      ].map(option => {
+                        const selected = mainImageEnhancements.includes(option.value);
+                        return <button key={option.value} type="button" aria-pressed={selected} onClick={() => toggleMainImageEnhancement(option.value)} className={`flex h-6 items-center gap-0.5 rounded-full border px-2 text-[8px] font-black ${selected ? 'border-lime-300 bg-lime-50 text-lime-800' : 'border-gray-200 bg-white text-gray-500'}`}>{option.label}{selected && <Check className="h-3 w-3" />}</button>;
+                      })}
+                    </div>
+                    <div className="mt-2 max-h-10 overflow-y-auto">
+                      {mainImageConversation.slice(-1).map((message, index) => <p key={`${message.role}-${index}`} className={`inline-block rounded-md px-2 py-1.5 text-[9px] font-medium ${message.role === 'user' ? 'bg-black text-white' : 'bg-lime-50 text-gray-700'}`}>{message.text}</p>)}
+                    </div>
+                    <div className="mt-2 flex gap-2">
+                      <input value={mainImageAiPrompt} onChange={event => setMainImageAiPrompt(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); sendMainImageAiPrompt(); } }} placeholder="输入优化要求" className="h-9 min-w-0 flex-1 rounded-md border border-gray-200 bg-gray-50 px-2.5 text-[10px] font-medium text-gray-800 outline-none placeholder:text-gray-400 focus:border-lime-400" />
+                      <button type="button" onClick={sendMainImageAiPrompt} disabled={!mainImageAiPrompt.trim()} className="flex h-9 shrink-0 items-center gap-1 rounded-md bg-black px-3 text-[9px] font-black text-[#CCFF00] disabled:opacity-35"><Sparkles className="h-3.5 w-3.5" />发送</button>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    {pendingMainImageUpload.aiReady ? (
+                      <button type="button" disabled={mainImageOptimizing} onClick={applyMainImageOptimization} className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white text-[10px] font-black text-gray-700 disabled:opacity-60">
+                        {mainImageOptimizing ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                        重新生成草稿
+                      </button>
+                    ) : (
+                      <button type="button" onClick={confirmPendingMainImageUpload} className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white text-[10px] font-black text-gray-700">
+                        <Upload className="h-4 w-4" />直接上传
+                      </button>
+                    )}
+                    <button type="button" disabled={mainImageOptimizing} onClick={pendingMainImageUpload.aiReady ? confirmPendingMainImageUpload : applyMainImageOptimization} className="flex h-11 items-center justify-center gap-1.5 rounded-lg bg-black text-[10px] font-black text-[#CCFF00] disabled:opacity-60">
+                      {mainImageOptimizing ? <RefreshCw className="h-4 w-4 animate-spin" /> : pendingMainImageUpload.aiReady ? <Check className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+                      {mainImageOptimizing ? '正在生成草稿...' : pendingMainImageUpload.aiReady ? '确认上传' : '生成优化草稿'}
+                    </button>
+                  </div>
+                </>
+              ) : pendingMainImageUpload.aiReady ? (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={openPendingMainImageAiEditor}
+                    className="h-11 rounded-lg border border-gray-200 bg-white text-[10px] font-black text-gray-700"
+                  >
+                    继续 AI 优化
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmPendingMainImageUpload}
+                    className="flex h-11 items-center justify-center gap-1.5 rounded-lg bg-black text-[10px] font-black text-[#CCFF00]"
+                  >
+                    <Check className="h-4 w-4" />确认上传
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={confirmPendingMainImageUpload}
+                    className="flex h-11 items-center justify-center gap-1.5 rounded-lg bg-black text-[10px] font-black text-[#CCFF00]"
+                  >
+                    <Upload className="h-4 w-4" />直接上传
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openPendingMainImageAiEditor}
+                    className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-lime-300 bg-lime-50 text-[10px] font-black text-lime-800"
+                  >
+                    <Sparkles className="h-4 w-4" />AI 优化后上传
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showKnowledgeImageImport && (
+          <motion.div
+            className="absolute inset-0 z-50 flex items-end bg-black/45"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowKnowledgeImageImport(false)}
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+              onClick={event => event.stopPropagation()}
+              className="max-h-[82%] w-full overflow-y-auto rounded-t-lg bg-[#F5F7F9] px-4 pb-6 pt-4 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-black text-lime-700">商品资料资产 / 图片识别</p>
+                  <h2 className="mt-0.5 text-base font-black text-gray-950">从知识库导入主图</h2>
+                  <p className="mt-1 text-[10px] font-medium text-gray-500">已识别 {knowledgeImageFiles.length} 张图片，可选择最多 5 张导入</p>
+                </div>
+                <button type="button" aria-label="关闭知识库图片导入" onClick={() => setShowKnowledgeImageImport(false)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white">
+                  <X className="h-4 w-4 text-gray-700" />
+                </button>
+              </div>
+
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                {knowledgeImageFiles.map((file, index) => {
+                  const selected = selectedKnowledgeImageNames.includes(file.name);
+                  return (
+                    <button
+                      key={`${file.name}-${index}`}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setSelectedKnowledgeImageNames(current => selected ? current.filter(name => name !== file.name) : current.length >= MATERIALS_PER_GROUP ? current : [...current, file.name])}
+                      className={`relative aspect-square overflow-hidden rounded-lg border ${selected ? 'border-[#CCFF00] ring-2 ring-[#CCFF00]/40' : 'border-gray-200 bg-white'}`}
+                    >
+                      <img src={file.preview} alt={file.name} className="h-full w-full object-cover" />
+                      <span className="absolute right-1.5 top-1.5 rounded bg-black/65 px-1 py-0.5 text-[8px] font-black text-white">{index + 1}</span>
+                      {selected && <span className="absolute bottom-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#CCFF00] text-black"><Check className="h-3 w-3" /></span>}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button type="button" disabled={selectedKnowledgeImageNames.length === 0} onClick={importKnowledgeImages} className="mt-4 flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-black text-[11px] font-black text-[#CCFF00] disabled:opacity-45">
+                <ImageIcon className="h-4 w-4" />导入已选 {selectedKnowledgeImageNames.length} 张图片
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {mainImageActionTarget && (
+          <motion.div
+            className="absolute inset-0 z-50 flex items-end bg-black/45"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setMainImageActionTarget(null)}
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+              onClick={event => event.stopPropagation()}
+              className="w-full rounded-t-lg bg-[#F5F7F9] px-4 pb-6 pt-4 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-black text-lime-700">商品主图 / {mainImageActionTarget.index + 1}/5</p>
+                  <h2 className="mt-0.5 text-base font-black text-gray-950">{mainImageActionTarget.state === 'empty' ? `添加${mainImageActionTarget.label}` : `管理${mainImageActionTarget.label}`}</h2>
+                  <p className="mt-1 text-[10px] font-medium text-gray-500">800 × 800 px · JPG/PNG · 单张不超过 10 MB</p>
+                </div>
+                <button type="button" aria-label="关闭商品主图操作" onClick={() => setMainImageActionTarget(null)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white">
+                  <X className="h-4 w-4 text-gray-700" />
+                </button>
+              </div>
+
+              {mainImageActionTarget.state === 'empty' ? (
+                <div className="mt-4 space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => { const target = mainImageActionTarget; setMainImageActionTarget(null); startMaterialUpload('main', target.index); }}
+                    className="flex w-full items-center gap-3 rounded-lg bg-black p-3 text-left text-white"
+                  >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white/10 text-[#CCFF00]"><Upload className="h-4 w-4" /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-[11px] font-black text-[#CCFF00]">直接上传图片</span><span className="mt-0.5 block text-[9px] font-medium text-white/60">从相册或文件中选择现有商品图</span></span>
+                    <ChevronRight className="h-4 w-4 text-white/50" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={uploadedFiles.length === 0}
+                    onClick={() => { const target = mainImageActionTarget; setMainImageActionTarget(null); openMainImageAiDialog(target, 'current'); }}
+                    className="flex w-full items-center gap-3 rounded-lg border border-gray-200 bg-white p-3 text-left disabled:opacity-45"
+                  >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-md bg-lime-50 text-lime-700"><Sparkles className="h-4 w-4" /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-[11px] font-black text-gray-900">根据已上传资料 AI 对话出图</span><span className="mt-0.5 block text-[9px] font-medium text-gray-400">{uploadedFiles.length ? `读取 ${uploadedFiles.length} 份商品资料作为对话依据` : '请先在商品资料资产中上传资料'}</span></span>
+                    <ChevronRight className="h-4 w-4 text-gray-300" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => mainImageReferenceInputRef.current?.click()}
+                    className="flex w-full items-center gap-3 rounded-lg border border-gray-200 bg-white p-3 text-left"
+                  >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-md bg-sky-50 text-sky-700"><ImageIcon className="h-4 w-4" /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-[11px] font-black text-gray-900">上传参考图开始对话</span><span className="mt-0.5 block text-[9px] font-medium text-gray-400">上传一张参考图，再通过 AI 对话生成草稿</span></span>
+                    <ChevronRight className="h-4 w-4 text-gray-300" />
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-4 space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => { const target = mainImageActionTarget; setMainImageActionTarget(null); startMaterialUpload('main', target.index); }}
+                    className="flex w-full items-center gap-3 rounded-lg border border-gray-200 bg-white p-3 text-left"
+                  >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-md bg-gray-100 text-gray-700"><Upload className="h-4 w-4" /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-[11px] font-black text-gray-900">替换图片</span><span className="mt-0.5 block text-[9px] font-medium text-gray-400">保留原图记录，重新上传当前图片</span></span>
+                    <ChevronRight className="h-4 w-4 text-gray-300" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { const target = mainImageActionTarget; setMainImageActionTarget(null); openMainImageAiDialog(target, 'current'); }}
+                    className="flex w-full items-center gap-3 rounded-lg bg-black p-3 text-left text-white"
+                  >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white/10 text-[#CCFF00]"><Sparkles className="h-4 w-4" /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-[11px] font-black text-[#CCFF00]">AI 对话优化此图</span><span className="mt-0.5 block text-[9px] font-medium text-white/60">通过对话调整底色、构图、清晰度与杂物</span></span>
+                    <ChevronRight className="h-4 w-4 text-white/50" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => mainImageReferenceInputRef.current?.click()}
+                    className="flex w-full items-center gap-3 rounded-lg border border-gray-200 bg-white p-3 text-left"
+                  >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-md bg-sky-50 text-sky-700"><ImageIcon className="h-4 w-4" /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-[11px] font-black text-gray-900">参考图重绘</span><span className="mt-0.5 block text-[9px] font-medium text-gray-400">上传一张参考图，生成当前图片的新草稿</span></span>
+                    <ChevronRight className="h-4 w-4 text-gray-300" />
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showMainImageOptimizer && (
+          <motion.div
+            className="absolute inset-0 z-50 flex items-end bg-black/45"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowMainImageOptimizer(false)}
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+              onClick={event => event.stopPropagation()}
+              className="max-h-[84%] w-full overflow-y-auto rounded-t-lg bg-[#F5F7F9] px-4 pb-6 pt-4 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-black text-lime-700">商品主图 / {mainImageAiTarget?.state === 'empty' ? 'AI 生图' : 'AI 优化'}</p>
+                  <h2 className="mt-0.5 text-base font-black text-gray-950">
+                    {mainImageAiTarget
+                      ? `${mainImageAiTarget.state === 'empty' ? '生成' : '优化'}「${mainImageAiTarget.label}」`
+                      : '统一商品展示图'}
+                  </h2>
+                  <p className="mt-1 text-[10px] font-medium text-gray-500">对话结果生成草稿，原图不会被覆盖</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="关闭商品主图 AI 优化"
+                  onClick={() => { setShowMainImageOptimizer(false); setMainImageAiTarget(null); setMainImageConversation([]); }}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white"
+                >
+                  <X className="h-4 w-4 text-gray-700" />
+                </button>
+              </div>
+
+              <div className="mt-4 overflow-hidden rounded-lg border border-gray-100 bg-white p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-black text-gray-950">AI 对话</p>
+                    <p className="mt-0.5 text-[8px] font-medium text-gray-400">
+                      {knowledgeImageFiles.length ? `可引用知识库中的 ${knowledgeImageFiles.length} 张素材图` : '可描述需要保留的卖点、底色和构图'}
+                    </p>
+                  </div>
+                  {mainImageAiTarget && <span className="rounded bg-lime-50 px-2 py-1 text-[8px] font-black text-lime-800">{mainImageAiTarget.index + 1}/5</span>}
+                </div>
+
+                <div className="mt-2 max-h-32 space-y-2 overflow-y-auto pr-1">
+                  {mainImageConversation.map((message, index) => (
+                    <div key={`${message.role}-${index}`} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                      <p className={`max-w-[86%] rounded-md px-2.5 py-2 text-[9px] font-medium leading-4 ${message.role === 'user' ? 'bg-black text-white' : 'bg-lime-50 text-gray-700'}`}>
+                        {message.text}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-2 flex gap-2">
+                  <input
+                    value={mainImageAiPrompt}
+                    onChange={event => setMainImageAiPrompt(event.target.value)}
+                    onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); sendMainImageAiPrompt(); } }}
+                    placeholder="例如：纯白底，突出杯盖和保温卖点"
+                    className="h-9 min-w-0 flex-1 rounded-md border border-gray-200 bg-gray-50 px-2.5 text-[10px] font-medium text-gray-800 outline-none placeholder:text-gray-400 focus:border-lime-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={sendMainImageAiPrompt}
+                    disabled={!mainImageAiPrompt.trim()}
+                    className="flex h-9 shrink-0 items-center gap-1 rounded-md bg-black px-3 text-[9px] font-black text-[#CCFF00] disabled:opacity-35"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />发送
+                  </button>
+                </div>
+
+                <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
+                  {['纯白电商主图', '主体居中', '突出包装细节'].map(prompt => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => setMainImageAiPrompt(prompt)}
+                      className="shrink-0 rounded-full border border-gray-200 bg-white px-2 py-1 text-[8px] font-black text-gray-500"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-4 overflow-hidden rounded-lg border border-gray-100 bg-white">
+                <div className="border-b border-gray-100 p-3">
+                  <p className="text-[10px] font-black text-gray-950">处理范围</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {[
+                      { id: 'current', label: '当前主图', note: '仅优化当前选中的图片' },
+                      { id: 'all', label: '全部 5 张', note: '统一主图组视觉口径' }
+                    ].map(option => {
+                      const selected = mainImageOptimizeScope === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setMainImageOptimizeScope(option.id as 'current' | 'all')}
+                          className={`rounded-md border p-2 text-left ${selected ? 'border-black bg-black text-white' : 'border-gray-200 bg-gray-50 text-gray-700'}`}
+                        >
+                          <p className="text-[10px] font-black">{option.label}</p>
+                          <p className={`mt-1 text-[8px] font-medium leading-3 ${selected ? 'text-white/65' : 'text-gray-400'}`}>{option.note}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="border-b border-gray-100 p-3">
+                  <p className="text-[10px] font-black text-gray-950">默认图片底色</p>
+                  <div className="mt-2 grid grid-cols-4 gap-2">
+                    {[
+                      { id: 'pure-white', label: '纯白', swatch: 'border border-gray-200 bg-white' },
+                      { id: 'warm-white', label: '暖白', swatch: 'bg-[#FFF8EA]' },
+                      { id: 'soft-gray', label: '浅灰', swatch: 'bg-[#EEF1F5]' },
+                      { id: 'charcoal', label: '深灰', swatch: 'bg-[#22252A]' }
+                    ].map(option => {
+                      const selected = mainImageBackground === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setMainImageBackground(option.id)}
+                          className={`rounded-md border p-1.5 text-center ${selected ? 'border-black bg-gray-50' : 'border-gray-100 bg-white'}`}
+                        >
+                          <span className={`mx-auto block h-7 w-7 rounded-full ${option.swatch}`} />
+                          <span className="mt-1 block text-[8px] font-black text-gray-600">{option.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="p-3">
+                  <p className="text-[10px] font-black text-gray-950">产品图优化</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {['智能抠图', '主体居中', '增强清晰度', '去除杂物'].map(option => {
+                      const selected = mainImageEnhancements.includes(option);
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => toggleMainImageEnhancement(option)}
+                          className={`flex h-9 items-center justify-between rounded-md border px-2.5 text-left ${selected ? 'border-lime-300 bg-lime-50 text-lime-800' : 'border-gray-200 bg-gray-50 text-gray-500'}`}
+                        >
+                          <span className="text-[10px] font-black">{option}</span>
+                          {selected && <Check className="h-3.5 w-3.5" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={mainImageOptimizing}
+                onClick={applyMainImageOptimization}
+                className="mt-4 flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-black text-[11px] font-black text-[#CCFF00] disabled:opacity-60"
+              >
+                {mainImageOptimizing ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                {mainImageOptimizing
+                  ? '正在生成草稿...'
+                  : `${mainImageAiTarget?.state === 'empty' ? '生成商品图草稿' : '生成优化草稿'}${mainImageEnhancements.length ? ` · ${mainImageEnhancements.length} 项处理` : ''}`}
+              </button>
             </motion.div>
           </motion.div>
         )}

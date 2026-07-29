@@ -5,7 +5,7 @@ import {
   Share2, Heart, Star, TrendingUp, 
   ShieldCheck, Package, Clock, Copy, ChevronRight, 
   Zap, ShoppingBag, Store, AlertCircle, CheckCircle,
-  Download, BarChart3, MessageSquare, DollarSign, Layers, Tag, Target, Sparkles, Building2
+  Download, BarChart3, MessageSquare, DollarSign, Layers, Tag, Target, Sparkles, Building2, ImageIcon, Video
 } from 'lucide-react';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { getPlatformLogoStyle, SPRITE_CONFIG } from '../../config/platformLogos';
@@ -19,6 +19,8 @@ interface ProductDetailProps {
   auditMode?: {
     score: number;
     issueCount: number;
+    requiredIssueCount?: number;
+    approvalBlockedReason?: string;
     reason: string;
     onSupplement: () => void;
     onBlacklist: () => void;
@@ -145,8 +147,59 @@ const pickHeroImage = (rawProduct: any) => {
   return fallbackHeroImages.default;
 };
 
+type ProductMedia = {
+  id: string;
+  kind: 'image' | 'video';
+  category: 'main' | 'scene' | 'detail' | 'video';
+  label: string;
+  src: string;
+};
+
+type HeroMediaCategory = Exclude<ProductMedia['category'], 'detail'>;
+
+const heroMediaLabels: Record<HeroMediaCategory, string> = {
+  main: '主图',
+  scene: '场景',
+  video: '视频',
+};
+
+const collectMediaUrls = (value: unknown): string[] => {
+  if (Array.isArray(value)) return value.flatMap((item) => collectMediaUrls(item));
+  return [value].flatMap((item) => {
+    if (typeof item === 'string') return [item];
+    if (item && typeof item === 'object' && typeof (item as { url?: unknown }).url === 'string') {
+      return [(item as { url: string }).url];
+    }
+    return [];
+  }).filter((url) => Boolean(url) && !url.startsWith('figma:asset'));
+};
+
+const buildProductMedia = (rawProduct: any): ProductMedia[] => {
+  const media: ProductMedia[] = [];
+  const seen = new Set<string>();
+  const add = (kind: ProductMedia['kind'], category: ProductMedia['category'], label: string, src: string) => {
+    if (!src || seen.has(src)) return;
+    seen.add(src);
+    media.push({ id: `${category}-${media.length}`, kind, category, label, src });
+  };
+
+  add('image', 'main', '基础主图', pickHeroImage(rawProduct));
+  collectMediaUrls([rawProduct.mainImage, rawProduct.mainImages, rawProduct.images, rawProduct.image])
+    .forEach((src) => add('image', 'main', '基础主图', src));
+  collectMediaUrls([rawProduct.sceneImage, rawProduct.sceneImages, rawProduct.lifestyleImages])
+    .forEach((src) => add('image', 'scene', '场景图', src));
+  collectMediaUrls([rawProduct.detailImage, rawProduct.detailImages])
+    .forEach((src) => add('image', 'detail', '详情图', src));
+  collectMediaUrls([rawProduct.videos, rawProduct.productVideo, rawProduct.videoUrl])
+    .forEach((src) => add('video', 'video', '基础视频', src));
+
+  return media;
+};
+
 export function MiniProductDetail({ productId, productData, onBack, onAuthAction, role = 'supplier', auditMode }: ProductDetailProps) {
   const [activeTab, setActiveTab] = useState('商品详情');
+  const [activeMediaCategory, setActiveMediaCategory] = useState<HeroMediaCategory>('main');
+  const [activeMediaPosition, setActiveMediaPosition] = useState<Record<HeroMediaCategory, number>>({ main: 0, scene: 0, video: 0 });
   const detailTabs = auditMode ? ['商品详情', '推广素材', '履约价格'] : ['商品详情', '推广素材', '销售数据'];
   
   // Mock数据
@@ -186,6 +239,9 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
 
   // 数据标准化处理
   const rawProduct = productData || mockProduct;
+  const media = buildProductMedia(rawProduct);
+  const heroMedia = media.filter((item) => item.category !== 'detail');
+  const detailMedia = media.filter((item) => item.category === 'detail');
   const priceObject = typeof rawProduct.price === 'object' && rawProduct.price !== null ? rawProduct.price : {};
   const singlePrice = typeof rawProduct.price === 'object' ? null : rawProduct.price;
   const basePrice = pickPriceNumber(rawProduct.bulkPrice, rawProduct.cost, singlePrice, rawProduct.pricing?.cost, (priceObject as any).cost, 89) || 89;
@@ -194,7 +250,9 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
     id: rawProduct.id,
     title: rawProduct.name || rawProduct.title,
     subtitle: rawProduct.subtitle || '',
-    images: [pickHeroImage(rawProduct)],
+    images: [heroMedia.find((item) => item.kind === 'image')?.src || pickHeroImage(rawProduct)],
+    media: heroMedia,
+    detailMedia,
     productType: rawProduct.productType || 'normal',
     price: {
       distribution: pickPriceNumber(rawProduct.pricing?.distribution, (priceObject as any).distribution, rawProduct.distributionPrice, basePrice) || 89,
@@ -244,6 +302,15 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
     projectName: rawProduct.projectName || rawProduct.authProject || rawProduct.project?.name || '',
     authMessage: rawProduct.authMessage || rawProduct.authorizationMessage || '',
   };
+  const heroMediaGroups = (['main', 'scene', 'video'] as HeroMediaCategory[])
+    .map((category) => ({ category, items: product.media.filter((item) => item.category === category) }))
+    .filter((group) => group.items.length > 0);
+  const activeMediaGroup = heroMediaGroups.find((group) => group.category === activeMediaCategory) || heroMediaGroups[0];
+  const activeMediaCategoryKey = activeMediaGroup?.category || 'main';
+  const safeActiveMediaIndex = Math.min(activeMediaPosition[activeMediaCategoryKey], Math.max((activeMediaGroup?.items.length || 1) - 1, 0));
+  const activeMedia = activeMediaGroup?.items[safeActiveMediaIndex];
+  const hasBlockingAuditIssues = Boolean(auditMode && (auditMode.requiredIssueCount || 0) > 0);
+  const blockingIssueCount = auditMode?.requiredIssueCount || 0;
 
   // 获取产品类型配置
   const typeConfig = productTypeConfig[product.productType] || productTypeConfig['normal'];
@@ -297,6 +364,28 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
     toast.info(isApplyingAuth ? '授权申请审核中' : '请先申请项目授权', {
       description: `${authProjectName} · 授权通过后可经营当前商品`,
     });
+  };
+
+  const selectHeroMediaCategory = (category: HeroMediaCategory) => {
+    setActiveMediaCategory(category);
+  };
+
+  const moveWithinMediaGroup = (direction: -1 | 1) => {
+    if (!activeMediaGroup || activeMediaGroup.items.length < 2) return;
+    setActiveMediaPosition((current) => ({
+      ...current,
+      [activeMediaGroup.category]: (safeActiveMediaIndex + direction + activeMediaGroup.items.length) % activeMediaGroup.items.length,
+    }));
+  };
+
+  const handleAuditApprove = () => {
+    if (hasBlockingAuditIssues) {
+      setActiveTab('商品详情');
+      toast.error(auditMode?.approvalBlockedReason || `请先补齐 ${blockingIssueCount} 项准入资料`);
+      auditMode?.onSupplement();
+      return;
+    }
+    auditMode?.onApprove();
   };
 
   // 价格展示逻辑
@@ -448,7 +537,19 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
       <div className="flex-1 overflow-y-auto pb-28 no-scrollbar">
         {/* Product Image */}
         <div className="relative aspect-square w-full bg-white overflow-hidden">
-          <ImageWithFallback src={product.images[0]} className="w-full h-full object-cover object-top" />
+          {activeMedia?.kind === 'video' ? (
+            <video
+              key={activeMedia.id}
+              src={activeMedia.src}
+              poster={product.images[0]}
+              controls
+              playsInline
+              preload="metadata"
+              className="h-full w-full bg-black object-cover object-top"
+            />
+          ) : (
+            <ImageWithFallback src={activeMedia?.src || product.images[0]} className="w-full h-full object-cover object-top" />
+          )}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/35 via-white/10 to-transparent" />
           {isAuthBlocked && (
             <div className="absolute inset-0 bg-gray-100/45 backdrop-grayscale-[0.2]" />
@@ -457,6 +558,38 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
             <Zap className="w-3.5 h-3.5 fill-current" />
             <span className="text-xs font-black italic">{auditMode ? `准入 ${auditMode.score}` : `AI 严选指数 ${product.aiAnalysis.score}`}</span>
           </div>
+          {heroMediaGroups.length > 1 && (
+            <div className="absolute bottom-3 right-4 flex max-w-[calc(100%-126px)] items-center gap-1 rounded-full border border-white/25 bg-black/80 p-1 shadow-lg backdrop-blur-md">
+              {heroMediaGroups.map((group) => {
+                const active = group.category === activeMediaCategoryKey;
+                const Icon = group.category === 'video' ? Video : ImageIcon;
+                return (
+                  <button
+                    key={group.category}
+                    type="button"
+                    onClick={() => selectHeroMediaCategory(group.category)}
+                    aria-pressed={active}
+                    aria-label={`切换至${heroMediaLabels[group.category]}`}
+                    className={`flex h-7 items-center gap-1 rounded-full px-2 text-[9px] font-black transition-colors ${active ? 'bg-[#CCFF00] text-black' : 'text-white/85 hover:bg-white/15'}`}
+                  >
+                    <Icon className="h-3 w-3" />
+                    <span>{heroMediaLabels[group.category]}{group.items.length > 1 ? ` ${group.items.length}` : ''}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {activeMediaGroup && activeMediaGroup.items.length > 1 && (
+            <div className="absolute right-4 top-3 flex h-7 items-center gap-1 rounded-full bg-white/90 px-1 shadow-sm backdrop-blur-md">
+              <button type="button" aria-label={`查看上一张${heroMediaLabels[activeMediaCategoryKey]}`} onClick={() => moveWithinMediaGroup(-1)} className="flex h-6 w-6 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100">
+                <ChevronRight className="h-3.5 w-3.5 rotate-180" />
+              </button>
+              <span className="min-w-7 text-center text-[9px] font-black text-gray-700">{safeActiveMediaIndex + 1}/{activeMediaGroup.items.length}</span>
+              <button type="button" aria-label={`查看下一张${heroMediaLabels[activeMediaCategoryKey]}`} onClick={() => moveWithinMediaGroup(1)} className="flex h-6 w-6 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100">
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Price & Title Section */}
@@ -677,6 +810,23 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
 	               </div>
 	           </div>
 
+             {auditMode && (
+               <button
+                 type="button"
+                 onClick={() => setActiveTab('商品详情')}
+                 className={`mb-3 flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left ${hasBlockingAuditIssues ? 'border-amber-200 bg-amber-50' : 'border-lime-200 bg-lime-50'}`}
+               >
+                 <div className="flex min-w-0 items-center gap-2">
+                   {hasBlockingAuditIssues ? <AlertCircle className="h-4 w-4 shrink-0 text-amber-700" /> : <ShieldCheck className="h-4 w-4 shrink-0 text-lime-700" />}
+                   <div className="min-w-0">
+                     <div className="text-[11px] font-black text-gray-900">{hasBlockingAuditIssues ? `准入资料待补 ${blockingIssueCount} 项` : '准入资料齐全，可进入审核确认'}</div>
+                     <div className="mt-0.5 truncate text-[9px] font-medium text-gray-500">{hasBlockingAuditIssues ? '补齐商品基础信息与图文详情后才可审核通过' : '推广素材可在进入供品中心后继续完善'}</div>
+                   </div>
+                 </div>
+                 <span className="shrink-0 text-[9px] font-black text-gray-700">查看</span>
+               </button>
+             )}
+
              {product.needsAuth && (
                <div className={`mb-3 rounded-xl border p-2.5 ${authTone.wrap}`}>
                  <div className="flex items-start gap-2">
@@ -878,18 +1028,26 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
                        <div className="flex items-center justify-between mb-2.5">
                           <div className="flex items-center gap-1.5">
                              <Package className="w-3.5 h-3.5 text-gray-500" />
-                             <span className="text-[12px] font-black text-gray-900">宝贝详情首图</span>
+                             <span className="text-[12px] font-black text-gray-900">商品图文详情</span>
                           </div>
-                          <span className="text-[9px] font-bold text-gray-400">顶部对齐展示</span>
+                          <span className="text-[9px] font-bold text-gray-400">详情图 / 参数图</span>
                        </div>
-                       <div className="w-full aspect-[3/4] bg-[#F3F4F6] rounded-xl overflow-hidden border border-gray-100">
-                          <ImageWithFallback src={product.images[0]} className="w-full h-full object-contain object-top" />
-                       </div>
-                    </div>
-
-                    <div className="w-full min-h-32 bg-gray-50 rounded-xl flex flex-col items-center justify-center text-gray-400 text-xs border border-dashed border-gray-200">
-                       <Layers className="w-5 h-5 mb-1.5 text-gray-300" />
-                       后续详情图 / 参数图 / 场景图
+                       <p className="mb-3 text-[10px] leading-4 text-gray-500">{rawProduct.description || product.subtitle || '暂无商品图文介绍。'}</p>
+                       {product.detailMedia.length > 0 ? (
+                         <div className="space-y-2">
+                           {product.detailMedia.map((item, index) => (
+                             <div key={item.id} className="overflow-hidden rounded-xl border border-gray-100 bg-[#F3F4F6]">
+                               <ImageWithFallback src={item.src} alt={`${product.title}详情图 ${index + 1}`} className="h-auto w-full object-contain" />
+                             </div>
+                           ))}
+                         </div>
+                       ) : (
+                         <div className="flex min-h-32 flex-col items-center justify-center rounded-xl border border-dashed border-amber-200 bg-amber-50/60 px-4 text-center text-gray-500">
+                           <Layers className="mb-1.5 h-5 w-5 text-amber-500" />
+                           <span className="text-xs font-black text-gray-700">详情图待补</span>
+                           <span className="mt-1 text-[9px] leading-4 text-gray-500">请补充参数图、使用说明或图文详情后重新提交审核</span>
+                         </div>
+                       )}
                     </div>
                     <div className="text-center text-xs text-gray-400 py-4">
                        - 到底了 -
@@ -944,7 +1102,7 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
             <>
               <button onClick={auditMode.onSupplement} className="flex-1 rounded-full bg-gray-100 text-sm font-black text-gray-700 h-10 flex items-center justify-center">退回处理</button>
               <button onClick={auditMode.onBlacklist} className="w-[72px] rounded-full border border-red-200 bg-red-50 text-[11px] font-black text-red-600 h-10 flex items-center justify-center">黑名单</button>
-              <button onClick={auditMode.onApprove} className="flex-[1.2] bg-black text-[#CCFF00] rounded-full font-black text-sm h-10 flex items-center justify-center gap-2"><ShieldCheck className="w-4 h-4" />审核通过</button>
+              <button onClick={handleAuditApprove} className="flex-[1.2] bg-black text-[#CCFF00] rounded-full font-black text-sm h-10 flex items-center justify-center gap-2"><ShieldCheck className="w-4 h-4" />{hasBlockingAuditIssues ? '去补齐资料' : '审核通过'}</button>
             </>
          ) : isAuthBlocked ? (
             <button

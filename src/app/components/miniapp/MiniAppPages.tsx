@@ -12,6 +12,7 @@ import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { toast } from 'sonner';
 import { MiniSupplyChainPage } from './MiniSupplyChainPage';
 import { ProductCard } from './ProductCard';
+import { CompactListPager } from './CompactListPager';
 
 // --- Interfaces ---
 interface AuditProduct {
@@ -41,6 +42,15 @@ interface AuditProduct {
   supplyMethod?: string;
   source?: 'platform' | 'supplier' | 'self';
   flowStatus?: string;
+  mainImage?: string;
+  mainImages?: string[];
+  sceneImage?: string;
+  sceneImages?: string[];
+  detailImage?: string;
+  detailImages?: string[];
+  videos?: string[];
+  productVideo?: string;
+  videoUrl?: string;
 }
 
 interface SupplyProduct {
@@ -362,7 +372,8 @@ export function MiniProductAudit({
       category: '日用品',
       price: 199,
       cost: 89,
-      image: 'figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png',
+      image: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=1000',
+      mainImages: ['https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=1000'],
       description: '智能显示温度，长效保温24小时',
       submitDate: '2024-12-01',
       status: 'pending',
@@ -468,76 +479,18 @@ export function MiniProductAudit({
   }, [externalStatus, itemsPerPage]);
 
   const renderAuditPager = () => (
-    <div className="sticky top-0 z-10 bg-[#F5F7F9] flex items-center justify-between px-1 py-0.5">
-      <div className="text-[10px] font-medium text-gray-600">
-        {auditStatusLabel[externalStatus] ?? '全部商品'} ({visibleProducts.length})
-        {totalPages > 1 && <span className="ml-2 text-gray-400">第{currentPage}/{totalPages}页</span>}
-      </div>
-      <div className="flex items-center gap-1">
-        <select
-          value={itemsPerPage}
-          onChange={(event) => {
-            setItemsPerPage(Number(event.target.value));
-            setCurrentPage(1);
-          }}
-          className="h-5 px-1.5 pr-5 rounded text-[9px] font-bold bg-white text-black border border-gray-200 hover:border-black shadow-sm appearance-none cursor-pointer"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%23666' d='M5 6L3 4h4z'/%3E%3C/svg%3E")`,
-            backgroundRepeat: "no-repeat",
-            backgroundPosition: "right 2px center",
-            backgroundSize: "10px",
-          }}
-        >
-          <option value={5}>5条</option>
-          <option value={10}>10条</option>
-          <option value={20}>20条</option>
-          <option value={50}>50条</option>
-        </select>
-        <div className="w-px h-4 bg-gray-300 mx-0.5" />
-        <button
-          onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-          disabled={currentPage === 1}
-          className={`w-5 h-5 rounded text-[10px] font-bold transition-all flex items-center justify-center ${
-            currentPage === 1
-              ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-              : "bg-white text-black border border-gray-200 hover:border-black shadow-sm"
-          }`}
-        >
-          ←
-        </button>
-        <div className="flex items-center gap-0.5">
-          <input
-            type="number"
-            min={1}
-            max={totalPages}
-            value={currentPage}
-            onChange={(event) => {
-              const value = Number(event.target.value);
-              if (value >= 1 && value <= totalPages) {
-                setCurrentPage(value);
-              }
-            }}
-            className="w-6 h-4 px-0.5 rounded text-[9px] font-bold text-center bg-white text-black border-[0.5px] border-black shadow-md"
-          />
-          <span className="text-[8px] text-gray-500">/ {totalPages}</span>
-        </div>
-        <button
-          onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-          disabled={currentPage === totalPages}
-          className={`w-5 h-5 rounded text-[10px] font-bold transition-all flex items-center justify-center ${
-            currentPage === totalPages
-              ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-              : "bg-white text-black border border-gray-200 hover:border-black shadow-sm"
-          }`}
-        >
-          →
-        </button>
-        <div className="w-px h-4 bg-gray-300 mx-0.5" />
-        <button className="h-6 px-1.5 rounded-[8px] text-[8px] font-black transition-all flex items-center gap-0.5 bg-white text-black shadow-sm border border-black">
-          ▦ 卡片
-        </button>
-      </div>
-    </div>
+    <CompactListPager
+      label={auditStatusLabel[externalStatus] ?? '全部商品'}
+      count={visibleProducts.length}
+      currentPage={currentPage}
+      totalPages={totalPages}
+      itemsPerPage={itemsPerPage}
+      onItemsPerPageChange={(value) => {
+        setItemsPerPage(value);
+        setCurrentPage(1);
+      }}
+      onPageChange={setCurrentPage}
+    />
   );
 
   return (
@@ -901,15 +854,15 @@ export function MiniSupplyCenter({
             </AnimatePresence>
             
             <div className="flex-1 overflow-y-auto px-4 pb-20 space-y-3 no-scrollbar">
-                <div className="-mx-4 bg-[#F5F7F9] px-4 pt-2 pb-1.5">
-                    <div className="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                <div className="-mx-4 bg-[#F5F7F9] px-4 pt-1 pb-0.5">
+                    <div className="flex gap-1 overflow-x-auto no-scrollbar">
                       {statusTabs.map((tab) => {
                         const isActive = activeStatus === tab.id;
                         return (
                           <button
                             key={tab.id}
                             onClick={() => setActiveStatus(tab.id)}
-                            className={`h-7 shrink-0 rounded-[11px] border px-3 text-[10px] font-semibold transition-all whitespace-nowrap ${
+                            className={`h-5 shrink-0 rounded-[8px] border px-2.5 text-[9px] font-semibold transition-all whitespace-nowrap ${
                               isActive
                                 ? 'border-black bg-black text-[#CCFF00] shadow-[0_4px_10px_rgba(0,0,0,0.14)]'
                                 : 'border-gray-200 bg-white text-gray-800 shadow-[0_2px_8px_rgba(0,0,0,0.05)]'
@@ -920,22 +873,19 @@ export function MiniSupplyCenter({
                         );
                       })}
                     </div>
-                    <div className="flex items-center justify-between px-1 pt-1.5">
-                      <div className="text-[10px] font-medium text-gray-600">候选供品 ({filteredProducts.length})</div>
-                      <div className="flex items-center gap-1">
-                        <select
-                          value={itemsPerPage}
-                          onChange={(event) => setItemsPerPage(Number(event.target.value))}
-                          className="h-5 rounded border border-gray-200 bg-white px-1.5 text-[9px] font-bold text-black shadow-sm"
-                        >
-                          <option value={5}>5条</option>
-                          <option value={10}>10条</option>
-                        </select>
-                        <button onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} disabled={currentPage === 1} className="h-5 w-5 rounded bg-white text-[10px] text-gray-600 shadow-sm disabled:opacity-35">←</button>
-                        <span className="text-[9px] font-bold text-gray-700">{currentPage}/{totalPages}</span>
-                        <button onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} disabled={currentPage === totalPages} className="h-5 w-5 rounded bg-white text-[10px] text-gray-600 shadow-sm disabled:opacity-35">→</button>
-                      </div>
-                    </div>
+                    <CompactListPager
+                      label="候选供品"
+                      count={filteredProducts.length}
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      itemsPerPage={itemsPerPage}
+                      pageSizeOptions={[5, 10]}
+                      onItemsPerPageChange={(value) => {
+                        setItemsPerPage(value);
+                        setCurrentPage(1);
+                      }}
+                      onPageChange={setCurrentPage}
+                    />
                 </div>
 
                 {paginatedProducts.map((p, index) => {

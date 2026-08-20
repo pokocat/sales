@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import {
@@ -37,6 +37,50 @@ import {
 
 interface MiniSelfUploadProps {
   onBack: () => void;
+  initialValues?: Partial<MiniSelfUploadInitialValues>;
+  onDataChange?: (values: MiniSelfUploadInitialValues) => void;
+  onSubmitted?: (values: MiniSelfUploadInitialValues) => void;
+}
+
+export interface MiniSelfUploadInitialValues {
+  name: string;
+  brand: string;
+  category: string;
+  productType: string;
+  barcode: string;
+  specs: string;
+  unit: string;
+  material: string;
+  weight: string;
+  origin: string;
+  description: string;
+  costPrice: string;
+  retailPrice: string;
+  availableStockQty: string;
+  presaleStockQty: string;
+  availableMinOrderQty: string;
+  availableDeliveryTime: string;
+  presaleMinOrderQty: string;
+  presaleAvailableDate: string;
+  presaleDuration: string;
+  presaleDeliveryTime: string;
+  shippingType: string;
+  serviceGuarantees: string[];
+  supplyModes: string[];
+  mainAssetCount: number;
+  sceneAssetCount: number;
+  detailAssetCount: number;
+  videoAssetCount: number;
+  marketingMainAssetCount: number;
+  marketingBannerAssetCount: number;
+  marketingConfigured: boolean;
+  channelVersions: string[];
+  privateOutputCount: number;
+  videoScriptCount: number;
+  liveScriptCount: number;
+  marketingAudience: string;
+  marketingScenario: string;
+  marketingNotes: string;
 }
 
 const SALES_CHANNELS = [
@@ -88,6 +132,18 @@ const BASIC_VISUAL_ASSET_GROUPS = [
     slotClass: 'w-[116px] aspect-square'
   }
 ] as const;
+const DETAIL_IMAGE_TEMPLATES = [
+  { id: 'minimal', label: '极简白底', note: '大图留白 · 信息清晰', style: '清爽电商', sections: ['产品主视觉与一句话利益点', '核心卖点拆解', '细节与材质展示', '规格参数说明', '服务与购买引导'] },
+  { id: 'conversion', label: '高转化卖点', note: '首屏利益点 · 快速成交', style: '强转化', sections: ['核心利益点一眼看懂', '产品解决什么问题', '关键卖点与使用价值', '真实使用场景', '购买理由与行动引导'] },
+  { id: 'parameter', label: '参数对比', note: '功能结构 · 规格清单', style: '专业科技', sections: ['产品核心信息', '规格参数说明', '材质与工艺细节', '同类产品价值对比', '使用方式与注意事项'] },
+  { id: 'scene', label: '场景种草', note: '生活画面 · 人群共鸣', style: '氛围种草', sections: ['目标人群与需求', '日常痛点共鸣', '使用场景展示', '体验卖点说明', '口碑与推荐理由'] },
+  { id: 'brand', label: '品牌故事', note: '品牌理念 · 品质信任', style: '品牌叙事', sections: ['品牌主张', '产品研发理念', '品质与原料说明', '产品优势展示', '品牌服务承诺'] },
+  { id: 'promotion', label: '大促成交', note: '活动利益 · 下单引导', style: '活动促销', sections: ['活动主张', '核心优惠说明', '产品价值对比', '库存与履约说明', '下单权益引导'] },
+  { id: 'premium', label: '轻奢礼赠', note: '质感氛围 · 送礼场景', style: '高级礼赠', sections: ['礼赠主张与产品氛围', '精致设计与材质', '适合赠送的人群', '开箱与包装细节', '礼盒服务与购买引导'] },
+  { id: 'ingredient', label: '成分科普', note: '成分原理 · 功效说明', style: '专业科普', sections: ['核心成分与功效', '产品作用原理', '适用人群说明', '使用方式与搭配', '注意事项与安心承诺'] },
+  { id: 'quality', label: '品质背书', note: '品质证明 · 信任成交', style: '信任背书', sections: ['品质主张', '原料与生产标准', '检测与认证说明', '用户口碑与反馈', '服务与售后保障'] },
+  { id: 'service', label: '服务问答', note: '履约售后 · 常见问题', style: '安心购买', sections: ['安心购买理由', '发货与物流说明', '品质与验货保障', '常见问题解答', '售后服务说明'] }
+] as const;
 const getAssetSlotCount = (groupId: string) => BASIC_VISUAL_ASSET_GROUPS.find(group => group.id === groupId)?.labels.length || MATERIALS_PER_GROUP;
 
 const recognizeMainImageSlot = (fileName: string) => {
@@ -100,12 +156,29 @@ const recognizeMainImageSlot = (fileName: string) => {
   return null;
 };
 
-export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
+export function MiniSelfUpload({ onBack, initialValues, onDataChange, onSubmitted }: MiniSelfUploadProps) {
   const [activeTab, setActiveTab] = useState('basic');
   const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
   const [, setContentFiles] = useState<any[]>([]);
-  const [materialAssets, setMaterialAssets] = useState<Record<string, MaterialAssetState>>({});
+  const [materialAssets, setMaterialAssets] = useState<Record<string, MaterialAssetState>>(() => {
+    const assets: Record<string, MaterialAssetState> = {};
+    [
+      ['main', initialValues?.mainAssetCount || 0, MATERIALS_PER_GROUP],
+      ['scene', initialValues?.sceneAssetCount || 0, MATERIALS_PER_GROUP],
+      ['detail-page', initialValues?.detailAssetCount || 0, getAssetSlotCount('detail-page')],
+      ['video', initialValues?.videoAssetCount || 0, MATERIALS_PER_GROUP],
+      ['marketing-main', initialValues?.marketingMainAssetCount || 0, getAssetSlotCount('marketing-main')],
+      ['marketing-banner', initialValues?.marketingBannerAssetCount || 0, getAssetSlotCount('marketing-banner')],
+    ].forEach(([groupId, count, limit]) => {
+      Array.from({ length: Math.min(Number(count), Number(limit)) }, (_, index) => {
+        assets[getMaterialSlotId(String(groupId), index)] = 'uploaded';
+      });
+    });
+    return assets;
+  });
   const [materialAssetPreviews, setMaterialAssetPreviews] = useState<Record<string, string>>({});
+  const [detailImageTexts, setDetailImageTexts] = useState<Record<string, string>>({});
+  const [detailImageStyles, setDetailImageStyles] = useState<Record<string, string>>({});
   const [selectedMaterialSlot, setSelectedMaterialSlot] = useState<string>(getMaterialSlotId('main', 0));
   const [showMaterialGenerator, setShowMaterialGenerator] = useState(false);
   const [showMainImageOptimizer, setShowMainImageOptimizer] = useState(false);
@@ -114,6 +187,10 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
   const [pendingMainImageUpload, setPendingMainImageUpload] = useState<PendingMainImageUpload | null>(null);
   const [batchUploadGroupId, setBatchUploadGroupId] = useState<string | null>(null);
   const [draggedMainImageIndex, setDraggedMainImageIndex] = useState<number | null>(null);
+  const [draggedDetailImageIndex, setDraggedDetailImageIndex] = useState<number | null>(null);
+  const [showDetailTemplateLibrary, setShowDetailTemplateLibrary] = useState(false);
+  const [selectedDetailTemplateId, setSelectedDetailTemplateId] = useState<(typeof DETAIL_IMAGE_TEMPLATES)[number]['id']>('conversion');
+  const [detailTemplatePrompt, setDetailTemplatePrompt] = useState('');
   const [recognizedMainImageSlots, setRecognizedMainImageSlots] = useState<string[]>([]);
   const [showKnowledgeImageImport, setShowKnowledgeImageImport] = useState(false);
   const [selectedKnowledgeImageNames, setSelectedKnowledgeImageNames] = useState<string[]>([]);
@@ -131,14 +208,20 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const [showPreview, setShowPreview] = useState(false);
   const [showVersionHistory, setShowVersionHistory] = useState(false);
-  const [marketingConfigured, setMarketingConfigured] = useState(false);
+  const [draftStatus, setDraftStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitFeedback, setSubmitFeedback] = useState<{ tone: 'error' | 'success'; message: string } | null>(null);
+  const [marketingConfigured, setMarketingConfigured] = useState(Boolean(initialValues?.marketingConfigured));
   const [contentSubTab, setContentSubTab] = useState('base');
   const [promoSubTab, setPromoSubTab] = useState('private');
-  const [detailGenerated, setDetailGenerated] = useState(false);
-  const [channelVersions, setChannelVersions] = useState<string[]>([]);
-  const [privateOutputs, setPrivateOutputs] = useState<string[]>([]);
-  const [videoScripts, setVideoScripts] = useState<string[]>([]);
-  const [liveScripts, setLiveScripts] = useState<string[]>([]);
+  const [activeSupplyMode, setActiveSupplyMode] = useState<'available' | 'presale'>('available');
+  const [channelVersions, setChannelVersions] = useState<string[]>(initialValues?.channelVersions || []);
+  const [privateOutputs, setPrivateOutputs] = useState<string[]>(() => ['kuaituantuan', 'qunjielong', 'note', 'moments', 'community'].slice(0, initialValues?.privateOutputCount || 0));
+  const [videoScripts, setVideoScripts] = useState<string[]>(() => ['pain', 'unboxing', 'compare', 'demo'].slice(0, initialValues?.videoScriptCount || 0));
+  const [liveScripts, setLiveScripts] = useState<string[]>(() => ['opening', 'explain', 'objection', 'closing', 'transition', 'ending'].slice(0, initialValues?.liveScriptCount || 0));
+  const [marketingAudience, setMarketingAudience] = useState(initialValues?.marketingAudience || '');
+  const [marketingScenario, setMarketingScenario] = useState(initialValues?.marketingScenario || '');
+  const [marketingNotes, setMarketingNotes] = useState(initialValues?.marketingNotes || '');
   const [knowledgeOptimized, setKnowledgeOptimized] = useState(false);
   const [knowledgeConfirmed, setKnowledgeConfirmed] = useState(false);
   const [showKnowledgeDetail, setShowKnowledgeDetail] = useState(false);
@@ -155,27 +238,31 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
   const [resolvedKnowledgeIssues, setResolvedKnowledgeIssues] = useState<string[]>([]);
   
   const [formData, setFormData] = useState({
-    name: '',
-    brand: '',
-    category: '食品饮料 > 保健品',
-    productType: 'normal',
-    barcode: '',
-    specs: '',
-    unit: '',
-    material: '',
-    weight: '',
-    origin: '',
+    name: initialValues?.name || '',
+    brand: initialValues?.brand || '',
+    category: initialValues?.category || '食品饮料 > 保健品',
+    productType: initialValues?.productType || 'normal',
+    barcode: initialValues?.barcode || '',
+    specs: initialValues?.specs || '',
+    unit: initialValues?.unit || '',
+    material: initialValues?.material || '',
+    weight: initialValues?.weight || '',
+    origin: initialValues?.origin || '',
     spu: '',
-    stockQty: '',
-    minOrderQty: '',
-    deliveryTime: '48h',
-    description: '',
-    costPrice: '',
-    retailPrice: '',
-    supplyStatus: 'available',
-    availableDate: '',
-    shippingType: 'free',
-    services: [] as string[]
+    availableStockQty: initialValues?.availableStockQty || '',
+    presaleStockQty: initialValues?.presaleStockQty || '',
+    availableMinOrderQty: initialValues?.availableMinOrderQty || '',
+    presaleMinOrderQty: initialValues?.presaleMinOrderQty || '',
+    availableDeliveryTime: initialValues?.availableDeliveryTime || '48h',
+    presaleDeliveryTime: initialValues?.presaleDeliveryTime || '48h',
+    presaleDuration: initialValues?.presaleDuration || '',
+    description: initialValues?.description || '',
+    costPrice: initialValues?.costPrice || '',
+    retailPrice: initialValues?.retailPrice || '',
+    supplyModes: initialValues?.supplyModes || ['available'] as string[],
+    availableDate: initialValues?.presaleAvailableDate || '',
+    shippingType: initialValues?.shippingType || 'free',
+    services: initialValues?.serviceGuarantees || [] as string[]
   });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -239,6 +326,12 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
           (next, assignment) => assignment.file.preview ? { ...next, [getMaterialSlotId(groupId, assignment.index)]: assignment.file.preview } : next,
           current
         ));
+        if (groupId === 'detail-page') {
+          setDetailImageStyles(current => assignments.reduce<Record<string, string>>((next, assignment) => {
+            delete next[getMaterialSlotId(groupId, assignment.index)];
+            return next;
+          }, { ...current }));
+        }
         if (groupId === 'main') {
           setRecognizedMainImageSlots(current => Array.from(new Set([
             ...current,
@@ -292,6 +385,12 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
         (next, file, fileIndex) => file.preview ? { ...next, [getMaterialSlotId(groupId, startIndex + fileIndex)]: file.preview } : next,
         current
       ));
+      if (groupId === 'detail-page') {
+        setDetailImageStyles(current => filesForGroup.reduce<Record<string, string>>((next, _, fileIndex) => {
+          delete next[getMaterialSlotId(groupId, startIndex + fileIndex)];
+          return next;
+        }, { ...current }));
+      }
       toast.success(`已添加 ${filesForGroup.length} 个文件到「${group?.label || '商品素材'}」`);
     }
   };
@@ -348,6 +447,79 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
       return next;
     });
     toast.success(`已调整为 ${MAIN_IMAGE_SLOT_LABELS[toIndex]}`);
+  };
+
+  const moveDetailPageImage = (fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex) return;
+    const fromSlotId = getMaterialSlotId('detail-page', fromIndex);
+    const toSlotId = getMaterialSlotId('detail-page', toIndex);
+    setMaterialAssets(current => ({
+      ...current,
+      [fromSlotId]: current[toSlotId] || 'empty',
+      [toSlotId]: current[fromSlotId] || 'empty'
+    }));
+    setMaterialAssetPreviews(current => {
+      const next = { ...current };
+      const fromPreview = current[fromSlotId];
+      const toPreview = current[toSlotId];
+      if (toPreview) next[fromSlotId] = toPreview; else delete next[fromSlotId];
+      if (fromPreview) next[toSlotId] = fromPreview; else delete next[toSlotId];
+      return next;
+    });
+    setDetailImageTexts(current => {
+      const next = { ...current };
+      const fromText = current[fromSlotId];
+      const toText = current[toSlotId];
+      if (toText) next[fromSlotId] = toText; else delete next[fromSlotId];
+      if (fromText) next[toSlotId] = fromText; else delete next[toSlotId];
+      return next;
+    });
+    setDetailImageStyles(current => {
+      const next = { ...current };
+      const fromStyle = current[fromSlotId];
+      const toStyle = current[toSlotId];
+      if (toStyle) next[fromSlotId] = toStyle; else delete next[fromSlotId];
+      if (fromStyle) next[toSlotId] = fromStyle; else delete next[toSlotId];
+      return next;
+    });
+    toast.success('已调整详情长图中的图文顺序');
+  };
+
+  const applyDetailImageTemplate = (mode: 'create' | 'copy' | 'design') => {
+    const template = DETAIL_IMAGE_TEMPLATES.find(item => item.id === selectedDetailTemplateId) || DETAIL_IMAGE_TEMPLATES[0];
+    const slotIds = Array.from({ length: getAssetSlotCount('detail-page') }, (_, index) => getMaterialSlotId('detail-page', index));
+    const targetSlotIds = mode === 'create'
+      ? slotIds.filter(slotId => !materialAssets[slotId] || materialAssets[slotId] === 'empty')
+      : slotIds.filter(slotId => materialAssets[slotId] && materialAssets[slotId] !== 'empty');
+
+    if (targetSlotIds.length === 0) {
+      toast.message(mode === 'create' ? '当前详情图已齐全，可用 AI 改文案或 AI 改设计' : '请先上传至少一张详情图片');
+      return;
+    }
+
+    if (mode === 'create' || mode === 'design') {
+      setMaterialAssets(current => targetSlotIds.reduce<Record<string, MaterialAssetState>>(
+        (next, slotId) => ({ ...next, [slotId]: 'ai' }),
+        current
+      ));
+      setDetailImageStyles(current => targetSlotIds.reduce<Record<string, string>>(
+        (next, slotId) => ({ ...next, [slotId]: template.style }),
+        current
+      ));
+    }
+    setDetailImageTexts(current => targetSlotIds.reduce<Record<string, string>>((next, slotId) => {
+      const index = Number(slotId.split('::')[1]);
+      const templateText = template.sections[index] || template.sections[template.sections.length - 1];
+      const direction = detailTemplatePrompt.trim();
+      if (mode === 'copy') {
+        return { ...next, [slotId]: `${templateText}${direction ? `：${direction}` : ''}` };
+      }
+      return { ...next, [slotId]: current[slotId] || `${templateText}${direction ? `：${direction}` : ''}` };
+    }, current));
+    setShowDetailTemplateLibrary(false);
+    setDetailTemplatePrompt('');
+    const resultLabel = mode === 'create' ? '生成可编辑详情草稿' : mode === 'copy' ? '更新详情页文案草稿' : '生成详情视觉草稿';
+    toast.success(`已按「${template.label}」${resultLabel}`);
   };
 
   const confirmPendingMainImageUpload = () => {
@@ -606,10 +778,10 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
   };
 
   const tabs = [
-    { id: 'basic', label: '基础资料', icon: FileText },
-    { id: 'assets', label: '商品内容', icon: ImageIcon },
-    { id: 'marketing', label: '推广内容', icon: Target },
-    { id: 'pricing', label: '建议定价', icon: DollarSign }
+    { id: 'basic', label: '商品基础', icon: FileText },
+    { id: 'pricing', label: '策略定价', icon: DollarSign },
+    { id: 'fulfillment', label: '供应履约', icon: Package },
+    { id: 'marketing', label: '推广素材', icon: Target }
   ];
 
   const activeTabIndex = tabs.findIndex(tab => tab.id === activeTab);
@@ -619,16 +791,74 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
       .filter(state => state && state !== 'empty').length;
     return counts;
   }, {});
+  const detailImageCount = Array.from({ length: getAssetSlotCount('detail-page') }, (_, index) => materialAssets[getMaterialSlotId('detail-page', index)])
+    .filter(state => state && state !== 'empty').length;
   const contentMaterialAssetCount = CONTENT_MATERIAL_GROUPS.reduce((total, group) => total + materialGroupCounts[group.id], 0);
+  const marketingVisualAssetCount = BASIC_VISUAL_ASSET_GROUPS.slice(0, 2).reduce((total, group) => total + group.labels.filter((_, index) => {
+    const state = materialAssets[getMaterialSlotId(group.id, index)];
+    return state && state !== 'empty';
+  }).length, 0);
+  const promotionMaterialAssetCount = contentMaterialAssetCount + marketingVisualAssetCount;
+  const promotionMaterialCapacity = CONTENT_MATERIAL_GROUPS.length * MATERIALS_PER_GROUP + BASIC_VISUAL_ASSET_GROUPS.slice(0, 2).reduce((total, group) => total + group.labels.length, 0);
   const knowledgeImageFiles = uploadedFiles.filter(file => file.type === 'image' && file.preview);
+
+  useEffect(() => {
+    onDataChange?.({
+      name: formData.name,
+      brand: formData.brand,
+      category: formData.category,
+      productType: formData.productType,
+      barcode: formData.barcode,
+      specs: formData.specs,
+      unit: formData.unit,
+      material: formData.material,
+      weight: formData.weight,
+      origin: formData.origin,
+      description: formData.description,
+      costPrice: formData.costPrice,
+      retailPrice: formData.retailPrice,
+      availableStockQty: formData.availableStockQty,
+      presaleStockQty: formData.presaleStockQty,
+      availableMinOrderQty: formData.availableMinOrderQty,
+      availableDeliveryTime: formData.availableDeliveryTime,
+      presaleMinOrderQty: formData.presaleMinOrderQty,
+      presaleAvailableDate: formData.availableDate,
+      presaleDuration: formData.presaleDuration,
+      presaleDeliveryTime: formData.presaleDeliveryTime,
+      shippingType: formData.shippingType,
+      serviceGuarantees: formData.services,
+      supplyModes: formData.supplyModes,
+      mainAssetCount: materialGroupCounts.main,
+      sceneAssetCount: materialGroupCounts.scene,
+      detailAssetCount: detailImageCount,
+      videoAssetCount: materialGroupCounts.video,
+      marketingMainAssetCount: BASIC_VISUAL_ASSET_GROUPS[0].labels.filter((_, index) => materialAssets[getMaterialSlotId('marketing-main', index)] && materialAssets[getMaterialSlotId('marketing-main', index)] !== 'empty').length,
+      marketingBannerAssetCount: BASIC_VISUAL_ASSET_GROUPS[1].labels.filter((_, index) => materialAssets[getMaterialSlotId('marketing-banner', index)] && materialAssets[getMaterialSlotId('marketing-banner', index)] !== 'empty').length,
+      marketingConfigured,
+      channelVersions,
+      privateOutputCount: privateOutputs.length,
+      videoScriptCount: videoScripts.length,
+      liveScriptCount: liveScripts.length,
+      marketingAudience,
+      marketingScenario,
+      marketingNotes,
+    });
+  }, [channelVersions, detailImageCount, formData, marketingAudience, marketingConfigured, marketingNotes, marketingScenario, materialAssets, materialGroupCounts.main, materialGroupCounts.scene, materialGroupCounts.video, onDataChange, privateOutputs.length, videoScripts.length, liveScripts.length]);
+  const activeContentChannel = SALES_CHANNELS.find(channel => contentSubTab === `channel-${channel.id}`);
+  const detailMasterReady = detailImageCount > 0;
   const contentComplete = CONTENT_MATERIAL_GROUPS.filter(group => group.required)
-    .every(group => materialGroupCounts[group.id] === MATERIALS_PER_GROUP) && detailGenerated;
-  const contentVersionCount = (detailGenerated ? 1 : 0) + channelVersions.length;
+    .every(group => materialGroupCounts[group.id] === MATERIALS_PER_GROUP) && detailMasterReady;
+  const contentVersionCount = (detailMasterReady ? 1 : 0) + channelVersions.length;
+  const hasAvailableSupply = formData.supplyModes.includes('available');
+  const hasPresaleSupply = formData.supplyModes.includes('presale');
+  const availableSupplyConfigured = !hasAvailableSupply || Boolean(formData.availableStockQty && formData.availableMinOrderQty && formData.availableDeliveryTime);
+  const presaleSupplyConfigured = !hasPresaleSupply || Boolean(formData.presaleStockQty && formData.presaleMinOrderQty && formData.availableDate && formData.presaleDuration && formData.presaleDeliveryTime);
+  const fulfillmentConfigured = Boolean(formData.supplyModes.length && availableSupplyConfigured && presaleSupplyConfigured && formData.shippingType);
   const completionItems = [
     { label: '基础', done: Boolean(formData.name && formData.brand && materialGroupCounts.main === MATERIALS_PER_GROUP) },
-    { label: '内容', done: contentComplete },
-    { label: '推广', done: marketingConfigured },
-    { label: '定价', done: Boolean(formData.costPrice && formData.retailPrice) }
+    { label: '定价', done: Boolean(formData.costPrice && formData.retailPrice) },
+    { label: '履约', done: fulfillmentConfigured },
+    { label: '推广', done: contentComplete && marketingConfigured }
   ];
   const completedCount = completionItems.filter(item => item.done).length;
   const completionPercent = Math.round((completedCount / completionItems.length) * 100);
@@ -793,7 +1023,99 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
   const grossMargin = suggestedRetailPrice > 0 ? Math.round((grossProfit / suggestedRetailPrice) * 100) : 0;
   const formatMoney = (value: number) => value > 0 ? `¥${value}` : '--';
 
+  const renderDetailPageAssetGroup = (group: typeof BASIC_VISUAL_ASSET_GROUPS[number]) => {
+    const filledCount = group.labels.filter((_, index) => {
+      const state = materialAssets[getMaterialSlotId(group.id, index)];
+      return state && state !== 'empty';
+    }).length;
+
+    return (
+      <div key={group.id} className="bg-white rounded-lg p-3 shadow-sm border border-gray-100">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start gap-2">
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-lime-50 text-lime-700"><NotebookPen className="h-4 w-4" /></span>
+            <div className="min-w-0">
+              <h3 className="text-sm font-black text-gray-950">商品详情长图</h3>
+              <p className="mt-0.5 text-[9px] font-medium text-gray-400">上传图片并编辑文字，自动拼接为详情长图</p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" onClick={() => startAssetBatchUpload(group.id)} className="flex h-7 items-center justify-center gap-1 rounded-md border border-gray-200 bg-white px-2 text-[9px] font-black text-gray-700" aria-label="批量上传商品详情图"><Upload className="h-3.5 w-3.5" />批量</button>
+            <button type="button" onClick={() => setShowDetailTemplateLibrary(true)} className="flex h-7 items-center justify-center gap-1 rounded-md bg-black px-2 text-[9px] font-black text-[#CCFF00]" aria-label="选择宝贝详情AI模板"><Sparkles className="h-3.5 w-3.5" />AI模板</button>
+          </div>
+        </div>
+
+        <div className="mt-3 rounded-lg border border-gray-100 bg-gray-50 p-2">
+          <div className="mb-2 flex items-center justify-between gap-2 px-1">
+            <span className="flex items-center gap-1 text-[9px] font-black text-gray-700"><ImageIcon className="h-3.5 w-3.5 text-lime-700" />详情长图内容</span>
+            <span className="text-[8px] font-bold text-gray-400">已添加 {filledCount} 张 · 拖动排序</span>
+          </div>
+          <div className="overflow-hidden rounded-md border border-dashed border-gray-200 bg-white">
+            {group.labels.map((_, index) => {
+              const slotId = getMaterialSlotId(group.id, index);
+              const state = materialAssets[slotId] || 'empty';
+              const preview = materialAssetPreviews[slotId];
+              const isFilled = state !== 'empty';
+              if (!isFilled) return null;
+              return (
+                <div
+                  key={slotId}
+                  draggable={isFilled}
+                  onDragStart={event => {
+                    if (!isFilled) return;
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', String(index));
+                    setDraggedDetailImageIndex(index);
+                  }}
+                  onDragOver={event => {
+                    if (draggedDetailImageIndex !== null) event.preventDefault();
+                  }}
+                  onDrop={event => {
+                    event.preventDefault();
+                    const fromIndex = draggedDetailImageIndex ?? Number(event.dataTransfer.getData('text/plain'));
+                    if (!Number.isNaN(fromIndex)) moveDetailPageImage(fromIndex, index);
+                    setDraggedDetailImageIndex(null);
+                  }}
+                  onDragEnd={() => setDraggedDetailImageIndex(null)}
+                  title={isFilled ? '拖动调整此段在详情长图中的顺序' : undefined}
+                  className={`relative flex min-h-[104px] overflow-hidden border-b border-dashed border-gray-200 last:border-b-0 cursor-grab active:cursor-grabbing ${draggedDetailImageIndex === index ? 'opacity-45' : ''}`}
+                >
+                  {preview ? <img src={preview} alt="商品详情图预览" className="m-2 h-[88px] w-[88px] shrink-0 rounded object-cover" /> : <span className={`m-2 flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded ${state === 'ai' ? 'bg-lime-50 text-lime-700' : 'bg-sky-50 text-sky-700'}`}><ImageIcon className="h-6 w-6" /></span>}
+                  <div className="relative flex min-w-0 flex-1 flex-col py-2 pr-2">
+                    <textarea
+                      value={detailImageTexts[slotId] || ''}
+                      onChange={event => setDetailImageTexts(current => ({ ...current, [slotId]: event.target.value }))}
+                      onPointerDown={event => event.stopPropagation()}
+                      className="min-h-0 flex-1 resize-none rounded border border-gray-100 bg-gray-50 px-2 py-1.5 text-[9px] font-medium leading-4 text-gray-700 outline-none focus:border-[#CCFF00]"
+                      placeholder="编辑此图的卖点、参数或说明文字..."
+                      aria-label="编辑详情图文字"
+                    />
+                    <div className="mt-1 flex items-center justify-between gap-1">
+                      <span className={`max-w-[132px] truncate text-[8px] font-bold ${state === 'ai' ? 'text-lime-700' : 'text-sky-700'}`}>{state === 'ai' ? `AI 草稿${detailImageStyles[slotId] ? ` · ${detailImageStyles[slotId]}` : ''}` : '已上传'}</span>
+                      <div className="flex items-center gap-1">
+                        <GripVertical className="h-3.5 w-3.5 text-gray-400" aria-label="拖动排序" />
+                        <button type="button" onClick={() => startMaterialUpload(group.id, index)} className="flex h-6 items-center justify-center rounded border border-gray-200 bg-white px-1.5 text-[8px] font-black text-gray-700" aria-label="替换详情图"><Upload className="h-3 w-3" /></button>
+                        <button type="button" onClick={() => setShowDetailTemplateLibrary(true)} className="flex h-6 items-center justify-center rounded bg-black px-1.5 text-[#CCFF00]" aria-label="用 AI 修改详情图"><Sparkles className="h-3 w-3" /></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            {filledCount < group.labels.length && (
+              <button type="button" onClick={() => startMaterialUpload(group.id)} className="flex h-16 w-full items-center justify-center gap-2 border-t border-dashed border-gray-200 bg-gray-50 text-[10px] font-black text-gray-500 hover:bg-lime-50 hover:text-lime-800" aria-label="上传详情图">
+                <Upload className="h-4 w-4" />上传图片
+              </button>
+            )}
+          </div>
+        </div>
+        <p className="mt-2 text-[8px] font-medium leading-4 text-gray-400">图片与对应文字会按当前顺序从上到下合成为详情长图。</p>
+      </div>
+    );
+  };
+
   const renderBasicVisualAssetGroup = (group: typeof BASIC_VISUAL_ASSET_GROUPS[number]) => {
+    if (group.id === 'detail-page') return renderDetailPageAssetGroup(group);
     const filledCount = group.labels.filter((_, index) => {
       const state = materialAssets[getMaterialSlotId(group.id, index)];
       return state && state !== 'empty';
@@ -846,6 +1168,139 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
     );
   };
 
+  const renderFulfillmentForm = () => {
+    const selectedSupplyModes = formData.supplyModes;
+    const shippingSummary = formData.shippingType === 'free' ? '包邮' : formData.shippingType === 'weight' ? '按重' : formData.shippingType === 'cod' ? '到付' : '--';
+    const supplyRows = [
+      ...(hasAvailableSupply ? [[
+        { label: '供货', value: '现货可供' },
+        { label: '库存', value: formData.availableStockQty || '--' },
+        { label: '起订', value: formData.availableMinOrderQty || '--' },
+        { label: '时效', value: formData.availableDeliveryTime || '--' },
+        { label: '运费', value: shippingSummary },
+        { label: '服务', value: `${formData.services.length}项` }
+      ]] : []),
+      ...(hasPresaleSupply ? [[
+        { label: '供货', value: '预售供货' },
+        { label: '库存', value: formData.presaleStockQty || '--' },
+        { label: '起订', value: formData.presaleMinOrderQty || '--' },
+        { label: '可供日', value: formData.availableDate || '待确认' },
+        { label: '运费', value: shippingSummary },
+        { label: '服务', value: `${formData.services.length}项` }
+      ]] : [])
+    ];
+    const updateSupplyMode = (mode: string, checked: boolean) => {
+      setFormData({
+        ...formData,
+        supplyModes: checked
+          ? Array.from(new Set([...selectedSupplyModes, mode]))
+          : selectedSupplyModes.filter(item => item !== mode)
+      });
+      if (checked && (mode === 'available' || mode === 'presale')) {
+        setActiveSupplyMode(mode);
+      } else if (!checked && activeSupplyMode === mode) {
+        setActiveSupplyMode(mode === 'available' ? 'presale' : 'available');
+      }
+    };
+
+    return (
+    <div className="space-y-3">
+      <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-100">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-base font-black text-gray-950 flex items-center gap-2"><Package className="h-4 w-4 text-lime-700" />供应履约</h2>
+            <p className="mt-1 text-[10px] font-medium text-gray-500">库存、发货、运费与售后服务会同步给推广素材</p>
+          </div>
+          <span className={`rounded-md px-2 py-1 text-[9px] font-black ${fulfillmentConfigured ? 'bg-lime-100 text-lime-700' : 'bg-gray-100 text-gray-500'}`}>{fulfillmentConfigured ? '已配置' : '待完善'}</span>
+        </div>
+        <div className="mt-3 space-y-1.5">
+          {supplyRows.map((row, rowIndex) => (
+            <div key={row[0].value} className="grid grid-cols-6 gap-1.5">
+              {row.map(item => (
+                <div key={`${rowIndex}-${item.label}`} className="rounded-md bg-gray-50 px-2 py-2">
+                  <p className="text-[8px] font-bold text-gray-400">{item.label}</p>
+                  <p className="mt-1 truncate text-[10px] font-black text-gray-900">{item.value}</p>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-100 space-y-4">
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs font-bold text-gray-700">供货状态</label>
+            <span className="text-[9px] font-bold text-gray-400">现货与预售可同时开启</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 bg-gray-50 p-2 rounded-lg border border-gray-200">
+            {[
+              { label: '现货可供', value: 'available', desc: '审核通过后可立即供货' },
+              { label: '预售供货', value: 'presale', desc: '按预计日期开始供货' }
+            ].map(option => {
+              const isSelected = selectedSupplyModes.includes(option.value);
+              const isActive = activeSupplyMode === option.value && isSelected;
+              return (
+                <div key={option.value} className={`relative flex items-start gap-2 overflow-hidden rounded-md border px-2 py-2 ${isActive ? 'border-black bg-white ring-1 ring-black' : isSelected ? 'border-lime-300 bg-lime-50' : 'border-transparent bg-white'}`}>
+                  <button type="button" className="absolute inset-0 z-0" aria-label={`编辑${option.label}配置`} onClick={() => {
+                    if (isSelected) setActiveSupplyMode(option.value as 'available' | 'presale');
+                    else toast.info('请先勾选开启该供货方式');
+                  }} />
+                  <input aria-label={`开启${option.label}`} type="checkbox" checked={isSelected} onChange={event => updateSupplyMode(option.value, event.target.checked)} className="relative z-10 mt-0.5 h-3.5 w-3.5 rounded accent-black" />
+                  <span className="pointer-events-none relative z-10 min-w-0"><span className="block text-xs font-bold text-gray-700">{option.label}</span><span className="block text-[9px] font-medium text-gray-400">{option.desc}</span></span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {activeSupplyMode === 'available' && hasAvailableSupply && (
+          <div className="rounded-lg border border-gray-100 bg-gray-50 p-3 space-y-2">
+            <p className="text-[10px] font-black text-gray-900">现货供货信息</p>
+            <div><label className="text-xs font-bold text-gray-700 mb-1.5 block">现货库存</label><input type="number" value={formData.availableStockQty} onChange={e => setFormData({ ...formData, availableStockQty: e.target.value })} className="w-full px-2.5 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:border-black outline-none" placeholder="填写可立即发货的库存" /></div>
+            <div className="grid grid-cols-2 gap-2">
+              <div><label className="text-xs font-bold text-gray-700 mb-1.5 block">现货起订量</label><input type="number" value={formData.availableMinOrderQty} onChange={e => setFormData({ ...formData, availableMinOrderQty: e.target.value })} className="w-full px-2.5 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:border-black outline-none" placeholder="1" /></div>
+              <div><label className="text-xs font-bold text-gray-700 mb-1.5 block">发货时效</label><select value={formData.availableDeliveryTime} onChange={e => setFormData({ ...formData, availableDeliveryTime: e.target.value })} className="w-full px-2.5 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:border-black outline-none"><option value="24h">24小时</option><option value="48h">48小时</option><option value="72h">72小时</option></select></div>
+            </div>
+          </div>
+        )}
+
+        {activeSupplyMode === 'presale' && hasPresaleSupply && (
+          <div className="rounded-lg border border-gray-100 bg-gray-50 p-3 space-y-2">
+            <p className="text-[10px] font-black text-gray-900">预售供货信息</p>
+            <div><label className="text-xs font-bold text-gray-700 mb-1.5 block">预计可供货日期</label><input type="date" value={formData.availableDate} onChange={e => setFormData({ ...formData, availableDate: e.target.value })} className="w-full px-2.5 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:border-black outline-none" /></div>
+            <div><label className="text-xs font-bold text-gray-700 mb-1.5 block">预售时长（生产周期）</label><div className="relative"><input type="number" min="1" value={formData.presaleDuration} onChange={e => setFormData({ ...formData, presaleDuration: e.target.value })} className="w-full px-2.5 py-2 pr-10 bg-white border border-gray-200 rounded-lg text-xs focus:border-black outline-none" placeholder="填写预计生产周期" /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-500">天</span></div><p className="mt-1 text-[9px] font-medium text-gray-400">用于了解生产周期，预售结束后按下方时效发货</p></div>
+            <div className="grid grid-cols-2 gap-2">
+              <div><label className="text-xs font-bold text-gray-700 mb-1.5 block">预售库存</label><input type="number" value={formData.presaleStockQty} onChange={e => setFormData({ ...formData, presaleStockQty: e.target.value })} className="w-full px-2.5 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:border-black outline-none" placeholder="填写预计可供数量" /></div>
+              <div><label className="text-xs font-bold text-gray-700 mb-1.5 block">预售起订量</label><input type="number" value={formData.presaleMinOrderQty} onChange={e => setFormData({ ...formData, presaleMinOrderQty: e.target.value })} className="w-full px-2.5 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:border-black outline-none" placeholder="1" /></div>
+            </div>
+            <div><label className="text-xs font-bold text-gray-700 mb-1.5 block">可供后发货时效</label><select value={formData.presaleDeliveryTime} onChange={e => setFormData({ ...formData, presaleDeliveryTime: e.target.value })} className="w-full px-2.5 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:border-black outline-none"><option value="24h">24小时</option><option value="48h">48小时</option><option value="72h">72小时</option></select></div>
+          </div>
+        )}
+
+        <div>
+          <label className="text-xs font-bold text-gray-700 mb-2 block">服务保障</label>
+          <div className="flex flex-wrap gap-2">
+            {['七天无理由', '极速退款', '运费险'].map(service => (
+              <label key={service} className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={formData.services.includes(service)} onChange={event => setFormData({ ...formData, services: event.target.checked ? [...formData.services, service] : formData.services.filter(item => item !== service) })} className="accent-black w-3.5 h-3.5 rounded" /><span className="text-[10px] text-gray-600">{service}</span></label>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="text-xs font-bold text-gray-700 mb-2 block">运费设置</label>
+          <select value={formData.shippingType} onChange={e => setFormData({ ...formData, shippingType: e.target.value })} className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:border-black outline-none"><option value="free">全国包邮 (默认)</option><option value="weight">按重量计费</option><option value="cod">顺丰到付</option></select>
+        </div>
+      </div>
+
+      <div className="flex gap-2 rounded-lg border border-lime-100 bg-lime-50 p-2.5">
+        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-lime-700" />
+        <p className="text-[9px] leading-4 font-medium text-lime-900">推广素材会自动引用当前库存、发货时效、运费和服务保障。修改履约条件后，请在推广素材中重新生成受影响的内容。</p>
+      </div>
+    </div>
+    );
+  };
+
   return (
     <div className="relative flex flex-col h-full bg-[#F5F7F9]">
       {/* 录入状态：商品信息完成后再进入预览 */}
@@ -886,6 +1341,8 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
           return (
             <button
               key={tab.id}
+              type="button"
+              aria-pressed={isActive}
               onClick={() => setActiveTab(tab.id)}
               className={`min-w-0 h-9 flex items-center justify-center gap-1 rounded-lg transition-all relative ${
                 isActive
@@ -1567,121 +2024,6 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                     </div>
                   </div>
 
-                  {/* 供货状态：供应商提交履约条件，平台后续决定上架 */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="text-xs font-bold text-gray-700">供货状态</label>
-                      <span className="text-[9px] font-bold text-gray-400">最终上架由平台配置</span>
-                    </div>
-                    <div className="flex flex-col gap-2 bg-gray-50 p-2 rounded-lg border border-gray-200">
-                      {[
-                        { label: '现货可供', value: 'available', desc: '审核通过后可立即供货' },
-                        { label: '预售供货', value: 'presale', desc: '按预计日期开始供货' },
-                        { label: '暂停供货', value: 'paused', desc: '仅保存资料，暂不进入选品' }
-                      ].map(option => (
-                        <label key={option.value} className="flex items-start gap-2 cursor-pointer rounded-md px-1 py-0.5">
-                          <input
-                            type="radio"
-                            name="supplyStatus"
-                            checked={formData.supplyStatus === option.value}
-                            onChange={() => setFormData({ ...formData, supplyStatus: option.value })}
-                            className="accent-black w-3.5 h-3.5"
-                          />
-                          <span className="min-w-0">
-                            <span className="block text-xs font-bold text-gray-700">{option.label}</span>
-                            <span className="block text-[9px] font-medium text-gray-400">{option.desc}</span>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                    {formData.supplyStatus === 'presale' && (
-                      <div className="mt-2">
-                        <label className="text-[10px] font-bold text-gray-600 mb-1 block">预计可供货日期</label>
-                        <input
-                          type="date"
-                          value={formData.availableDate}
-                          onChange={e => setFormData({ ...formData, availableDate: e.target.value })}
-                          className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:border-black outline-none"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 履约参数 */}
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <label className="text-xs font-bold text-gray-700 mb-1.5 block">可供库存</label>
-                      <input
-                        type="number"
-                        value={formData.stockQty}
-                        onChange={e => setFormData({ ...formData, stockQty: e.target.value })}
-                        className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:border-black outline-none"
-                        placeholder="0"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-bold text-gray-700 mb-1.5 block">起订量</label>
-                      <input
-                        type="number"
-                        value={formData.minOrderQty}
-                        onChange={e => setFormData({ ...formData, minOrderQty: e.target.value })}
-                        className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:border-black outline-none"
-                        placeholder="1"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-bold text-gray-700 mb-1.5 block">发货时效</label>
-                      <select
-                        value={formData.deliveryTime}
-                        onChange={e => setFormData({ ...formData, deliveryTime: e.target.value })}
-                        className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:border-black outline-none"
-                      >
-                        <option value="24h">24小时</option>
-                        <option value="48h">48小时</option>
-                        <option value="72h">72小时</option>
-                        <option value="presale">预售约定</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* 服务保障 */}
-                  <div>
-                    <label className="text-xs font-bold text-gray-700 mb-2 block">服务保障</label>
-                    <div className="flex flex-wrap gap-2">
-                      {['七天无理由', '极速退款', '运费险'].map(s => (
-                        <label key={s} className="flex items-center gap-1.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={formData.services.includes(s)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setFormData({ ...formData, services: [...formData.services, s] });
-                              } else {
-                                setFormData({ ...formData, services: formData.services.filter(service => service !== s) });
-                              }
-                            }}
-                            className="accent-black w-3.5 h-3.5 rounded"
-                          />
-                          <span className="text-[10px] text-gray-600">{s}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* 运费设置 */}
-                  <div>
-                    <label className="text-xs font-bold text-gray-700 mb-2 block">运费设置</label>
-                    <select
-                      value={formData.shippingType}
-                      onChange={e => setFormData({ ...formData, shippingType: e.target.value })}
-                      className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:border-black outline-none"
-                    >
-                      <option value="free">全国包邮 (默认)</option>
-                      <option value="weight">按重量计费</option>
-                      <option value="cod">顺丰到付</option>
-                    </select>
-                  </div>
-
                   <div>
                     <label className="text-xs font-bold text-gray-700 mb-1.5 block">推荐语 / 核心卖点</label>
                     <textarea
@@ -1698,27 +2040,53 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
             </motion.div>
           )}
 
-          {/* TAB 2: 商品内容 */}
-          {activeTab === 'assets' && (
+          {/* TAB 3: 供应履约 */}
+          {activeTab === 'fulfillment' && (
             <motion.div
-              key="assets"
+              key="fulfillment"
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
-	              className="space-y-3"
+              className="space-y-3"
             >
-              <div className="grid grid-cols-4 gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
+              {renderFulfillmentForm()}
+            </motion.div>
+          )}
+
+          {/* TAB 4: 推广素材 / 渠道内容 */}
+          {activeTab === 'marketing' && (
+            <motion.div
+              key="marketing-assets"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="space-y-3"
+            >
+              <div className="flex items-start justify-between gap-2 px-1">
+                <div>
+                  <h2 className="text-base font-black text-gray-950">推广素材</h2>
+                  <p className="mt-0.5 text-[10px] font-medium text-gray-500">先沉淀通用素材，再为各销售渠道生成可交付版本</p>
+                </div>
+                {fulfillmentConfigured ? (
+                  <span className="rounded-md bg-lime-50 px-2 py-1 text-[9px] font-black text-lime-700">履约已同步</span>
+                ) : (
+                  <button type="button" onClick={() => setActiveTab('fulfillment')} className="rounded-md bg-amber-50 px-2 py-1 text-[9px] font-black text-amber-700">履约待完善</button>
+                )}
+              </div>
+              <div className="flex gap-1 overflow-x-auto rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
                 {[
-                  { id: 'base', label: '内容素材', count: `${contentMaterialAssetCount}/${CONTENT_MATERIAL_GROUPS.length * MATERIALS_PER_GROUP}` },
-                  { id: 'detail', label: '宝贝详情', count: detailGenerated ? '1/1' : '0/1' },
-                  { id: 'channel', label: '渠道适配', count: `${channelVersions.length}/5` },
-                  { id: 'version', label: '内容版本', count: `${contentVersionCount}个` }
+                  { id: 'base', label: '通用素材', count: `${promotionMaterialAssetCount}/${promotionMaterialCapacity}` },
+                  ...SALES_CHANNELS.map(channel => ({
+                    id: `channel-${channel.id}`,
+                    label: channel.name,
+                    count: channelVersions.includes(channel.id) ? '已生成' : '待适配'
+                  }))
                 ].map(item => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setContentSubTab(item.id)}
-                    className={`h-12 rounded-md flex flex-col items-center justify-center gap-0.5 ${contentSubTab === item.id ? 'bg-black text-[#CCFF00]' : 'bg-gray-50 text-gray-500'}`}
+                    className={`h-12 min-w-[86px] shrink-0 rounded-md px-2 flex flex-col items-center justify-center gap-0.5 ${contentSubTab === item.id ? 'bg-black text-[#CCFF00]' : 'bg-gray-50 text-gray-500'}`}
                   >
                     <span className="text-[10px] font-black whitespace-nowrap">{item.label}</span>
                     <span className="text-[8px] font-bold opacity-70">{item.count}</span>
@@ -1733,9 +2101,9 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                       <div>
                         <h3 className="text-sm font-black flex items-center gap-2">
                           <ImageIcon className="w-4 h-4 text-black" />
-                          商品内容素材
+                          通用素材
                         </h3>
-                        <p className="mt-1 text-[10px] font-medium text-gray-500">场景、详情与视频按分类管理，每一类最多上传 5 个素材</p>
+                        <p className="mt-1 text-[10px] font-medium text-gray-500">通用图片、视频与详情母版，可复用到各销售渠道</p>
                       </div>
                       <button
                         type="button"
@@ -1841,117 +2209,38 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                       </div>
                     );
                   })}
-                  <p className="px-1 text-[9px] font-medium leading-4 text-gray-400">每类素材最多 5 个位置。AI 草稿仅用于预览，提交审核前请确认商品、规格、场景与实际供货信息一致。</p>
+                  {renderBasicVisualAssetGroup(BASIC_VISUAL_ASSET_GROUPS[0])}
+                  {renderBasicVisualAssetGroup(BASIC_VISUAL_ASSET_GROUPS[1])}
+                  <p className="px-1 text-[9px] font-medium leading-4 text-gray-400">素材数量按类型配置。AI 草稿仅用于预览，提交审核前请确认商品、规格、场景与实际供货信息一致。</p>
                 </div>
               )}
 
-              {contentSubTab === 'detail' && (
-                <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-100 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-black flex items-center gap-2">
-                        <NotebookPen className="w-4 h-4 text-black" />
-                        标准详情母版
-                      </h3>
-                      <p className="mt-1 text-[10px] font-medium text-gray-500">上传已有详情或由 AI 生成，再适配各销售渠道</p>
-                    </div>
-                    <span className={`rounded-md px-2 py-1 text-[9px] font-black ${detailGenerated ? 'bg-lime-100 text-lime-700' : 'bg-gray-100 text-gray-500'}`}>
-                      {detailGenerated ? '草稿已生成' : '待创建'}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <label htmlFor="detail-master-upload" className="h-10 cursor-pointer rounded-lg border border-gray-200 bg-gray-50 text-xs font-black text-gray-700 flex items-center justify-center gap-1">
-                      <Upload className="w-4 h-4" />
-                      上传长图/图文
-                    </label>
-                    <input
-                      id="detail-master-upload"
-                      type="file"
-                      accept="image/*,.pdf,.doc,.docx"
-                      onChange={event => {
-                        if (event.target.files?.length) {
-                          setDetailGenerated(true);
-                          toast.success('标准详情母版已上传');
-                        }
-                      }}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDetailGenerated(true);
-                        toast.success('标准详情母版草稿已生成');
-                      }}
-                      className="h-10 rounded-lg bg-black text-xs font-black text-[#CCFF00] flex items-center justify-center gap-1"
-                    >
-                      <Sparkles className="w-4 h-4" />
-                      AI生成详情
-                    </button>
-                  </div>
-
-                  <div className="rounded-lg border border-gray-100 bg-gray-50 p-2.5">
-                    {[
-                      '首屏核心卖点', '成分/功能说明', '使用场景', '规格参数', '履约与服务保障'
-                    ].map((name, index) => (
-                      <div key={name} className="flex items-center justify-between border-b border-gray-200 py-2 last:border-b-0">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-md bg-white border border-gray-200 text-[9px] font-black text-gray-500 flex items-center justify-center">{index + 1}</span>
-                          <span className="text-[10px] font-bold text-gray-700">{name}</span>
-                        </div>
-                        <span className={`text-[9px] font-bold ${detailGenerated ? 'text-lime-700' : 'text-gray-400'}`}>{detailGenerated ? '已生成' : '待补充'}</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {detailGenerated && (
-                    <div className="grid grid-cols-2 gap-2">
-                      <button type="button" onClick={() => toast.message('已进入详情分段编辑')} className="h-9 rounded-lg border border-gray-200 bg-white text-[10px] font-black text-gray-700">编辑母版</button>
-                      <button type="button" onClick={() => toast.message('正在打开详情预览')} className="h-9 rounded-lg bg-[#CCFF00] text-[10px] font-black text-black flex items-center justify-center gap-1"><Eye className="w-3.5 h-3.5" />预览详情</button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {contentSubTab === 'channel' && (
+              {activeContentChannel && (
                 <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-100">
-                  <div className="mb-3">
-                    <h3 className="text-sm font-black flex items-center gap-2"><Store className="w-4 h-4" />渠道适配</h3>
-                    <p className="mt-1 text-[10px] font-medium text-gray-500">基于标准母版生成渠道标题、主图、详情和短视频建议</p>
+                  <div className="mb-3 flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-1.5"><h3 className="text-sm font-black flex items-center gap-2"><Store className="w-4 h-4" />渠道交付清单</h3><span className="rounded bg-lime-50 px-1.5 py-0.5 text-[8px] font-black text-lime-700">{activeContentChannel.name}</span></div>
+                      <p className="mt-1 text-[10px] font-medium text-gray-500">生成标题、主图、详情长图和短视频，并保留可编辑版本</p>
+                    </div>
+                    <button type="button" onClick={() => setShowVersionHistory(true)} className="h-8 shrink-0 rounded-lg border border-gray-200 bg-white px-2.5 text-[9px] font-black text-gray-600">版本记录</button>
                   </div>
-                  <div className="space-y-2">
-                    {SALES_CHANNELS.map(channel => {
-                      const generated = channelVersions.includes(channel.id);
-                      return (
-                        <div key={channel.id} className="flex items-center gap-2 rounded-lg border border-gray-100 bg-gray-50 p-2.5">
-                          <div className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center ${generated ? 'bg-[#CCFF00]' : 'bg-white border border-gray-200'}`}>
-                            <Store className="w-4 h-4 text-black" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <p className="text-[11px] font-black text-gray-900">{channel.name}</p>
-                              <span className={`text-[8px] font-black ${generated ? 'text-lime-700' : 'text-gray-400'}`}>{generated ? '已生成' : '待适配'}</span>
-                            </div>
-                            <p className="truncate text-[9px] font-medium text-gray-400">{channel.note}</p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (generated) {
-                                toast.success(`${channel.name}适配版本已重新生成`);
-                                return;
-                              }
-                              setChannelVersions([...channelVersions, channel.id]);
-                              toast.success(`${channel.name}适配版本已生成`);
-                            }}
-                            className={`h-8 shrink-0 rounded-lg px-2.5 text-[9px] font-black ${generated ? 'border border-gray-200 bg-white text-gray-600' : 'bg-black text-[#CCFF00]'}`}
-                          >
-                            {generated ? '重新生成' : '生成'}
-                          </button>
-                        </div>
-                      );
-                    })}
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      ['标题与卖点', Boolean(formData.name && formData.description)],
+                      ['主图与封面', materialGroupCounts.main > 0],
+                      ['详情长图', detailMasterReady],
+                      ['短视频建议', materialGroupCounts.video > 0],
+                    ].map(([label, ready]) => <div key={label as string} className={`rounded-md border p-2 ${ready ? 'border-lime-200 bg-lime-50' : 'border-gray-100 bg-gray-50'}`}><p className="text-[10px] font-black text-gray-800">{label}</p><p className={`mt-1 text-[8px] font-bold ${ready ? 'text-lime-700' : 'text-gray-400'}`}>{ready ? '素材已就绪' : '待补充'}</p></div>)}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const generated = channelVersions.includes(activeContentChannel.id);
+                      setChannelVersions(generated ? channelVersions : [...channelVersions, activeContentChannel.id]);
+                      toast.success(generated ? `${activeContentChannel.name}适配版本已重新生成` : `${activeContentChannel.name}适配版本已生成`);
+                    }}
+                    className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-black text-[10px] font-black text-[#CCFF00]"
+                  ><Sparkles className="h-3.5 w-3.5" />{channelVersions.includes(activeContentChannel.id) ? '重新生成渠道版本' : '生成渠道版本'}</button>
                 </div>
               )}
 
@@ -1960,7 +2249,7 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                   <div className="flex items-start justify-between gap-2 mb-3">
                     <div>
                       <h3 className="text-sm font-black flex items-center gap-2"><Clock3 className="w-4 h-4" />渠道内容版本</h3>
-                      <p className="mt-1 text-[10px] font-medium text-gray-500">{detailGenerated ? '1 个母版' : '母版待创建'} · {channelVersions.length} 个渠道版本</p>
+                      <p className="mt-1 text-[10px] font-medium text-gray-500">{detailMasterReady ? '基础详情已就绪' : '详情待完善'} · {channelVersions.length} 个渠道版本</p>
                     </div>
                     <button
                       type="button"
@@ -1971,25 +2260,25 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                     </button>
                   </div>
                   <div className="space-y-2">
-                    {detailGenerated ? (
+                    {detailMasterReady ? (
                       <div className="rounded-lg border border-lime-200 bg-lime-50 p-2.5 flex items-center justify-between">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <p className="text-[11px] font-black text-gray-900">标准详情母版</p>
+                            <p className="text-[11px] font-black text-gray-900">基础资料中的商品详情</p>
                             <span className="rounded bg-white px-1.5 py-0.5 text-[8px] font-black text-lime-700">v1</span>
                           </div>
                           <p className="mt-0.5 text-[9px] font-medium text-gray-500">所有渠道内容的统一来源 · 刚刚更新</p>
                         </div>
-                        <button type="button" onClick={() => toast.message('正在预览标准详情母版')} className="h-8 rounded-lg bg-[#CCFF00] px-3 text-[9px] font-black text-black">预览</button>
+                        <button type="button" onClick={() => toast.message('正在预览基础商品详情')} className="h-8 rounded-lg bg-[#CCFF00] px-3 text-[9px] font-black text-black">预览</button>
                       </div>
                     ) : (
                       <button
                         type="button"
-                        onClick={() => setContentSubTab('detail')}
+                        onClick={() => setActiveTab('basic')}
                         className="w-full rounded-lg border border-dashed border-gray-200 bg-gray-50 p-3 text-left"
                       >
-                        <p className="text-[11px] font-black text-gray-700">尚未创建标准详情母版</p>
-                        <p className="mt-0.5 text-[9px] font-medium text-gray-500">先上传或 AI 生成母版，再创建渠道版本</p>
+                        <p className="text-[11px] font-black text-gray-700">基础资料尚未完善商品详情</p>
+                        <p className="mt-0.5 text-[9px] font-medium text-gray-500">先在基础资料上传或生成详情，再创建渠道版本</p>
                       </button>
                     )}
                     {channelVersions.length === 0 ? (
@@ -2022,21 +2311,25 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
             </motion.div>
           )}
 
-          {/* TAB 3: 推广内容 */}
+          {/* TAB 4: 推广素材 / 转化内容 */}
           {activeTab === 'marketing' && (
             <motion.div
-              key="marketing"
+              key="marketing-content"
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
 	              className="space-y-3"
             >
+              <div className="border-t border-gray-200 pt-4 px-1">
+                <h3 className="text-sm font-black text-gray-950">AI 内容生成</h3>
+                <p className="mt-0.5 text-[10px] font-medium text-gray-500">基于已确认的商品、价格与履约信息，生成可投放、可编辑的转化内容</p>
+              </div>
               <div className="grid grid-cols-4 gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
                 {[
                   { id: 'private', label: '私域团购', count: `${privateOutputs.length}/5` },
                   { id: 'video', label: '短视频脚本', count: `${videoScripts.length}/4` },
                   { id: 'live', label: '直播脚本', count: `${liveScripts.length}/6` },
-                  { id: 'brief', label: '营销资料', count: marketingConfigured ? '已保存' : '待完善' }
+                  { id: 'brief', label: '生成设定', count: marketingConfigured ? '已保存' : '待完善' }
                 ].map(item => (
                   <button
                     key={item.id}
@@ -2175,20 +2468,20 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
               {promoSubTab === 'brief' && (
                 <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-100 space-y-3">
                   <div>
-                    <h3 className="text-sm font-black flex items-center gap-2"><Target className="w-4 h-4" />营销资料</h3>
-                    <p className="mt-1 text-[10px] font-medium text-gray-500">为 AI 生成内容提供真实商品依据，不直接决定平台活动与佣金</p>
+                    <h3 className="text-sm font-black flex items-center gap-2"><Target className="w-4 h-4" />AI 生成设定</h3>
+                    <p className="mt-1 text-[10px] font-medium text-gray-500">定义目标人群、使用场景和表达边界，供全部渠道版本复用</p>
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-gray-600 mb-1 block">目标人群</label>
-                    <input type="text" className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs outline-none focus:border-black" placeholder="如：关注健康管理的 30-55 岁人群" />
+                    <input value={marketingAudience} onChange={event => { setMarketingAudience(event.target.value); setMarketingConfigured(false); }} type="text" className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs outline-none focus:border-black" placeholder="如：关注健康管理的 30-55 岁人群" />
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-gray-600 mb-1 block">核心使用场景</label>
-                    <input type="text" className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs outline-none focus:border-black" placeholder="如：日常营养补充、节日送礼" />
+                    <input value={marketingScenario} onChange={event => { setMarketingScenario(event.target.value); setMarketingConfigured(false); }} type="text" className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs outline-none focus:border-black" placeholder="如：日常营养补充、节日送礼" />
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-gray-600 mb-1 block">内容注意事项</label>
-                    <textarea className="h-20 w-full resize-none rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs outline-none focus:border-black" placeholder="填写品牌语气、禁用表述、必须展示的资质或服务信息" />
+                    <textarea value={marketingNotes} onChange={event => { setMarketingNotes(event.target.value); setMarketingConfigured(false); }} className="h-20 w-full resize-none rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs outline-none focus:border-black" placeholder="填写品牌语气、禁用表述、必须展示的资质或服务信息" />
                   </div>
                   <div className="rounded-lg border border-amber-100 bg-amber-50 p-2.5 flex gap-2">
                     <ShieldCheck className="w-4 h-4 shrink-0 text-amber-600" />
@@ -2200,18 +2493,23 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
               <button
                 type="button"
                 onClick={() => {
+                  if (!marketingAudience.trim() || !marketingScenario.trim()) {
+                    setPromoSubTab('brief');
+                    toast.message('请先填写目标人群和核心使用场景');
+                    return;
+                  }
                   setMarketingConfigured(true);
-                  toast.success('推广内容已确认');
+                  toast.success('推广素材已确认');
                 }}
                 className="w-full h-11 rounded-lg bg-black text-[#CCFF00] text-xs font-black flex items-center justify-center gap-1"
               >
                 <Check className="w-4 h-4" />
-                {marketingConfigured ? '推广内容已确认' : '确认推广内容'}
+                {marketingConfigured ? '推广素材已确认' : '确认推广素材'}
               </button>
             </motion.div>
           )}
 
-          {/* TAB 4: 定价策略 */}
+          {/* TAB 2: 策略定价 */}
           {activeTab === 'pricing' && (
             <motion.div
               key="pricing"
@@ -2320,28 +2618,102 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
         </AnimatePresence>
       </div>
 
-      <div className="shrink-0 bg-white/95 backdrop-blur border-t border-gray-200 px-3 pt-2 pb-3 grid grid-cols-[1fr_1.3fr] gap-2">
-        <button
-          onClick={() => toast.success('草稿已保存')}
-          className="h-11 rounded-lg bg-gray-100 text-gray-700 text-xs font-black flex items-center justify-center gap-1"
-        >
-          <Save className="w-4 h-4" />
-          保存草稿
-        </button>
-        <button
-          onClick={() => {
-            if (missingLabels.length) {
-              toast.message(`仍需补充：${missingLabels.join('、')}`);
-              return;
-            }
-            toast.success('商品已提交审核');
-            onBack();
-          }}
-          className="h-11 rounded-lg bg-black text-[#CCFF00] text-xs font-black flex items-center justify-center gap-1 shadow-lg"
-        >
-          <CheckCircle className="w-4 h-4" />
-          提交审核
-        </button>
+      <div className="shrink-0 bg-white/95 backdrop-blur border-t border-gray-200 px-3 pt-2 pb-3">
+        <div aria-live="polite" className={`mb-2 min-h-4 text-center text-[10px] font-bold ${submitFeedback?.tone === 'error' ? 'text-amber-700' : 'text-lime-700'}`}>
+          {submitFeedback?.message || (isSubmitting ? '正在提交审核，请稍候...' : '')}
+        </div>
+        <div className="grid grid-cols-[1fr_1.3fr] gap-2">
+          <button
+            type="button"
+            disabled={draftStatus === 'saving'}
+            aria-live="polite"
+            onClick={() => {
+              setDraftStatus('saving');
+              setSubmitFeedback({ tone: 'success', message: '正在保存当前资料...' });
+              window.setTimeout(() => {
+                setDraftStatus('saved');
+                setSubmitFeedback({ tone: 'success', message: '草稿已保存，可继续编辑' });
+                toast.success('草稿已保存');
+                window.setTimeout(() => {
+                  setDraftStatus('idle');
+                  setSubmitFeedback(null);
+                }, 1800);
+              }, 350);
+            }}
+            className="h-11 rounded-lg bg-gray-100 text-gray-700 text-xs font-black flex items-center justify-center gap-1 disabled:cursor-wait disabled:opacity-70"
+          >
+            <Save className="w-4 h-4" />
+            {draftStatus === 'saving' ? '保存中...' : draftStatus === 'saved' ? '已保存' : '保存草稿'}
+          </button>
+          <button
+            type="button"
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+            onClick={() => {
+              if (isSubmitting) return;
+              if (missingLabels.length) {
+                const firstMissing = missingLabels[0];
+                const targetTab = firstMissing === '基础' ? 'basic' : firstMissing === '定价' ? 'pricing' : firstMissing === '履约' ? 'fulfillment' : 'marketing';
+                setActiveTab(targetTab);
+                setSubmitFeedback({ tone: 'error', message: `请先补充${missingLabels.join('、')}，已切换到「${tabs.find(tab => tab.id === targetTab)?.label}」` });
+                toast.error(`仍需补充：${missingLabels.join('、')}`);
+                return;
+              }
+              setIsSubmitting(true);
+              setSubmitFeedback({ tone: 'success', message: '正在提交审核，请稍候...' });
+              toast.success('商品已提交审核');
+              const submit = () => {
+                if (onSubmitted) onSubmitted({
+              name: formData.name,
+              brand: formData.brand,
+              category: formData.category,
+              productType: formData.productType,
+              barcode: formData.barcode,
+              specs: formData.specs,
+              unit: formData.unit,
+              material: formData.material,
+              weight: formData.weight,
+              origin: formData.origin,
+              description: formData.description,
+              costPrice: formData.costPrice,
+              retailPrice: formData.retailPrice,
+              availableStockQty: formData.availableStockQty,
+              presaleStockQty: formData.presaleStockQty,
+              availableMinOrderQty: formData.availableMinOrderQty,
+              availableDeliveryTime: formData.availableDeliveryTime,
+              presaleMinOrderQty: formData.presaleMinOrderQty,
+              presaleAvailableDate: formData.availableDate,
+              presaleDuration: formData.presaleDuration,
+              presaleDeliveryTime: formData.presaleDeliveryTime,
+              shippingType: formData.shippingType,
+              serviceGuarantees: formData.services,
+              supplyModes: formData.supplyModes,
+              mainAssetCount: materialGroupCounts.main,
+              sceneAssetCount: materialGroupCounts.scene,
+              detailAssetCount: detailImageCount,
+              videoAssetCount: materialGroupCounts.video,
+              marketingMainAssetCount: BASIC_VISUAL_ASSET_GROUPS[0].labels.filter((_, index) => materialAssets[getMaterialSlotId('marketing-main', index)] && materialAssets[getMaterialSlotId('marketing-main', index)] !== 'empty').length,
+              marketingBannerAssetCount: BASIC_VISUAL_ASSET_GROUPS[1].labels.filter((_, index) => materialAssets[getMaterialSlotId('marketing-banner', index)] && materialAssets[getMaterialSlotId('marketing-banner', index)] !== 'empty').length,
+              marketingConfigured,
+              channelVersions,
+              privateOutputCount: privateOutputs.length,
+              videoScriptCount: videoScripts.length,
+              liveScriptCount: liveScripts.length,
+              marketingAudience,
+              marketingScenario,
+              marketingNotes,
+                });
+                else onBack();
+                setIsSubmitting(false);
+              };
+              window.setTimeout(submit, 450);
+            }}
+            className="h-11 rounded-lg bg-black text-[#CCFF00] text-xs font-black flex items-center justify-center gap-1 shadow-lg disabled:cursor-wait disabled:opacity-70"
+          >
+            <CheckCircle className="w-4 h-4" />
+            {isSubmitting ? '提交中...' : '提交审核'}
+          </button>
+        </div>
       </div>
 
       <AnimatePresence>
@@ -3140,6 +3512,120 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
       </AnimatePresence>
 
       <AnimatePresence>
+        {showDetailTemplateLibrary && (
+          <motion.div
+            className="absolute inset-0 z-50 flex items-end bg-black/45"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowDetailTemplateLibrary(false)}
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+              onClick={event => event.stopPropagation()}
+              className="max-h-[84%] w-full overflow-y-auto rounded-t-lg bg-[#F5F7F9] px-4 pb-6 pt-4 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-black text-lime-700">商品详情长图 / AI 创作</p>
+                  <h2 className="mt-0.5 text-base font-black text-gray-950">选择宝贝详情模板</h2>
+                  <p className="mt-1 text-[10px] font-medium text-gray-500">选模板生成详情，也可基于已有详情让 AI 改文案或改设计</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="关闭宝贝详情模板"
+                  onClick={() => setShowDetailTemplateLibrary(false)}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white"
+                >
+                  <X className="h-4 w-4 text-gray-700" />
+                </button>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                {DETAIL_IMAGE_TEMPLATES.map(template => {
+                  const selected = selectedDetailTemplateId === template.id;
+                  return (
+                    <button
+                      key={template.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setSelectedDetailTemplateId(template.id)}
+                      className={`relative min-h-[76px] rounded-lg border p-3 text-left transition-colors ${selected ? 'border-black bg-black text-white' : 'border-gray-200 bg-white text-gray-900'}`}
+                    >
+                      <span className={`flex h-7 w-7 items-center justify-center rounded-md ${selected ? 'bg-white/10 text-[#CCFF00]' : 'bg-lime-50 text-lime-700'}`}>
+                        <NotebookPen className="h-4 w-4" />
+                      </span>
+                      <span className={`mt-2 inline-flex rounded px-1.5 py-0.5 text-[7px] font-black ${selected ? 'bg-white/10 text-[#CCFF00]' : 'bg-lime-50 text-lime-800'}`}>{template.style}</span>
+                      <span className="mt-1 block text-[11px] font-black">{template.label}</span>
+                      <span className={`mt-0.5 block text-[8px] font-medium leading-3 ${selected ? 'text-white/65' : 'text-gray-400'}`}>{template.note}</span>
+                      {selected && <Check className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-[#CCFF00]" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {(() => {
+                const template = DETAIL_IMAGE_TEMPLATES.find(item => item.id === selectedDetailTemplateId) || DETAIL_IMAGE_TEMPLATES[0];
+                return (
+                  <div className="mt-4 border-t border-gray-200 pt-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-black text-gray-800">「{template.label}」详情结构</p>
+                      <span className="rounded bg-lime-50 px-1.5 py-0.5 text-[8px] font-black text-lime-800">{template.style}</span>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {template.sections.map(section => (
+                        <span key={section} className="rounded-full border border-gray-200 bg-white px-2 py-1 text-[8px] font-black text-gray-600">{section}</span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <div className="mt-3 rounded-lg border border-gray-200 bg-white p-2">
+                <label className="block text-[9px] font-black text-gray-700" htmlFor="detail-template-prompt">补充生成要求</label>
+                <input
+                  id="detail-template-prompt"
+                  value={detailTemplatePrompt}
+                  onChange={event => setDetailTemplatePrompt(event.target.value)}
+                  placeholder="例如：突出 24 小时发货与保温性能"
+                  className="mt-1 h-8 w-full rounded-md border border-gray-100 bg-gray-50 px-2 text-[9px] font-medium text-gray-800 outline-none placeholder:text-gray-400 focus:border-lime-400"
+                />
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={detailImageCount === 0}
+                  onClick={() => applyDetailImageTemplate('copy')}
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white text-[10px] font-black text-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <NotebookPen className="h-4 w-4" />AI 改文案
+                </button>
+                <button
+                  type="button"
+                  disabled={detailImageCount === 0}
+                  onClick={() => applyDetailImageTemplate('design')}
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white text-[10px] font-black text-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Sparkles className="h-4 w-4" />AI 改设计
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyDetailImageTemplate('create')}
+                  className="col-span-2 flex h-11 items-center justify-center gap-1.5 rounded-lg bg-black text-[10px] font-black text-[#CCFF00]"
+                >
+                  <Sparkles className="h-4 w-4" />按模板生成详情
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {showMainImageOptimizer && (
           <motion.div
             className="absolute inset-0 z-50 flex items-end bg-black/45"
@@ -3176,66 +3662,32 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                 </button>
               </div>
 
-              <div className="mt-4 overflow-hidden rounded-lg border border-gray-100 bg-white p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-[10px] font-black text-gray-950">AI 对话</p>
-                    <p className="mt-0.5 text-[8px] font-medium text-gray-400">
-                      {knowledgeImageFiles.length ? `可引用知识库中的 ${knowledgeImageFiles.length} 张素材图` : '可描述需要保留的卖点、底色和构图'}
-                    </p>
-                  </div>
-                  {mainImageAiTarget && <span className="rounded bg-lime-50 px-2 py-1 text-[8px] font-black text-lime-800">{mainImageAiTarget.index + 1}/5</span>}
-                </div>
-
-                <div className="mt-2 max-h-32 space-y-2 overflow-y-auto pr-1">
-                  {mainImageConversation.map((message, index) => (
-                    <div key={`${message.role}-${index}`} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                      <p className={`max-w-[86%] rounded-md px-2.5 py-2 text-[9px] font-medium leading-4 ${message.role === 'user' ? 'bg-black text-white' : 'bg-lime-50 text-gray-700'}`}>
-                        {message.text}
-                      </p>
+              {(() => {
+                const preview = mainImageAiTarget ? materialAssetPreviews[getMaterialSlotId('main', mainImageAiTarget.index)] : undefined;
+                return (
+                  <div className="mt-4 flex items-center gap-3 rounded-lg border border-gray-100 bg-white p-3">
+                    {preview ? (
+                      <img src={preview} alt="当前商品主图预览" className="h-16 w-16 shrink-0 rounded-md border border-gray-100 object-cover" />
+                    ) : (
+                      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-lime-50 text-lime-700"><ImageIcon className="h-6 w-6" /></span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[9px] font-black text-gray-500">当前商品预览</p>
+                      <p className="mt-1 truncate text-[11px] font-black text-gray-950">{productName}</p>
+                      <p className="mt-1 text-[9px] font-medium text-gray-400">{mainImageAiTarget?.label || '统一商品展示图'} · 原图保留</p>
                     </div>
-                  ))}
-                </div>
+                    {mainImageAiTarget && <span className="rounded bg-lime-50 px-1.5 py-1 text-[8px] font-black text-lime-800">{mainImageAiTarget.index + 1}/5</span>}
+                  </div>
+                );
+              })()}
 
-                <div className="mt-2 flex gap-2">
-                  <input
-                    value={mainImageAiPrompt}
-                    onChange={event => setMainImageAiPrompt(event.target.value)}
-                    onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); sendMainImageAiPrompt(); } }}
-                    placeholder="例如：纯白底，突出杯盖和保温卖点"
-                    className="h-9 min-w-0 flex-1 rounded-md border border-gray-200 bg-gray-50 px-2.5 text-[10px] font-medium text-gray-800 outline-none placeholder:text-gray-400 focus:border-lime-400"
-                  />
-                  <button
-                    type="button"
-                    onClick={sendMainImageAiPrompt}
-                    disabled={!mainImageAiPrompt.trim()}
-                    className="flex h-9 shrink-0 items-center gap-1 rounded-md bg-black px-3 text-[9px] font-black text-[#CCFF00] disabled:opacity-35"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />发送
-                  </button>
-                </div>
-
-                <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
-                  {['纯白电商主图', '主体居中', '突出包装细节'].map(prompt => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => setMainImageAiPrompt(prompt)}
-                      className="shrink-0 rounded-full border border-gray-200 bg-white px-2 py-1 text-[8px] font-black text-gray-500"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4 overflow-hidden rounded-lg border border-gray-100 bg-white">
+              <div className="mt-3 overflow-hidden rounded-lg border border-gray-100 bg-white">
                 <div className="border-b border-gray-100 p-3">
                   <p className="text-[10px] font-black text-gray-950">处理范围</p>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     {[
-                      { id: 'current', label: '当前主图', note: '仅优化当前选中的图片' },
-                      { id: 'all', label: '全部 5 张', note: '统一主图组视觉口径' }
+                      { id: 'current', label: '当前主图', note: '仅处理当前图片' },
+                      { id: 'all', label: '全部 5 张', note: '统一主图视觉口径' }
                     ].map(option => {
                       const selected = mainImageOptimizeScope === option.id;
                       return (
@@ -3281,7 +3733,7 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                 </div>
 
                 <div className="p-3">
-                  <p className="text-[10px] font-black text-gray-950">产品图优化</p>
+                  <p className="text-[10px] font-black text-gray-950">优化方向</p>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     {['智能抠图', '主体居中', '增强清晰度', '去除杂物'].map(option => {
                       const selected = mainImageEnhancements.includes(option);
@@ -3299,6 +3751,51 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                       );
                     })}
                   </div>
+                </div>
+              </div>
+
+              <div className="mt-3 rounded-lg border border-gray-100 bg-white p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-black text-gray-950">AI 对话</p>
+                  <span className="text-[8px] font-medium text-gray-400">可补充保留的卖点和构图</span>
+                </div>
+                <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
+                  {['纯白电商主图', '主体居中', '突出包装细节', '保留产品真实比例'].map(prompt => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => setMainImageAiPrompt(prompt)}
+                      className="shrink-0 rounded-full border border-gray-200 bg-white px-2 py-1 text-[8px] font-black text-gray-500"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+                {mainImageConversation.length > 0 && (
+                  <div className="mt-2 max-h-20 space-y-2 overflow-y-auto pr-1">
+                    {mainImageConversation.map((message, index) => (
+                      <div key={`${message.role}-${index}`} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                        <p className={`max-w-[86%] rounded-md px-2.5 py-1.5 text-[9px] font-medium leading-4 ${message.role === 'user' ? 'bg-black text-white' : 'bg-lime-50 text-gray-700'}`}>{message.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="mt-2 flex gap-2">
+                  <input
+                    value={mainImageAiPrompt}
+                    onChange={event => setMainImageAiPrompt(event.target.value)}
+                    onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); sendMainImageAiPrompt(); } }}
+                    placeholder="输入想保留或调整的内容"
+                    className="h-9 min-w-0 flex-1 rounded-md border border-gray-200 bg-gray-50 px-2.5 text-[10px] font-medium text-gray-800 outline-none placeholder:text-gray-400 focus:border-lime-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={sendMainImageAiPrompt}
+                    disabled={!mainImageAiPrompt.trim()}
+                    className="flex h-9 shrink-0 items-center gap-1 rounded-md bg-black px-3 text-[9px] font-black text-[#CCFF00] disabled:opacity-35"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />发送
+                  </button>
                 </div>
               </div>
 
@@ -3588,7 +4085,7 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
               <div className="mb-3 flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-black text-gray-950">版本记录</h2>
-                  <p className="text-[10px] font-medium text-gray-500">查看标准详情母版的修改与恢复记录</p>
+                  <p className="text-[10px] font-medium text-gray-500">查看基础资料中商品详情的修改与恢复记录</p>
                 </div>
                 <button
                   type="button"
@@ -3600,11 +4097,11 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                 </button>
               </div>
 
-              {!detailGenerated ? (
+              {!detailMasterReady ? (
                 <div className="rounded-lg border border-dashed border-gray-200 bg-white p-6 text-center">
                   <Clock3 className="mx-auto w-6 h-6 text-gray-300" />
                   <p className="mt-2 text-xs font-black text-gray-700">暂无版本记录</p>
-                  <p className="mt-1 text-[10px] font-medium text-gray-500">创建标准详情母版后，系统会自动保存修改记录。</p>
+                  <p className="mt-1 text-[10px] font-medium text-gray-500">在基础资料创建商品详情后，系统会自动保存修改记录。</p>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -3619,13 +4116,13 @@ export function MiniSelfUpload({ onBack }: MiniSelfUploadProps) {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <p className="text-[11px] font-black text-gray-900">标准详情母版 {item.version}</p>
+                          <p className="text-[11px] font-black text-gray-900">基础商品详情 {item.version}</p>
                           {item.current && <span className="rounded bg-white px-1.5 py-0.5 text-[8px] font-black text-lime-700">当前</span>}
                         </div>
                         <p className="mt-0.5 truncate text-[9px] font-medium text-gray-500">{item.note} · {item.time}</p>
                       </div>
                       {item.current ? (
-                        <button type="button" onClick={() => toast.message('正在预览当前母版')} className="h-8 shrink-0 rounded-lg border border-gray-200 bg-white px-3 text-[9px] font-black text-gray-600">预览</button>
+                        <button type="button" onClick={() => toast.message('正在预览基础商品详情')} className="h-8 shrink-0 rounded-lg border border-gray-200 bg-white px-3 text-[9px] font-black text-gray-600">预览</button>
                       ) : (
                         <button type="button" onClick={() => toast.success(`已恢复到 ${item.version}`)} className="h-8 shrink-0 rounded-lg bg-black px-3 text-[9px] font-black text-[#CCFF00]">恢复</button>
                       )}

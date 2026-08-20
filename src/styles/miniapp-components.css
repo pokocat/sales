@@ -1,0 +1,128 @@
+/* Semantic miniapp components. Use these classes for new or migrated screens. */
+.mini-order-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border: 1px solid var(--mini-brand);
+  border-radius: var(--mini-radius-card);
+  background: var(--mini-surface);
+  box-shadow: var(--mini-shadow-card);
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.mini-order-card:hover {
+  border-color: var(--mini-ink);
+}
+
+.mini-order-card--urgent {
+  border-left: 4px solid var(--mini-danger);
+  box-shadow: 0 8px 20px rgba(239, 68, 68, 0.14);
+}
+
+.mini-order-card--high {
+  border-left: 4px solid var(--mini-warning);
+  box-shadow: 0 8px 20px rgba(251, 146, 60, 0.12);
+}
+
+.mini-order-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mini-control-gap);
+  padding: var(--mini-order-padding);
+  background: var(--mini-surface);
+}
+
+.mini-order-image {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid var(--mini-brand-line);
+  border-radius: var(--mini-radius-image);
+  background: #f3f4f6;
+  box-shadow: var(--mini-shadow-image);
+  transition: border-color 150ms ease;
+}
+
+.mini-order-card:hover .mini-order-image {
+  border-color: var(--mini-ink);
+}
+
+.mini-order-status,
+.mini-order-source {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1rem;
+}
+
+.mini-order-status {
+  gap: 2px;
+  padding: 2px 6px;
+  border-radius: var(--mini-radius-chip);
+  white-space: nowrap;
+}
+
+.mini-order-source {
+  max-width: 58px;
+  padding: 2px 6px;
+  border-radius: var(--mini-radius-source);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-order-actions {
+  display: flex;
+  gap: var(--mini-control-gap);
+}
+
+.mini-button {
+  display: flex;
+  flex: 1 1 0%;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: var(--mini-control-height);
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: var(--mini-radius-control);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+
+.mini-button--secondary {
+  border: 1px solid var(--mini-line);
+  background: var(--mini-surface);
+  color: #374151;
+  box-shadow: var(--mini-shadow-control);
+}
+
+.mini-button--secondary:hover {
+  border-color: var(--mini-ink);
+  background: #f9fafb;
+}
+
+.mini-button--primary {
+  flex-grow: 1.25;
+  border: 1px solid var(--mini-ink);
+  background: var(--mini-ink);
+  color: var(--mini-brand);
+  box-shadow: var(--mini-shadow-primary);
+  font-weight: 900;
+}
+
+.mini-button:focus-visible {
+  outline: 2px solid var(--mini-brand-hover);
+  outline-offset: 2px;
+}

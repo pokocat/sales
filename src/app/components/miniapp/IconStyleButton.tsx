@@ -13,6 +13,7 @@ export function IconStyleButton({
   badge,
   onClick,
 }: IconStyleButtonProps) {
+  const isChannelStores = name === "多平台店铺";
   const shouldShowBadge =
     badge !== undefined && badge !== null && badge !== 0 && badge !== "";
 
@@ -22,8 +23,16 @@ export function IconStyleButton({
       className="relative flex flex-col items-center gap-2 text-center active:scale-95 transition-transform"
       onClick={onClick}
     >
-      <div className="w-14 h-14 rounded-2xl bg-white border border-gray-200 shadow-sm flex items-center justify-center">
-        <Icon className="w-7 h-7 text-black stroke-[1.8px]" />
+      <div
+        className={`w-14 h-14 rounded-2xl border shadow-sm flex items-center justify-center ${
+          isChannelStores ? "bg-black border-black" : "bg-white border-gray-200"
+        }`}
+      >
+        <Icon
+          className={`w-7 h-7 stroke-[1.8px] ${
+            isChannelStores ? "text-[#CCFF00]" : "text-black"
+          }`}
+        />
         {shouldShowBadge && (
           <div className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-black text-[#CCFF00] text-[9px] font-black flex items-center justify-center px-1 border-2 border-white z-20">
             {typeof badge === "number" && badge > 99 ? "99+" : badge}

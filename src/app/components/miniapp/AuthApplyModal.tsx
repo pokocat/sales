@@ -58,19 +58,24 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
   const [applicantPhone, setApplicantPhone] = useState("");
   const [businessArea, setBusinessArea] = useState("");
   const [showWecomJump, setShowWecomJump] = useState(false);
+  const [activeTab, setActiveTab] = useState<"intro" | "apply">("intro");
+  const [selectedProjectId, setSelectedProjectId] = useState(
+    projectContext?.currentProjectId || product.projectId || ""
+  );
 
   const authRequirements = product.authRequirements || {};
   const isApplying = product.authStatus === "applying";
-  const projectName = product.authProject || product.projectName || projectContext?.currentProjectName || "项目授权待确认";
+  const baseProjectName = product.authProject || product.projectName || projectContext?.currentProjectName || "项目授权待确认";
   const isMultiProject = projectContext?.mode === "multi";
 
   const projectInfo = projectMarketData.find(project =>
-    project.id === projectContext?.currentProjectId ||
-    project.id === product.projectId ||
-    project.name === projectName ||
+    project.id === selectedProjectId ||
+    project.name === baseProjectName ||
     project.name === product.authProject ||
     project.name === product.projectName
   );
+  const projectName = projectInfo?.name || baseProjectName;
+  const availableProjectOptions = projectMarketData.filter(project => project.id);
   const inviterLevel = projectContext?.inviterLevel || "D2";
   const applicantBossLevel = projectContext?.applicantBossLevel ?? 3;
   const levelOrder: Record<string, number> = { D1: 1, D2: 2, D3: 3, D4: 4, D5: 5 };
@@ -154,6 +159,11 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
       return;
     }
 
+    if (activeTab === "intro") {
+      setActiveTab("apply");
+      return;
+    }
+
     if (!applicantName.trim() || !applicantPhone.trim()) {
       toast.error("请填写申请人和联系方式");
       return;
@@ -189,7 +199,7 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
       expectedMonthlyVolume: expectedVolume,
       channels: selectedChannels,
       businessLicense: hasLicense ? "已上传" : undefined,
-      requestedLevel,
+      requestedLevel: selectedLevel.id,
       applicantName,
       applicantPhone,
       businessArea,
@@ -208,6 +218,7 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
     setApplicantName("");
     setApplicantPhone("");
     setBusinessArea("");
+    setActiveTab("intro");
     onClose();
   };
 
@@ -236,23 +247,46 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
           >
             <div className="bg-white rounded-t-3xl shadow-2xl overflow-hidden flex flex-col" style={{ maxHeight: '90vh' }}>
               {/* 头部 */}
-              <div className="bg-gradient-to-r from-gray-950 to-black px-5 py-4 flex items-center justify-between border-b border-[#CCFF00]/20">
+              <div className="bg-white px-5 py-4 flex items-center justify-between border-b border-gray-100">
                 <div className="flex items-center gap-2">
-                  <Lock className="w-5 h-5 text-[#CCFF00]" />
-		                  <h3 className="text-[15px] font-bold text-white">
-		                    {isApplying ? "代理层级申请进度" : "申请项目代理层级"}
-		                  </h3>
+                  <Lock className="w-5 h-5 text-[#6a8f00]" />
+	                  <h3 className="text-[15px] font-bold text-gray-900">
+	                    {isApplying ? "代理层级申请进度" : "申请项目代理层级"}
+	                  </h3>
                 </div>
                 <button
                   onClick={handleClose}
-                  className="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20 transition-colors"
+                  className="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center hover:bg-gray-200 transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
+              {!isApplying && (
+                <div className="px-5 pt-3 bg-white border-b border-gray-100">
+                  <div role="tablist" aria-label="代理申请步骤" className="grid grid-cols-2 gap-1 rounded-xl bg-gray-50 p-1">
+                    {[
+                      { id: "intro" as const, label: "项目介绍" },
+                      { id: "apply" as const, label: "申请代理" },
+                    ].map(tab => (
+                      <button
+                        key={tab.id}
+                        role="tab"
+                        aria-selected={activeTab === tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`h-9 rounded-lg text-[12px] font-black transition-colors ${
+                          activeTab === tab.id ? "bg-black text-[#CCFF00]" : "text-gray-500"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
 	              {/* 滚动内容 */}
-		              <div className={`flex-1 overflow-y-auto ${isApplying ? "p-3 space-y-2" : "p-5 space-y-4"}`}>
+	              <div className={`flex-1 overflow-y-auto ${isApplying ? "p-3 space-y-2" : "p-5 space-y-4 pb-28"}`}>
 	                  {isApplying ? (
 	                    <div className="space-y-2">
 		                      <div className="bg-black rounded-xl px-3 py-2.5 text-white">
@@ -377,6 +411,8 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
                     </div>
                   ) : (
                     <>
+	                {activeTab === "intro" && (
+	                  <>
 	                {/* 商品信息 */}
 	                <div className="flex gap-3 bg-gray-50 rounded-xl p-3">
                   <div className="w-16 h-16 bg-white rounded-lg overflow-hidden shrink-0">
@@ -393,31 +429,31 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
                     {/* 项目转化介绍 */}
                     {projectInfo && (
                       <div className="rounded-xl border border-gray-100 bg-white overflow-hidden">
-                        <div className="p-3 bg-gradient-to-br from-black to-gray-900 text-white">
+                        <div className="p-3 bg-gray-50 border-b border-gray-100">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 mb-1">
                                 <span className="text-[15px]">{projectInfo.supplierLogo}</span>
-                                <h4 className="text-[14px] font-black text-[#CCFF00] truncate">{projectInfo.name}</h4>
+                                <h4 className="text-[14px] font-black text-gray-900 truncate">{projectInfo.name}</h4>
                               </div>
-                              <p className="text-[10px] text-white/70 leading-relaxed line-clamp-2">{projectInfo.description}</p>
+                              <p className="text-[10px] text-gray-500 leading-relaxed line-clamp-2">{projectInfo.description}</p>
                             </div>
-                            <span className="px-2 py-1 rounded-full bg-[#CCFF00] text-black text-[9px] font-black shrink-0">
-                              {projectInfo.slogan}
+                            <span className="px-2 py-1 rounded-full bg-[#CCFF00]/25 text-[#587500] text-[9px] font-black shrink-0">
+                              {isApplying ? "审核中" : "可申请"}
                             </span>
                           </div>
                           <div className="grid grid-cols-3 gap-2 mt-3">
-                            <div className="rounded-lg bg-white/10 p-2">
-                              <div className="text-[8px] text-white/45">利润区间</div>
-                              <div className="text-[12px] font-black text-white">{projectInfo.profitRange[0]}-{projectInfo.profitRange[1]}%</div>
+                            <div className="rounded-lg bg-white p-2 border border-gray-100">
+                              <div className="text-[8px] text-gray-500">参考毛利率</div>
+                              <div className="text-[12px] font-black text-gray-900">{projectInfo.profitRange[0]}-{projectInfo.profitRange[1]}%</div>
                             </div>
-                            <div className="rounded-lg bg-white/10 p-2">
-                              <div className="text-[8px] text-white/45">商品规模</div>
-                              <div className="text-[12px] font-black text-white">{projectInfo.productsCount}</div>
+                            <div className="rounded-lg bg-white p-2 border border-gray-100">
+                              <div className="text-[8px] text-gray-500">可经营商品</div>
+                              <div className="text-[12px] font-black text-gray-900">{projectInfo.productsCount} 款</div>
                             </div>
-                            <div className="rounded-lg bg-white/10 p-2">
-                              <div className="text-[8px] text-white/45">代理数量</div>
-                              <div className="text-[12px] font-black text-white">{projectInfo.joinedAgents}</div>
+                            <div className="rounded-lg bg-white p-2 border border-gray-100">
+                              <div className="text-[8px] text-gray-500">当前代理</div>
+                              <div className="text-[12px] font-black text-gray-900">{projectInfo.joinedAgents} 人</div>
                             </div>
                           </div>
                         </div>
@@ -446,7 +482,7 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
                             })}
                           </div>
                           <div className="flex flex-wrap gap-1.5">
-                            {projectInfo.tags.slice(0, 4).map(tag => (
+                            {projectInfo.tags.filter(tag => tag !== "已加入").slice(0, 4).map(tag => (
                               <span key={tag} className="px-2 py-1 rounded-md bg-[#CCFF00]/20 text-black text-[9px] font-black">
                                 {tag}
                               </span>
@@ -455,28 +491,45 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
                         </div>
                       </div>
                     )}
+	                  </>
+	                )}
 
-		                {/* 项目代理申请对象 */}
-		                <div className="bg-black rounded-xl p-3 text-white">
-		                  <div className="flex items-center justify-between gap-2 mb-2">
-		                    <div className="text-[10px] text-white/50 font-bold">项目代理申请对象</div>
-		                    <span className="px-1.5 py-0.5 rounded bg-[#CCFF00] text-black text-[8px] font-black">
-		                      {isMultiProject ? "多项目模式" : "单项目模式"}
-		                    </span>
-		                  </div>
-		                  <div className="text-[13px] font-black text-[#CCFF00] truncate">{projectName}</div>
-		                  <div className="mt-1 text-[10px] text-white/60 leading-relaxed">
-		                    本次申请按项目代理层级 D1-D5 审核，通过后获得该项目下商品经营权限。
-		                  </div>
-		                  {isMultiProject && (
-		                    <div className="mt-2 text-[9px] text-white/50">
-		                      当前可切换 {projectContext?.availableProjectsCount || 0} 个项目，每个项目的代理层级独立申请、独立审核。
-		              </div>
-			            )}
-			          </div>
+	                {activeTab === "apply" && (
+	                  <>
+	                {/* 项目代理申请对象 */}
+	                <div className="rounded-xl border border-gray-200 bg-white p-3">
+	                  <div className="flex items-center justify-between gap-2 mb-2">
+	                    <div className="text-[10px] text-gray-500 font-bold">申请项目</div>
+	                    <span className="px-1.5 py-0.5 rounded bg-[#CCFF00]/25 text-[#587500] text-[8px] font-black">
+	                      {isApplying ? "审核中" : "可申请"}
+	                    </span>
+	                  </div>
+	                  {isMultiProject && availableProjectOptions.length > 1 ? (
+	                    <select
+	                      value={projectInfo?.id || selectedProjectId}
+	                      onChange={(event) => setSelectedProjectId(event.target.value)}
+	                      className="w-full h-10 rounded-lg border border-gray-200 bg-gray-50 px-3 text-[13px] font-black text-gray-900 focus:border-black focus:outline-none"
+	                      aria-label="选择申请项目"
+	                    >
+	                      {availableProjectOptions.map(option => (
+	                        <option key={option.id} value={option.id}>{option.name}</option>
+	                      ))}
+	                    </select>
+	                  ) : (
+	                    <div className="text-[13px] font-black text-gray-900 truncate">{projectName}</div>
+	                  )}
+	                  <div className="mt-2 text-[10px] text-gray-500 leading-relaxed">
+	                    通过审核后，获得该项目下商品经营权限；每个项目的代理层级独立申请、独立审核。
+	                  </div>
+	                  {isMultiProject && (
+	                    <div className="mt-2 text-[9px] text-gray-400">
+	                      可切换 {projectContext?.availableProjectsCount || availableProjectOptions.length} 个项目
+	                    </div>
+	                  )}
+	                </div>
 
 		                {/* D1-D5 代理层级 */}
-		                {!isApplying && (
+	                {!isApplying && (
                       <div>
 	                        <div className="flex items-center justify-between mb-2">
 	                          <label className="text-[11px] font-bold text-gray-700">申请代理层级 *</label>
@@ -485,11 +538,11 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
                             </span>
 	                        </div>
                           <div className="mb-2 rounded-lg bg-gray-50 border border-gray-100 px-2.5 py-2 text-[10px] text-gray-600 leading-relaxed">
-                            项目开放 {configuredLevels.map(level => level.id).join("/")}；邀请人 {inviterLevel}；{levelLimitedReason || "当前可申请层级已按后台项目模式配置过滤"}
+                            可申请 {visibleLevels.map(level => level.id).join("、")}。{levelLimitedReason || "选择层级后查看对应条件与权益"}
                           </div>
 	                        <div className={`grid gap-1.5 ${visibleLevels.length >= 4 ? "grid-cols-4" : visibleLevels.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
 	                          {visibleLevels.map(level => {
-	                            const isSelected = requestedLevel === level.id;
+                            const isSelected = selectedLevel.id === level.id;
 	                            return (
 	                              <button
 	                                key={level.id}
@@ -502,6 +555,7 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
                               >
                                 <span className="text-[12px] font-black leading-none">{level.id}</span>
                                 <span className="text-[8px] font-bold leading-none max-w-full px-0.5 truncate">{level.name}</span>
+                                {isSelected && <span className="text-[7px] font-black leading-none">已选</span>}
                               </button>
                             );
                           })}
@@ -533,6 +587,9 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
                           </div>
                           <div className="mt-2 text-[10px] text-gray-600 leading-relaxed">
                             {selectedLevel.benefits}
+                          </div>
+                          <div className="mt-2 pt-2 border-t border-gray-200 text-[9px] text-gray-500">
+                            保证金：{projectInfo?.deposit === 0 ? "零门槛" : `¥${(projectInfo?.deposit || 0).toLocaleString()}`} · 审核通过后生效
                           </div>
                         </div>
                       </div>
@@ -682,22 +739,24 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
 		                  )}
 	                </button>
 		              </div>
-		            )}
+	            )}
+	                  </>
+	                )}
                     </>
                   )}
 		          </div>
 
 	              {/* 底部按钮 */}
-	              <div className={`${isApplying ? "p-3" : "p-5"} border-t border-gray-100 bg-white`}>
-		                <button
-		                  onClick={handleConfirm}
-		                  className={`${isApplying ? "h-10" : "h-12"} w-full rounded-xl bg-black text-[#CCFF00] text-[14px] font-bold transition-all active:scale-95 hover:shadow-lg`}
-		                >
-			                  {isApplying ? "知道了" : "提交代理层级申请"}
-			                </button>
-			                <p className={`${isApplying ? "hidden" : "block"} text-[9px] text-gray-500 text-center mt-2`}>
-			                  {isApplying ? "审核结果会同步到商品卡状态" : "提交后由项目方按 D1-D5 规则审核，通常1-3个工作日内给出结果"}
-			                </p>
+	              <div className={`${isApplying ? "p-3" : "p-4"} border-t border-gray-100 bg-white pb-[calc(1rem+env(safe-area-inset-bottom))]`}>
+	                <button
+	                  onClick={handleConfirm}
+	                  className={`${isApplying ? "h-10" : "h-12"} w-full rounded-xl bg-black text-[#CCFF00] text-[14px] font-bold transition-all active:scale-95 hover:shadow-lg`}
+	                >
+	                  {isApplying ? "知道了" : activeTab === "intro" ? "去申请代理" : `提交 ${selectedLevel.id} 代理申请`}
+	                </button>
+	                <p className={`${isApplying ? "hidden" : "block"} text-[9px] text-gray-500 text-center mt-2`}>
+	                  {isApplying ? "审核结果会同步到商品卡状态" : activeTab === "intro" ? "先了解项目规则，再选择适合的代理等级" : "提交后由项目方审核，通常 1-3 个工作日内反馈"}
+	                </p>
 	              </div>
                   {showWecomJump && (
                     <div className="absolute inset-0 z-20 bg-black/55 flex items-end">

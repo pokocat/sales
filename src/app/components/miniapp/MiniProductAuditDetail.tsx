@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import {
@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { MiniProductDetail } from './MiniProductDetail';
+import { MiniSelfUpload, type MiniSelfUploadInitialValues } from './MiniSelfUpload';
 
 interface AuditProduct {
   id: string;
@@ -69,27 +70,48 @@ type AuditEditData = {
   name: string;
   brand: string;
   category: string;
+  productType: string;
   barcode: string;
   specs: string;
   unit: string;
   material: string;
+  weight: string;
   origin: string;
   description: string;
   cost: string;
   retail: string;
   stock: string;
   presaleStock: string;
+  availableMinOrderQty: string;
+  availableDeliveryTime: string;
+  presaleMinOrderQty: string;
+  presaleAvailableDate: string;
+  presaleDuration: string;
+  presaleDeliveryTime: string;
+  shippingType: string;
+  supplyModes: string[];
+  serviceGuarantees: string[];
   mainAssets: number;
   sceneAssets: number;
   detailAssets: number;
   videoAssets: number;
+  marketingMainAssets: number;
+  marketingBannerAssets: number;
+  marketingConfigured: boolean;
+  channelVersions: string[];
+  privateOutputCount: number;
+  videoScriptCount: number;
+  liveScriptCount: number;
+  marketingAudience: string;
+  marketingScenario: string;
+  marketingNotes: string;
 };
 
 const auditEditTabs = [
-  { id: 'basic', label: '基础资料', icon: FileText },
-  { id: 'assets', label: '商品内容', icon: ImageIcon },
-  { id: 'fulfillment', label: '履约价格', icon: Truck },
-  { id: 'review', label: '审核结论', icon: ClipboardCheck },
+  { id: 'basic', label: '商品基础', icon: FileText },
+  { id: 'pricing', label: '策略定价', icon: CircleDollarSign },
+  { id: 'fulfillment', label: '供应履约', icon: Truck },
+  { id: 'marketing', label: '推广素材', icon: ImageIcon },
 ] as const;
 
 function AuditEditWorkspace({
@@ -205,6 +227,135 @@ function AuditEditWorkspace({
   );
 }
 
+/** 审核编辑复用商品上货的模块、字段和素材结构，仅增加审核结论。 */
+function AuditUploadEditWorkspace({
+  data,
+  requiredIssueCount,
+  onChange,
+  onPreview,
+  onApprove,
+}: {
+  data: AuditEditData;
+  requiredIssueCount: number;
+  onChange: (next: AuditEditData) => void;
+  onPreview: () => void;
+  onApprove: () => void;
+}) {
+  type AssetKey = 'mainAssets' | 'sceneAssets' | 'detailAssets' | 'videoAssets' | 'marketingMainAssets' | 'marketingBannerAssets';
+  const [activeTab, setActiveTab] = useState<(typeof auditEditTabs)[number]['id']>('basic');
+  const [activeSupply, setActiveSupply] = useState<'available' | 'presale'>('available');
+  const [activeChannel, setActiveChannel] = useState('通用素材');
+  const uploadInputRef = useRef<HTMLInputElement>(null);
+  const [uploadTarget, setUploadTarget] = useState<AssetKey>('mainAssets');
+  const update = (key: keyof AuditEditData, value: AuditEditData[keyof AuditEditData]) => onChange({ ...data, [key]: value });
+  const updateText = (key: keyof AuditEditData, value: string) => update(key, value);
+  const profit = Math.max(0, Number(data.retail || 0) - Number(data.cost || 0));
+  const margin = Number(data.retail || 0) ? Math.round((profit / Number(data.retail)) * 100) : 0;
+
+  const uploadAssets = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const count = event.target.files?.length || 0;
+    if (!count) return;
+    const next = Math.min(5, data[uploadTarget] + count);
+    update(uploadTarget, next);
+    toast.success(`已上传 ${Math.min(count, 5 - data[uploadTarget])} 个素材`);
+    event.target.value = '';
+  };
+
+  const toggleSupply = (mode: 'available' | 'presale') => {
+    const next = data.supplyModes.includes(mode)
+      ? data.supplyModes.filter((item) => item !== mode)
+      : [...data.supplyModes, mode];
+    update('supplyModes', next);
+    setActiveSupply(mode);
+  };
+
+  const toggleGuarantee = (value: string) => {
+    const next = data.serviceGuarantees.includes(value)
+      ? data.serviceGuarantees.filter((item) => item !== value)
+      : [...data.serviceGuarantees, value];
+    update('serviceGuarantees', next);
+  };
+
+  const AssetGroup = ({
+    label,
+    description,
+    assetKey,
+    labels,
+    required = false,
+    format,
+  }: {
+    label: string;
+    description: string;
+    assetKey: AssetKey;
+    labels: string[];
+    required?: boolean;
+    format: 'square' | 'portrait' | 'banner';
+  }) => {
+    const slotClass = format === 'banner' ? 'w-[176px] aspect-[16/7]' : format === 'portrait' ? 'w-[112px] aspect-[3/4]' : 'w-[116px] aspect-square';
+    return (
+      <section className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start gap-2">
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-lime-50 text-lime-700"><ImageIcon className="h-4 w-4" /></span>
+            <div>
+              <div className="flex items-center gap-1.5"><h3 className="text-[13px] font-black text-gray-950">{label}</h3>{required && <span className="rounded bg-[#CCFF00] px-1 py-0.5 text-[8px] font-black text-black">必填</span>}</div>
+              <p className="mt-0.5 text-[9px] font-medium text-gray-400">{description}</p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-1"><span className="text-[9px] font-black text-gray-500">{data[assetKey]}/{labels.length}</span><button type="button" onClick={() => { setUploadTarget(assetKey); uploadInputRef.current?.click(); }} className="flex h-7 items-center gap-1 rounded-md border border-gray-200 bg-white px-2 text-[9px] font-black text-gray-700"><Upload className="h-3.5 w-3.5" />上传</button></div>
+        </div>
+        <div className="mt-3 -mr-3 overflow-hidden"><div className="flex snap-x gap-2 overflow-x-auto pr-3 no-scrollbar">
+          {labels.map((slot, index) => {
+            const filled = index < data[assetKey];
+            return <button key={slot} type="button" onClick={() => { setUploadTarget(assetKey); uploadInputRef.current?.click(); }} className={`relative flex shrink-0 snap-start flex-col items-center justify-center rounded-md border border-dashed text-center ${slotClass} ${filled ? 'border-lime-300 bg-lime-50 text-lime-700' : 'border-gray-200 bg-gray-50 text-gray-400'}`}>
+              <span className="absolute right-2 top-2 text-[8px] font-black">{index + 1}/{labels.length}</span>
+              {filled ? <Check className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
+              <span className="mt-1 px-1 text-[9px] font-black">{filled ? '已上传' : slot}</span>
+              {filled && <span className="absolute bottom-1.5 rounded bg-black px-1.5 py-0.5 text-[8px] font-black text-[#CCFF00]">AI优化</span>}
+            </button>;
+          })}
+        </div></div>
+        {data[assetKey] < labels.length && <button type="button" onClick={() => { update(assetKey, labels.length); toast.success(`已创建「${label}」AI 补齐任务`); }} className="mt-3 flex h-8 w-full items-center justify-center gap-1 rounded-md bg-black text-[10px] font-black text-[#CCFF00]"><Sparkles className="h-3.5 w-3.5" />AI 补齐素材</button>}
+      </section>
+    );
+  };
+
+  const InputField = ({ label, field, placeholder, numeric = false }: { label: string; field: keyof AuditEditData; placeholder: string; numeric?: boolean }) => (
+    <label className="block">
+      <span className="mb-1.5 block text-[10px] font-bold text-gray-700">{label}</span>
+      <input inputMode={numeric ? 'numeric' : undefined} value={data[field] as string} onChange={(event) => updateText(field, event.target.value)} placeholder={placeholder} className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-[11px] font-bold text-gray-900 outline-none placeholder:text-gray-400 focus:border-black" />
+    </label>
+  );
+
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-[#F5F7F9]">
+      <div className="shrink-0 border-b border-gray-200 bg-white px-4 pb-3 pt-4">
+        <div className="flex items-start justify-between gap-3 pr-24"><div><p className="text-[10px] font-black text-lime-700">商品审核 / 编辑模式</p><h2 className="mt-0.5 text-[18px] font-black text-gray-950">编辑审核资料</h2><p className="mt-1 text-[10px] font-medium text-gray-400">字段、素材和履约配置与商品上货页保持一致</p></div><span className="mt-1 shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[9px] font-black text-amber-700">待审核</span></div>
+        <div className="mt-3 grid grid-cols-4 gap-1 rounded-lg border border-gray-200 bg-gray-50 p-1">
+          {auditEditTabs.map((tab) => { const Icon = tab.icon; const active = activeTab === tab.id; return <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} className={`flex h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md text-[8px] font-black ${active ? 'bg-black text-[#CCFF00]' : 'text-gray-500'}`}><Icon className="h-3.5 w-3.5" /><span className="truncate">{tab.label}</span></button>; })}
+        </div>
+      </div>
+
+      <input ref={uploadInputRef} type="file" multiple accept="image/*,video/*" onChange={uploadAssets} className="hidden" />
+      <div className="min-h-0 flex-1 overflow-y-auto p-3 pb-24 no-scrollbar">
+        {activeTab === 'basic' && <div className="space-y-3">
+          <AssetGroup label="商品主图" description="800 × 800 px · JPG/PNG · 单张不超过 10 MB" assetKey="mainAssets" labels={['封面主图', '白底展示', '细节展示', '多角度展示', '核心卖点']} required format="square" />
+          <section className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm"><div className="mb-3 flex items-center gap-2"><FileText className="h-4 w-4" /><h3 className="text-[13px] font-black">基础属性</h3></div><div className="space-y-3"><InputField label="商品标题" field="name" placeholder="输入商品标题（建议 30 字以内）" /><div className="grid grid-cols-2 gap-3"><InputField label="商品类目" field="category" placeholder="选择商品类目" /><label><span className="mb-1.5 block text-[10px] font-bold text-gray-700">商品类型</span><select value={data.productType} onChange={(event) => updateText('productType', event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-[11px] font-bold text-gray-900 outline-none"><option>普通实物</option><option>组合商品</option><option>虚拟商品</option><option>服务商品</option></select></label></div><div className="grid grid-cols-2 gap-3"><InputField label="品牌" field="brand" placeholder="输入或选择品牌" /><InputField label="商品条形码" field="barcode" placeholder="扫描或输入条形码" /></div><div className="grid grid-cols-2 gap-3"><InputField label="规格型号" field="specs" placeholder="如：500ml" /><InputField label="计量单位" field="unit" placeholder="如：个、件、瓶" /></div><div className="grid grid-cols-2 gap-3"><InputField label="材质成分" field="material" placeholder="如：304 不锈钢" /><InputField label="物流重量" field="weight" placeholder="如：0.38 kg" /></div><InputField label="产地 / 发货地" field="origin" placeholder="如：浙江永康" /><label><span className="mb-1.5 block text-[10px] font-bold text-gray-700">推荐语 / 核心卖点</span><textarea value={data.description} onChange={(event) => updateText('description', event.target.value)} placeholder="填写可用于详情页与营销素材的推荐语、核心卖点..." className="h-20 w-full resize-none rounded-lg border border-gray-200 bg-gray-50 p-3 text-[11px] font-medium leading-4 text-gray-800 outline-none placeholder:text-gray-400" /></label></div></section>
+          <AssetGroup label="商品详情页图" description="详情首屏、卖点、参数、场景与服务保障" assetKey="detailAssets" labels={['详情首屏', '核心卖点', '参数说明', '使用场景', '服务保障']} required format="square" />
+        </div>}
+
+        {activeTab === 'pricing' && <div className="space-y-3"><section className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm"><div className="flex items-start justify-between gap-3"><div><div className="flex items-center gap-1.5"><CircleDollarSign className="h-4 w-4 text-lime-700" /><h3 className="text-[14px] font-black">平台建议定价</h3></div><p className="mt-1 text-[10px] font-medium text-gray-400">与商品上货页同步计算价格带、毛利与上架参考价</p></div><span className="rounded bg-[#CCFF00] px-1.5 py-1 text-[8px] font-black">AI 推荐</span></div><div className="mt-4 grid grid-cols-3 gap-2"><div><span className="text-[9px] font-bold text-gray-400">建议零售价</span><p className="mt-1 text-[18px] font-black">¥{data.retail || '0'}</p></div><div><span className="text-[9px] font-bold text-gray-400">平台毛利</span><p className="mt-1 text-[18px] font-black">¥{profit}</p></div><div><span className="text-[9px] font-bold text-gray-400">毛利率</span><p className="mt-1 text-[18px] font-black text-lime-700">{margin}%</p></div></div><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-[#CCFF00]" style={{ width: `${Math.min(margin, 100)}%` }} /></div></section><section className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm"><div className="mb-3 flex items-center justify-between"><h3 className="text-[13px] font-black">价格模型</h3><span className="text-[9px] font-bold text-lime-700">随审核提交</span></div><div className="grid grid-cols-2 gap-3"><InputField label="供货成本" field="cost" placeholder="填写供货成本" numeric /><InputField label="建议零售价" field="retail" placeholder="填写建议零售价" numeric /></div><div className="mt-3 grid grid-cols-2 gap-2"><div className="rounded-md bg-gray-50 p-2.5"><p className="text-[9px] font-bold text-gray-400">建议供货价</p><p className="mt-1 text-[15px] font-black">¥{data.cost || '0'}</p></div><div className="rounded-md bg-gray-50 p-2.5"><p className="text-[9px] font-bold text-gray-400">市场价格带</p><p className="mt-1 text-[15px] font-black">¥{data.cost || '0'} - ¥{data.retail || '0'}</p></div></div></section></div>}
+
+        {activeTab === 'fulfillment' && <div className="space-y-3"><section className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm"><div className="flex items-center justify-between"><div><h3 className="text-[14px] font-black">供应履约</h3><p className="mt-1 text-[10px] font-medium text-gray-400">库存、发货、运费与服务保障会同步给推广素材</p></div><span className="rounded bg-gray-100 px-2 py-1 text-[9px] font-black text-gray-500">{data.supplyModes.length ? '待完善' : '未配置'}</span></div><div className="mt-3 grid grid-cols-2 gap-2">{([{ id: 'available' as const, label: '现货可供', description: '审核通过后可立即供货' }, { id: 'presale' as const, label: '预售供货', description: '按预计日期开始供货' }]).map((item) => { const selected = data.supplyModes.includes(item.id); return <button key={item.id} type="button" onClick={() => toggleSupply(item.id)} className={`rounded-lg border p-2.5 text-left ${selected ? 'border-lime-300 bg-lime-50' : 'border-gray-200 bg-white'}`}><div className="flex items-center gap-2"><span className={`flex h-4 w-4 items-center justify-center rounded-sm ${selected ? 'bg-black text-white' : 'border border-gray-300'}`}>{selected && <Check className="h-3 w-3" />}</span><span className="text-[11px] font-black">{item.label}</span></div><p className="mt-1 pl-6 text-[9px] font-medium text-gray-400">{item.description}</p></button>; })}</div></section><section className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm"><div className="grid grid-cols-2 gap-1 rounded-lg bg-gray-50 p-1"><button type="button" onClick={() => setActiveSupply('available')} className={`h-9 rounded-md text-[10px] font-black ${activeSupply === 'available' ? 'bg-black text-[#CCFF00]' : 'text-gray-500'}`}>现货配置</button><button type="button" onClick={() => setActiveSupply('presale')} className={`h-9 rounded-md text-[10px] font-black ${activeSupply === 'presale' ? 'bg-black text-[#CCFF00]' : 'text-gray-500'}`}>预售配置</button></div>{activeSupply === 'available' ? <div className="mt-3 space-y-3"><div className="grid grid-cols-2 gap-3"><InputField label="现货库存" field="stock" placeholder="填写可立即发货的库存" numeric /><InputField label="现货起订量" field="availableMinOrderQty" placeholder="如：1" numeric /></div><InputField label="发货时效" field="availableDeliveryTime" placeholder="如：24 小时" /></div> : <div className="mt-3 space-y-3"><InputField label="预计可供货日期" field="presaleAvailableDate" placeholder="年 / 月 / 日" /><div className="grid grid-cols-2 gap-3"><InputField label="预售时长" field="presaleDuration" placeholder="如：15 天" /><InputField label="预售库存" field="presaleStock" placeholder="填写预计可供数量" numeric /></div><div className="grid grid-cols-2 gap-3"><InputField label="预售起订量" field="presaleMinOrderQty" placeholder="如：1" numeric /><InputField label="可供后发货时效" field="presaleDeliveryTime" placeholder="如：48 小时" /></div></div>}</section><section className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm"><h3 className="text-[13px] font-black">服务保障</h3><div className="mt-3 flex flex-wrap gap-2">{['七天无理由', '极速退款', '运费险'].map((item) => { const selected = data.serviceGuarantees.includes(item); return <button type="button" key={item} onClick={() => toggleGuarantee(item)} className={`flex h-8 items-center gap-1.5 rounded-md border px-2 text-[9px] font-black ${selected ? 'border-lime-300 bg-lime-50 text-lime-800' : 'border-gray-200 bg-white text-gray-500'}`}><span className={`flex h-3.5 w-3.5 items-center justify-center rounded-sm ${selected ? 'bg-black text-white' : 'border border-gray-300'}`}>{selected && <Check className="h-2.5 w-2.5" />}</span>{item}</button>; })}</div><label className="mt-3 block"><span className="mb-1.5 block text-[10px] font-bold text-gray-700">运费设置</span><select value={data.shippingType} onChange={(event) => updateText('shippingType', event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-[11px] font-bold outline-none"><option>全国包邮（默认）</option><option>按地区运费模板</option><option>到付</option></select></label></section></div>}
+
+        {activeTab === 'marketing' && <div className="space-y-3"><div className="flex gap-1 overflow-x-auto rounded-lg border border-gray-200 bg-white p-1 shadow-sm no-scrollbar">{['通用素材', '抖音商城', '快手小店', '微信小店'].map((channel) => <button key={channel} type="button" onClick={() => setActiveChannel(channel)} className={`h-11 min-w-[82px] shrink-0 rounded-md px-2 text-[10px] font-black ${activeChannel === channel ? 'bg-black text-[#CCFF00]' : 'bg-gray-50 text-gray-500'}`}>{channel}<span className="mt-0.5 block text-[8px] opacity-70">{channel === '通用素材' ? '统一管理' : '待适配'}</span></button>)}</div>{activeChannel === '通用素材' ? <><AssetGroup label="场景图" description="真实使用场景、人群与氛围表达" assetKey="sceneAssets" labels={['生活场景', '人群使用', '功能场景', '对比展示', '转化场景']} format="square" /><AssetGroup label="商品视频" description="功能演示、开箱、口播与短视频素材" assetKey="videoAssets" labels={['主视频', '功能演示', '使用教程', '开箱素材', '短视频封面']} format="square" /><AssetGroup label="营销主图" description="投放、种草与活动主视觉" assetKey="marketingMainAssets" labels={['利益点主图', '场景转化图', '活动氛围图']} format="portrait" /><AssetGroup label="营销 Banner" description="渠道横幅、利益点与活动头图" assetKey="marketingBannerAssets" labels={['品牌横幅', '利益点横幅', '活动横幅']} format="banner" /></> : <section className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm"><h3 className="text-[13px] font-black">{activeChannel}素材适配</h3><p className="mt-1 text-[10px] font-medium leading-4 text-gray-400">从通用素材继承图片、价格和履约信息，按渠道生成可上架内容。</p><button type="button" onClick={() => toast.success(`${activeChannel} 素材版本已创建`)} className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-black text-[10px] font-black text-[#CCFF00]"><Sparkles className="h-3.5 w-3.5" />AI 生成渠道版本</button></section>}</div>}
+
+      </div>
+      <div className="absolute bottom-0 left-0 right-0 z-20 flex gap-2 border-t border-gray-100 bg-white px-3 pb-7 pt-2.5"><button type="button" onClick={onPreview} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-gray-100 text-[11px] font-black text-gray-700"><Eye className="h-3.5 w-3.5" />预览</button><button type="button" onClick={onApprove} className="flex h-10 flex-[1.25] items-center justify-center gap-1.5 rounded-full bg-black text-[11px] font-black text-[#CCFF00]"><Save className="h-3.5 w-3.5" />保存并审核</button></div>
+    </div>
+  );
+}
+
 interface MiniProductAuditDetailProps {
   onBack: () => void;
   productData?: AuditProduct;
@@ -312,7 +463,7 @@ function LegacyMiniProductAuditDetail({ onBack, productData, onApproved }: MiniP
   const [selectedReturnReasons, setSelectedReturnReasons] = useState<string[]>([]);
   const [showApproveConfirm, setShowApproveConfirm] = useState(false);
   const [assetScope, setAssetScope] = useState<'all' | 'general' | 'channel'>('all');
-  const [assetAssistant, setAssetAssistant] = useState<{ action: AssetAssistantAction; target: string } | null>(null);
+  const [assetAssistant, setAssetAssistant] = useState<{ action: AssetAssistantAction; target: string; channelId?: string } | null>(null);
   const [assetPrompt, setAssetPrompt] = useState('');
 
   const profit = product.price - product.cost;
@@ -371,6 +522,13 @@ function LegacyMiniProductAuditDetail({ onBack, productData, onApproved }: MiniP
 
   const runAssetAssistant = () => {
     if (!assetAssistant) return;
+    if (assetAssistant.action === 'create' && assetAssistant.channelId) {
+      setEditData((current) => ({
+        ...current,
+        marketingConfigured: true,
+        channelVersions: Array.from(new Set([...current.channelVersions, assetAssistant.channelId!])),
+      }));
+    }
     toast.success(assetAssistant.action === 'create' ? `${assetAssistant.target} 已提交 AI 制作` : `${assetAssistant.target} 已提交 AI 优化`);
     setAssetAssistant(null);
     setAssetPrompt('');
@@ -924,55 +1082,159 @@ export function MiniProductAuditDetail({ onBack, productData, onApproved, onBlac
     name: product.name,
     brand: product.brand || '',
     category: product.category || '',
+    productType: product.productType || '普通实物',
     barcode: product.barcode || '',
     specs: product.specs || '',
     unit: product.unit || '',
     material: product.material || '',
+    weight: product.weight || '',
     origin: product.origin || '',
     description: product.description || '',
     cost: String(product.cost || ''),
     retail: String(product.price || ''),
     stock: String(product.stock || ''),
     presaleStock: String(product.presaleStock || ''),
+    availableMinOrderQty: '1',
+    availableDeliveryTime: '48 小时',
+    presaleMinOrderQty: '1',
+    presaleAvailableDate: '',
+    presaleDuration: '',
+    presaleDeliveryTime: '48 小时',
+    shippingType: '全国包邮（默认）',
+    supplyModes: ['available'],
+    serviceGuarantees: [],
     mainAssets: product.mainImages?.length || (product.mainImage ? 1 : 0),
     sceneAssets: product.sceneImages?.length || (product.sceneImage ? 1 : 0),
     detailAssets: product.detailImages?.length || (product.detailImage ? 1 : 0),
     videoAssets: product.videos?.length || (product.productVideo || product.videoUrl ? 1 : 0),
+    marketingMainAssets: 0,
+    marketingBannerAssets: 0,
+    marketingConfigured: false,
+    channelVersions: [],
+    privateOutputCount: 0,
+    videoScriptCount: 0,
+    liveScriptCount: 0,
+    marketingAudience: '',
+    marketingScenario: '',
+    marketingNotes: '',
   }));
   const [reviewAction, setReviewAction] = useState<ReviewAction | null>(null);
   const [reviewReason, setReviewReason] = useState('');
   const [selectedSupplementTargets, setSelectedSupplementTargets] = useState<string[]>([]);
   const [selectedReturnReasons, setSelectedReturnReasons] = useState<string[]>([]);
-  const [assetAssistant, setAssetAssistant] = useState<{ action: AssetAssistantAction; target: string } | null>(null);
+  const [assetAssistant, setAssetAssistant] = useState<{ action: AssetAssistantAction; target: string; channelId?: string } | null>(null);
   const [assetPrompt, setAssetPrompt] = useState('');
+
+  const syncUploadData = useCallback((values: MiniSelfUploadInitialValues) => {
+    const productTypeMap: Record<string, string> = {
+      normal: '普通实物',
+      combo: '组合商品',
+      virtual: '虚拟商品',
+      service: '服务商品',
+    };
+
+    setEditData((current) => ({
+      ...current,
+      name: values.name,
+      brand: values.brand,
+      category: values.category,
+      productType: productTypeMap[values.productType] || values.productType,
+      barcode: values.barcode,
+      specs: values.specs,
+      unit: values.unit,
+      material: values.material,
+      weight: values.weight,
+      origin: values.origin,
+      description: values.description,
+      cost: values.costPrice,
+      retail: values.retailPrice,
+      stock: values.availableStockQty,
+      presaleStock: values.presaleStockQty,
+      availableMinOrderQty: values.availableMinOrderQty,
+      availableDeliveryTime: values.availableDeliveryTime,
+      presaleMinOrderQty: values.presaleMinOrderQty,
+      presaleAvailableDate: values.presaleAvailableDate,
+      presaleDuration: values.presaleDuration,
+      presaleDeliveryTime: values.presaleDeliveryTime,
+      shippingType: ({ free: '全国包邮（默认）', weight: '按地区运费模板', cod: '到付' } as Record<string, string>)[values.shippingType] || values.shippingType,
+      serviceGuarantees: values.serviceGuarantees,
+      supplyModes: values.supplyModes,
+      mainAssets: values.mainAssetCount,
+      sceneAssets: values.sceneAssetCount,
+      detailAssets: values.detailAssetCount,
+      videoAssets: values.videoAssetCount,
+      marketingMainAssets: values.marketingMainAssetCount,
+      marketingBannerAssets: values.marketingBannerAssetCount,
+      marketingConfigured: values.marketingConfigured,
+      channelVersions: values.channelVersions,
+      privateOutputCount: values.privateOutputCount,
+      videoScriptCount: values.videoScriptCount,
+      liveScriptCount: values.liveScriptCount,
+      marketingAudience: values.marketingAudience,
+      marketingScenario: values.marketingScenario,
+      marketingNotes: values.marketingNotes,
+    }));
+  }, []);
 
   const auditProduct = {
     ...product,
     name: editData.name,
     brand: editData.brand,
     category: editData.category,
+    productType: editData.productType,
     barcode: editData.barcode,
     specs: editData.specs,
     unit: editData.unit,
     material: editData.material,
+    weight: editData.weight,
     origin: editData.origin,
     description: editData.description,
     cost: Number(editData.cost) || product.cost,
     price: Number(editData.retail) || product.price,
     stock: Number(editData.stock) || product.stock,
     presaleStock: Number(editData.presaleStock) || product.presaleStock,
+    supplyModes: editData.supplyModes,
+    serviceGuarantees: editData.serviceGuarantees,
+    shippingType: editData.shippingType,
+    availableMinOrderQty: editData.availableMinOrderQty,
+    availableDeliveryTime: editData.availableDeliveryTime,
+    presaleMinOrderQty: editData.presaleMinOrderQty,
+    presaleAvailableDate: editData.presaleAvailableDate,
+    presaleDuration: editData.presaleDuration,
+    presaleDeliveryTime: editData.presaleDeliveryTime,
   };
   const missingBasicFields = [auditProduct.category, auditProduct.productType, auditProduct.barcode, auditProduct.specs, auditProduct.unit, auditProduct.origin]
     .filter((value) => !value || value === '-');
-  const missingDetailImageCount = auditProduct.detailImages?.length ? 0 : 1;
+  const missingDetailImageCount = editData.detailAssets > 0 ? 0 : 1;
   const requiredIssueCount = missingBasicFields.length + missingDetailImageCount;
   const issueCount = requiredIssueCount + 1;
   const detailProduct = {
     ...auditProduct,
     title: auditProduct.name,
     productType: 'normal',
-    sourceMode: product.supplyMethod || '一件代发',
-    supplyMethods: [product.supplyMethod || '一件代发'],
+    productTypeLabel: auditProduct.productType,
+    sourceMode: auditProduct.supplyModes.includes('presale') && auditProduct.supplyModes.includes('available') ? '现货 + 预售' : auditProduct.supplyModes.includes('presale') ? '预售供货' : '现货供货',
+    supplyMethods: auditProduct.supplyModes.includes('presale') && auditProduct.supplyModes.includes('available') ? ['现货供货', '预售供货'] : [auditProduct.supplyModes.includes('presale') ? '预售供货' : '现货供货'],
+    mainImages: Array.from({ length: editData.mainAssets }, () => product.image),
+    sceneImages: Array.from({ length: editData.sceneAssets }, () => product.image),
+    detailImages: Array.from({ length: editData.detailAssets }, () => product.image),
+    videos: Array.from({ length: editData.videoAssets }, () => product.videoUrl || ''),
+    mainAssetCount: editData.mainAssets,
+    sceneAssetCount: editData.sceneAssets,
+    detailAssetCount: editData.detailAssets,
+    videoAssetCount: editData.videoAssets,
+    marketingAssetSummary: {
+      main: editData.marketingMainAssets,
+      banner: editData.marketingBannerAssets,
+    },
+    marketingConfigured: editData.marketingConfigured,
+    marketingChannelVersions: editData.channelVersions,
+    privateOutputCount: editData.privateOutputCount,
+    videoScriptCount: editData.videoScriptCount,
+    liveScriptCount: editData.liveScriptCount,
+    marketingAudience: editData.marketingAudience,
+    marketingScenario: editData.marketingScenario,
+    marketingNotes: editData.marketingNotes,
     price: {
       cost: auditProduct.cost,
       bulkPrice: auditProduct.cost,
@@ -1038,6 +1300,17 @@ export function MiniProductAuditDetail({ onBack, productData, onApproved, onBlac
 
   const runAssetAssistant = () => {
     if (!assetAssistant) return;
+    if (assetAssistant.action === 'create' && assetAssistant.channelId) {
+      setEditData((current) => ({
+        ...current,
+        marketingConfigured: true,
+        channelVersions: current.channelVersions.includes(assetAssistant.channelId!)
+          ? current.channelVersions
+          : [...current.channelVersions, assetAssistant.channelId!],
+      }));
+    } else if (assetAssistant.action === 'optimize') {
+      setEditData((current) => ({ ...current, marketingConfigured: true }));
+    }
     toast.success(assetAssistant.action === 'create' ? `${assetAssistant.target} 已提交 AI 制作` : `${assetAssistant.target} 已提交 AI 优化`);
     setAssetAssistant(null);
     setAssetPrompt('');
@@ -1060,16 +1333,57 @@ export function MiniProductAuditDetail({ onBack, productData, onApproved, onBlac
             onSupplement: () => setViewMode('edit'),
             onBlacklist: () => setReviewAction('blacklist'),
             onApprove: approveProduct,
-            onAssetAssistant: (action, target) => setAssetAssistant({ action, target }),
+            onAssetAssistant: (action, target, channelId) => setAssetAssistant({ action, target, channelId }),
           }}
         />
       ) : (
-        <AuditEditWorkspace
-          data={editData}
-          requiredIssueCount={requiredIssueCount}
-          onChange={setEditData}
-          onPreview={() => { setViewMode('preview'); toast.success('审核资料已保存，已切换到商品预览'); }}
-          onApprove={approveProduct}
+        <MiniSelfUpload
+          onBack={() => setViewMode('preview')}
+          onDataChange={syncUploadData}
+          initialValues={{
+            name: editData.name,
+            brand: editData.brand,
+            category: editData.category,
+            productType: ({ '普通实物': 'normal', '组合商品': 'combo', '虚拟商品': 'virtual', '服务商品': 'service' } as Record<string, string>)[editData.productType] || editData.productType,
+            barcode: editData.barcode,
+            specs: editData.specs,
+            unit: editData.unit,
+            material: editData.material,
+            weight: editData.weight,
+            origin: editData.origin,
+            description: editData.description,
+            costPrice: editData.cost,
+            retailPrice: editData.retail,
+            availableStockQty: editData.stock,
+            presaleStockQty: editData.presaleStock,
+            availableMinOrderQty: editData.availableMinOrderQty,
+            availableDeliveryTime: editData.availableDeliveryTime,
+            presaleMinOrderQty: editData.presaleMinOrderQty,
+            presaleAvailableDate: editData.presaleAvailableDate,
+            presaleDuration: editData.presaleDuration,
+            presaleDeliveryTime: editData.presaleDeliveryTime,
+            shippingType: ({ '全国包邮（默认）': 'free', '按地区运费模板': 'weight', '到付': 'cod' } as Record<string, string>)[editData.shippingType] || editData.shippingType,
+            serviceGuarantees: editData.serviceGuarantees,
+            supplyModes: editData.supplyModes,
+            mainAssetCount: editData.mainAssets,
+            sceneAssetCount: editData.sceneAssets,
+            detailAssetCount: editData.detailAssets,
+            videoAssetCount: editData.videoAssets,
+            marketingMainAssetCount: editData.marketingMainAssets,
+            marketingBannerAssetCount: editData.marketingBannerAssets,
+            marketingConfigured: editData.marketingConfigured,
+            channelVersions: editData.channelVersions,
+            privateOutputCount: editData.privateOutputCount,
+            videoScriptCount: editData.videoScriptCount,
+            liveScriptCount: editData.liveScriptCount,
+            marketingAudience: editData.marketingAudience,
+            marketingScenario: editData.marketingScenario,
+            marketingNotes: editData.marketingNotes,
+          }}
+          onSubmitted={(values) => {
+            syncUploadData(values);
+            setViewMode('preview');
+          }}
         />
       )}
 

@@ -1549,6 +1549,15 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
   const totalCost = currentSupplier.price * quantity + shippingFee;
   const expectedRevenue = 96 * quantity;
   const expectedProfit = expectedRevenue - totalCost;
+  const orderDestinationLabel = addressMode === "cloud"
+    ? warehouses.find((warehouse) => warehouse.id === selectedWarehouse)?.name || "待选择云仓"
+    : addressMode === "physical"
+      ? physicalWarehouses.find((warehouse) => warehouse.id === selectedPhysicalWarehouse)?.name || "待选择实体仓"
+      : addressMode === "agent"
+        ? mockAgents.find((agent) => agent.id === selectedAgent)?.name || "待选择代理"
+        : selectedCustomer
+          ? customerDatabase.find((customer) => customer.id === selectedCustomer)?.address || "待确认客户地址"
+          : "待填写客户地址";
 
   const quickQuantities = [50, 100, 200, 500];
 
@@ -3207,7 +3216,7 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
           {orderStep === 'select' && (
           <div className="border-t border-gray-100 bg-white">
             {/* Action Buttons */}
-            <div className="px-5 py-4 flex items-center gap-3">
+            <div className="flex items-center gap-3 px-5 py-3">
               {/* 左侧：已选商品数量图标 */}
               <div className="relative flex-shrink-0">
                 <div className="flex items-center justify-center">
@@ -3223,46 +3232,33 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
               <div className="flex-1 min-w-0 flex items-center gap-2">
                 {/* 价格摘要 */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-baseline gap-2 mb-1">
-                    <span className="text-[11px] text-gray-500">商品总计</span>
-                    <span className="text-gray-950 text-base font-bold font-mono">¥{(
-                      (quantity >= 1000 ? 58 :
-                       quantity >= 200 ? 62 :
-                       quantity >= 50 ? 65 :
-                       quantity >= 10 ? 68 : 75) * quantity
-                    ).toLocaleString()}</span>
+                  <div className="mb-1 flex items-baseline gap-2">
+                    <span className="text-[11px] text-gray-500">应付合计</span>
+                    <span className="text-gray-950 text-base font-bold font-mono">¥{totalCost.toLocaleString()}</span>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-[11px] text-gray-500">运费</span>
-                    <span className="text-green-600 text-sm font-bold">免运费</span>
+                    <span className="text-[11px] text-gray-500">含运费</span>
+                    <span className="text-green-600 text-sm font-bold">{shippingFee > 0 ? `¥${shippingFee}` : "免运费"}</span>
                   </div>
                 </div>
                 
                 {/* 明细按钮 */}
                 <button
                   onClick={() => setShowOrderDetail(true)}
-                  className="py-2.5 hover:opacity-80 transition-all active:scale-95 flex items-center gap-1 px-[10px] py-[0px] mx-[11px] mt-[-10px] mb-[0px]"
+                  className="mx-1 flex shrink-0 items-center gap-1 px-2 py-1 text-xs font-bold text-gray-900 transition-all hover:opacity-80 active:scale-95"
                 >
                   <span className="text-xs text-gray-900 font-bold">明细</span>
                   <ChevronRight className="w-3.5 h-3.5 text-gray-900" />
                 </button>
               </div>
               
-              {/* 右侧：立即下单按钮 */}
+              {/* 右侧：立即进货按钮 */}
               <button
                 onClick={handleConfirm}
-                className="px-6 py-3.5 bg-black text-[#CCFF00] rounded-xl text-sm font-black active:scale-95 transition-all flex flex-col items-center justify-center gap-0.5 shadow-sm"
+                className="flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-black px-5 text-sm font-black text-[#CCFF00] shadow-sm transition-all active:scale-95"
               >
-                <div className="flex items-center gap-1.5">
-                  <Zap className="w-4 h-4 fill-current" />
-                  <span>立即下单</span>
-                </div>
-                <span className="text-[10px] font-black opacity-80">¥{(
-                  (quantity >= 1000 ? 58 :
-                   quantity >= 200 ? 62 :
-                   quantity >= 50 ? 65 :
-                   quantity >= 10 ? 68 : 75) * quantity
-                ).toLocaleString()}</span>
+                <Zap className="w-4 h-4 fill-current" />
+                <span>立即进货</span>
               </button>
             </div>
           </div>
@@ -3322,9 +3318,15 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
         <OrderDetailDialog
           open={showOrderDetail}
           onClose={() => setShowOrderDetail(false)}
+          flow="purchase"
+          status="待确认"
+          orderId="提交后生成订单号"
+          paymentMethod="账户余额"
+          accountBalance={12800}
+          unitPrice={currentSupplier.price}
           product={product}
           quantity={quantity}
-          shippingFee={0}
+          shippingFee={shippingFee}
         />
         </div>
       )}

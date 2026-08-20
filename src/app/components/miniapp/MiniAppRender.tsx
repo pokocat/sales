@@ -180,6 +180,7 @@ import { MiniKnowledgePlatform } from "./MiniKnowledgePlatform";
 import { MiniVideoShowcase } from "./MiniVideoShowcase";
 import { MiniShopManagement } from "./MiniShopManagement";
 import { MiniOrderCenter } from "./MiniOrderCenter";
+import { ChannelStoresManagement } from "./ChannelStoresManagement";
 import {
   MiniRoleOperationsPage,
   ROLE_OPERATION_PAGE_IDS,
@@ -1957,6 +1958,7 @@ export function MiniAppRender({
               video_showcase: { title: '视频号橱窗', subtitle: 'Video Account Showcase', level: 'secondary', backTo: 'workspace' },
               knowledge_hub: { title: '知识付费平台', subtitle: 'Knowledge Hub', level: 'secondary', backTo: 'workspace' },
               shop_management: { title: '小店管理', subtitle: 'Shop Management', level: 'secondary', backTo: 'workspace' },
+              channel_stores: { title: '多平台店铺', subtitle: 'Channel Stores', level: 'secondary', backTo: 'workspace' },
               order_management: { title: '订单中心', subtitle: 'Order Management', level: 'secondary', backTo: 'workspace' },
               unified_shipping: { title: '统一发货', subtitle: 'Unified Shipping', level: 'secondary', backTo: 'workspace' },
               data_dashboard: { title: '数据看板', subtitle: 'Data Dashboard', level: 'secondary', backTo: 'workspace' },
@@ -2061,7 +2063,7 @@ export function MiniAppRender({
             const isImmersiveDetail = activePage === "product-detail";
 
             return (
-              <div className={`pt-14 pb-3 px-5 flex justify-between items-center z-10 overflow-hidden transition-all ${
+              <div className={activePage === "channel_stores" ? "hidden" : `pt-14 pb-3 px-5 flex justify-between items-center z-10 overflow-hidden transition-all ${
                 isImmersiveDetail
                   ? 'absolute left-0 right-0 top-0 bg-transparent border-b border-transparent pointer-events-auto'
                   : `relative shrink-0 ${
@@ -2531,7 +2533,7 @@ export function MiniAppRender({
                             const step4BaseItems = [
                               { name: "知识付费平台", icon: Crown, action: () => setActivePage("knowledge_hub"), badge: "NEW" },
                               { name: "视频号橱窗", icon: Play, action: () => setActivePage("video_showcase"), badge: null },
-                              { name: "小店管理", icon: Store, action: () => setActivePage("shop_management"), badge: null },
+                              { name: "多店铺管理", icon: Store, action: () => setActivePage("channel_stores"), badge: "1/3" },
                               { name: "订单中心", icon: FileText, action: () => setActivePage("order_management"), badge: null },
                               { name: "统一发货", icon: Truck, action: () => setActivePage("unified_shipping"), badge: null },
                               { name: "数据看板", icon: BarChart3, action: () => setActivePage("data_dashboard"), badge: null },
@@ -2589,7 +2591,7 @@ export function MiniAppRender({
                             let step2Items = [
                               { name: "知识付费平台", icon: Crown, action: () => setActivePage("knowledge_hub"), badge: "NEW" },
                               { name: "视频号橱窗", icon: Play, action: () => setActivePage("video_showcase"), badge: null },
-                              { name: "小店管理", icon: Store, action: () => setActivePage("shop_management"), badge: null },
+                              { name: "多店铺管理", icon: Store, action: () => setActivePage("channel_stores"), badge: "1/3" },
                             ];
 
                             if (orderLevel === 'light') {
@@ -2656,7 +2658,7 @@ export function MiniAppRender({
                             let step2Items = [
                               { name: "知识付费平台", icon: Crown, action: () => setActivePage("knowledge_hub"), badge: "NEW" },
                               { name: "视频号橱窗", icon: Play, action: () => setActivePage("video_showcase"), badge: null },
-                              { name: "小店管理", icon: Store, action: () => setActivePage("shop_management"), badge: null },
+                              { name: "多店铺管理", icon: Store, action: () => setActivePage("channel_stores"), badge: "1/3" },
                             ];
 
                             if (orderLevel === 'light') {
@@ -2733,7 +2735,7 @@ export function MiniAppRender({
                             let step4Items = [
                               { name: "知识付费平台", icon: Crown, action: () => setActivePage("knowledge_hub"), badge: "NEW" },
                               { name: "视频号橱窗", icon: Play, action: () => setActivePage("video_showcase"), badge: null },
-                              { name: "小店管理", icon: Store, action: () => setActivePage("shop_management"), badge: null },
+                              { name: "多店铺管理", icon: Store, action: () => setActivePage("channel_stores"), badge: "1/3" },
                               { name: "订单中心", icon: FileText, action: () => setActivePage("order_management"), badge: null },
                               { name: "统一发货", icon: Truck, action: () => setActivePage("unified_shipping"), badge: null },
                               { name: "物流追踪", icon: Truck, action: () => setActivePage("logistics_tracking"), badge: null },
@@ -2896,6 +2898,12 @@ export function MiniAppRender({
                             title: "STEP 4. 渠道协同",
                             items: [
                               {
+                                name: "我的渠道店铺",
+                                icon: Store,
+                                action: () => setActivePage("channel_stores"),
+                                badge: "1/3"
+                              },
+                              {
                                 name: "邀请供应商",
                                 icon: Share2,
                                 action: () => setActivePage("supplier_invite"),
@@ -2955,6 +2963,20 @@ export function MiniAppRender({
                                   icon: Settings,
                                   action: () => setActivePage("profit_config"),
                                   badge: "⭐",
+                                },
+                              ]
+                            },
+                            {
+                              id: '渠道店铺',
+                              title: '渠道店铺',
+                              description: '多平台店铺、订单与授权统一管理',
+                              icon: '店',
+                              badge: null,
+                              items: [
+                                {
+                                  name: "多平台店铺",
+                                  icon: Store,
+                                  action: () => setActivePage("channel_stores"),
                                 },
                               ]
                             },
@@ -3059,8 +3081,8 @@ export function MiniAppRender({
                         const step1E = {
                           ...step1,
                           subGroups: [
-                            {
-                              id: "source_supply",
+	                            {
+	                              id: "source_supply",
                               title: "货源供给",
                               description: "先定招募机制，再管供应商与三类货盘流转",
                               icon: "S",
@@ -3090,9 +3112,18 @@ export function MiniAppRender({
                                   action: () => setActivePage("supply_settlement"),
                                   badge: 9,
                                 },
-                              ],
-                            },
-                          ],
+	                              ],
+	                            },
+	                            {
+	                              id: "channel_stores",
+	                              title: "渠道店铺",
+	                              description: "统一管理销售店铺、订单同步与授权状态",
+	                              icon: "店",
+	                              items: [
+	                                { name: "多平台店铺", icon: Store, action: () => setActivePage("channel_stores") },
+	                              ],
+	                            },
+	                          ],
                         };
 
                         // Scheme D: 平衡型 (3+2+3+2)
@@ -4162,6 +4193,13 @@ export function MiniAppRender({
             ) : activePage === "shop_management" ? (
               <div className="h-full relative z-0">
                 <MiniShopManagement
+                  onBack={() => setActivePage("workspace")}
+                />
+              </div>
+            ) : activePage === "channel_stores" ? (
+              <div className="h-full relative z-0">
+                <ChannelStoresManagement
+                  role={workspaceRole === "platform" ? "platform" : "agent"}
                   onBack={() => setActivePage("workspace")}
                 />
               </div>

@@ -473,20 +473,22 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
     return configs[priority as keyof typeof configs] || configs.normal;
   };
 
-  const getOrderCardClass = (priority?: string) => `bg-white rounded-xl shadow-sm border relative overflow-hidden group transition-all mb-2 flex flex-col ${
+  const getOrderCardClass = (priority?: string) => `mini-order-card group ${
     priority === "urgent"
-      ? "border-red-300 border-l-4 border-l-red-500 shadow-[0_0_12px_rgba(239,68,68,0.18)]"
+      ? "mini-order-card--urgent"
       : priority === "high"
-      ? "border-orange-300 border-l-4 border-l-orange-500 shadow-[0_0_10px_rgba(251,146,60,0.14)]"
-      : "border-gray-100 hover:border-black"
+      ? "mini-order-card--high"
+      : ""
   }`;
 
   const stopCardClick = (e: React.MouseEvent) => {
     e.stopPropagation();
   };
 
-  const secondaryButtonClass = "h-7 min-w-0 rounded-md border border-gray-200 text-gray-700 text-[9px] font-bold hover:bg-gray-50 flex items-center justify-center gap-0.5 px-1 truncate";
-  const primaryButtonClass = "h-7 min-w-0 rounded-md bg-black text-[#CCFF00] text-[9px] font-black flex items-center justify-center gap-0.5 px-1 truncate";
+  const secondaryButtonClass = "mini-button mini-button--secondary";
+  const primaryButtonClass = "mini-button mini-button--primary";
+  const statusChipClass = "mini-order-status";
+  const sourceChipClass = "mini-order-source";
 
   // 渲染进货订单卡片
   const renderProcurementOrder = (order: ProcurementOrder, index: number) => {
@@ -520,7 +522,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
         {order.priority === "high" && (
           <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-orange-500 via-orange-600 to-orange-500"></div>
         )}
-        <div className="p-2 group flex flex-col gap-1 bg-white">
+        <div className="mini-order-card__body">
           {/* Info Row - 与选品中心商品卡一致 */}
           <div className="flex items-center justify-between w-full">
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -546,12 +548,12 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">#{String(index + 1).padStart(2, "0")}</span>
               <span className="text-[8px] text-gray-400 font-mono truncate max-w-[72px]">{order.id}</span>
               <span className="text-[9px] text-gray-400 whitespace-nowrap">{order.orderDate}</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[8px] font-bold flex items-center gap-0.5 shrink-0 whitespace-nowrap ${statusInfo.color}`}>
+              <span className={`${statusChipClass} ${statusInfo.color}`}>
                 <StatusIcon className="w-2.5 h-2.5" />
                 {statusInfo.text}
               </span>
             </div>
-            <div className={`px-1.5 py-0.5 rounded text-[8px] font-bold shrink-0 max-w-[58px] truncate ${sourceInfo.color}`}>
+            <div className={`${sourceChipClass} ${sourceInfo.color}`}>
               {sourceInfo.text}
             </div>
           </div>
@@ -559,7 +561,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           {/* 商品信息 */}
           <div className="flex gap-2">
             <div className="w-16 shrink-0">
-              <div className="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden relative border border-gray-200 group-hover:border-[#CCFF00] transition-colors shadow-sm">
+              <div className="mini-order-image">
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400">
                   <Package className="w-4 h-4 mb-0.5" />
                   <span className="text-[7px] font-bold leading-tight line-clamp-2">{order.productName}</span>
@@ -579,7 +581,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="text-[13px] font-bold text-gray-900 line-clamp-2 leading-snug">{order.productName}</h4>
+              <h4 className="text-[13px] font-black text-gray-900 line-clamp-2 leading-snug">{order.productName}</h4>
               <div className="text-[9px] text-gray-500 line-clamp-1 mt-0.5">供应商：{order.supplier}</div>
               <div className="flex flex-wrap gap-1 mb-1 max-h-[18px] overflow-hidden">
                 {order.priority && order.priority !== "normal" && (
@@ -620,7 +622,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           </div>
 
           {/* 操作按钮 */}
-          <div className="flex gap-1" onClick={stopCardClick}>
+          <div className="mini-order-actions" onClick={stopCardClick}>
             {order.status === "pending" && (
               <div className="contents">
                 <button
@@ -647,7 +649,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               <div className="contents">
                 <button
                   onClick={() => toast.success("已提醒供应商尽快发货")}
-                  className="flex-1 h-7 min-w-0 rounded-md border border-blue-200 bg-blue-50 text-blue-700 text-[9px] font-bold hover:bg-blue-100 flex items-center justify-center gap-0.5 px-1"
+                  className={`flex-1 ${secondaryButtonClass}`}
                 >
                   <Truck className="w-3 h-3" />
                   催发货
@@ -736,7 +738,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
         {order.priority === "high" && (
           <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-orange-500 via-orange-600 to-orange-500"></div>
         )}
-        <div className="p-2 group flex flex-col gap-1 bg-white">
+        <div className="mini-order-card__body">
           {/* Info Row - 与选品中心商品卡一致 */}
           <div className="flex items-center justify-between w-full">
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -762,12 +764,12 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">#{String(index + 1).padStart(2, "0")}</span>
               <span className="text-[8px] text-gray-400 font-mono truncate max-w-[72px]">{order.id}</span>
               <span className="text-[9px] text-gray-400 whitespace-nowrap">{order.orderDate}</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[8px] font-bold flex items-center gap-0.5 shrink-0 whitespace-nowrap ${statusInfo.color}`}>
+              <span className={`${statusChipClass} ${statusInfo.color}`}>
                 <StatusIcon className="w-2.5 h-2.5" />
                 {statusInfo.text}
               </span>
             </div>
-            <div className={`px-1.5 py-0.5 rounded text-[8px] font-bold shrink-0 max-w-[58px] truncate ${sourceInfo.color}`}>
+            <div className={`${sourceChipClass} ${sourceInfo.color}`}>
               {sourceInfo.text}
             </div>
           </div>
@@ -775,7 +777,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           {/* 商品信息 */}
           <div className="flex gap-2">
             <div className="w-16 shrink-0">
-              <div className="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden relative border border-gray-200 group-hover:border-[#CCFF00] transition-colors shadow-sm">
+              <div className="mini-order-image">
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400">
                   <Package className="w-4 h-4 mb-0.5" />
                   <span className="text-[7px] font-bold leading-tight line-clamp-2">{order.productName}</span>
@@ -795,7 +797,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="text-[13px] font-bold text-gray-900 line-clamp-2 leading-snug">{order.productName}</h4>
+              <h4 className="text-[13px] font-black text-gray-900 line-clamp-2 leading-snug">{order.productName}</h4>
               <div className="text-[9px] text-gray-500 line-clamp-1 mt-0.5">客户：{order.customerName}</div>
               <div className="flex flex-wrap gap-1 mb-1 max-h-[18px] overflow-hidden">
                 <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold ${
@@ -864,7 +866,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           )}
 
           {/* 操作按钮 */}
-          <div className="flex gap-1" onClick={stopCardClick}>
+          <div className="mini-order-actions" onClick={stopCardClick}>
             {order.status === "awaiting-decision" && (
               <div className="contents">
                 <button
@@ -952,7 +954,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                     toast.info("关联进货单：" + order.relatedOrderId);
                   }
                 }}
-                className="flex-1 h-7 min-w-0 rounded-md border border-blue-200 bg-blue-50 text-blue-700 text-[9px] font-bold hover:bg-blue-100 flex items-center justify-center gap-0.5 px-1"
+                  className={`flex-1 ${secondaryButtonClass}`}
               >
                 关联单
               </button>
@@ -1003,7 +1005,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
         {order.priority === "high" && (
           <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-orange-500 via-orange-600 to-orange-500"></div>
         )}
-        <div className="p-2 group flex flex-col gap-1 bg-white">
+        <div className="mini-order-card__body">
           {/* Info Row - 与选品中心商品卡一致 */}
           <div className="flex items-center justify-between w-full">
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -1029,12 +1031,12 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">#{String(index + 1).padStart(2, "0")}</span>
               <span className="text-[8px] text-gray-400 font-mono truncate max-w-[72px]">{order.id}</span>
               <span className="text-[9px] text-gray-400 whitespace-nowrap">{order.orderDate}</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[8px] font-bold flex items-center gap-0.5 shrink-0 whitespace-nowrap ${statusInfo.color}`}>
+              <span className={`${statusChipClass} ${statusInfo.color}`}>
                 <StatusIcon className="w-2.5 h-2.5" />
                 {statusInfo.text}
               </span>
             </div>
-            <div className={`px-1.5 py-0.5 rounded text-[8px] font-bold shrink-0 max-w-[58px] truncate ${sourceInfo.color}`}>
+            <div className={`${sourceChipClass} ${sourceInfo.color}`}>
               {sourceInfo.text}
             </div>
           </div>
@@ -1042,7 +1044,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           {/* 商品信息 */}
           <div className="flex gap-2">
             <div className="w-16 shrink-0">
-              <div className="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden relative border border-gray-200 group-hover:border-[#CCFF00] transition-colors shadow-sm">
+              <div className="mini-order-image">
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400">
                   <Package className="w-4 h-4 mb-0.5" />
                   <span className="text-[7px] font-bold leading-tight line-clamp-2">{order.productName}</span>
@@ -1062,7 +1064,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="text-[13px] font-bold text-gray-900 line-clamp-2 leading-snug">{order.productName}</h4>
+              <h4 className="text-[13px] font-black text-gray-900 line-clamp-2 leading-snug">{order.productName}</h4>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <div className="text-[9px] text-gray-500 line-clamp-1">下单人：{order.agentName}</div>
                 <div className="px-1.5 py-0.5 rounded bg-purple-50 text-purple-600 text-[8px] font-bold shrink-0">
@@ -1106,7 +1108,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           )}
 
           {/* 操作按钮 */}
-          <div className="flex gap-1" onClick={stopCardClick}>
+          <div className="mini-order-actions" onClick={stopCardClick}>
             {order.status === "pending" && (
               <div className="contents">
                 <button
@@ -1385,7 +1387,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
         </div>
       </div>
 
-      <div className="sticky top-0 z-10 bg-[#F5F7F9] flex items-center justify-between px-4 pt-0.5 pb-1.5">
+      <div className="sticky top-0 z-10 bg-[#F5F7F9] flex items-center justify-between px-4 pt-0.5 pb-1.5 border-b border-gray-200/80 shadow-[0_3px_10px_rgba(15,23,42,0.04)]">
         <div className="text-[10px] font-medium text-gray-600">
           {currentOrderStatus.label}订单 ({displayedOrderCount})
           <span className="ml-2 text-gray-400">第1/1页</span>

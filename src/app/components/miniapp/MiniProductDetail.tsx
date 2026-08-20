@@ -25,7 +25,7 @@ interface ProductDetailProps {
     onSupplement: () => void;
     onBlacklist: () => void;
     onApprove: () => void;
-    onAssetAssistant?: (action: 'optimize' | 'create', target: string) => void;
+    onAssetAssistant?: (action: 'optimize' | 'create', target: string, channelId?: string) => void;
   };
 }
 
@@ -197,10 +197,11 @@ const buildProductMedia = (rawProduct: any): ProductMedia[] => {
 };
 
 export function MiniProductDetail({ productId, productData, onBack, onAuthAction, role = 'supplier', auditMode }: ProductDetailProps) {
-  const [activeTab, setActiveTab] = useState('商品详情');
+  const [activeTab, setActiveTab] = useState(auditMode ? '商品基础' : '商品详情');
+  const [activeMarketingScope, setActiveMarketingScope] = useState('base');
   const [activeMediaCategory, setActiveMediaCategory] = useState<HeroMediaCategory>('main');
   const [activeMediaPosition, setActiveMediaPosition] = useState<Record<HeroMediaCategory, number>>({ main: 0, scene: 0, video: 0 });
-  const detailTabs = auditMode ? ['商品详情', '推广素材', '履约价格'] : ['商品详情', '推广素材', '销售数据'];
+  const detailTabs = auditMode ? ['商品基础', '策略定价', '供应履约', '推广素材'] : ['商品详情', '推广素材', '销售数据'];
   
   // Mock数据
   const mockProduct = {
@@ -355,6 +356,50 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
     { label: '授权项目', value: authProjectName },
   ].filter((item) => item.value);
 
+  const auditBasicFields = [
+    { label: '商品标题', value: product.title },
+    { label: '商品类目', value: rawProduct.category || categoryName },
+    { label: '商品类型', value: rawProduct.productTypeLabel || typeConfig.name },
+    { label: '品牌', value: rawProduct.brand || '待补充' },
+    { label: '商品条形码', value: rawProduct.barcode || '待补充' },
+    { label: '规格型号', value: rawProduct.specs || '待补充' },
+    { label: '计量单位', value: rawProduct.unit || '待补充' },
+    { label: '物流重量', value: rawProduct.weight ? `${rawProduct.weight} kg` : '待补充' },
+    { label: '材质成分', value: rawProduct.material || '待补充' },
+    { label: '产地 / 发货地', value: rawProduct.origin || '待补充' },
+  ];
+  const auditPricingFields = [
+    { label: '供货成本', value: `¥${product.price.cost}` },
+    { label: '建议零售价', value: `¥${product.price.retail}` },
+    { label: '一件代发价', value: `¥${product.price.dropshipPrice}` },
+    { label: '预计毛利率', value: `${product.price.margin}%` },
+  ];
+  const auditFulfillmentFields = [
+    { label: '供货方式', value: product.supplyMethods?.join(' / ') || product.sourceMode },
+    { label: '现货库存', value: rawProduct.supplyModes?.includes('available') ? `${product.stats.stock} 件` : '未开启' },
+    { label: '现货时效', value: rawProduct.supplyModes?.includes('available') ? (rawProduct.availableDeliveryTime || '待补充') : '—' },
+    { label: '预售库存', value: rawProduct.supplyModes?.includes('presale') ? `${product.stats.presale} 件` : '未开启' },
+    { label: '预售时长', value: rawProduct.supplyModes?.includes('presale') ? (rawProduct.presaleDuration ? `${rawProduct.presaleDuration} 天` : '待补充') : '—' },
+    { label: '运费设置', value: rawProduct.shippingType || '待补充' },
+  ];
+  const auditMarketingMaterials = [
+    { id: 'scene', label: '场景图', value: rawProduct.sceneAssetCount ?? rawProduct.sceneImages?.length ?? 0, total: 5, description: '真实使用场景、人群与氛围表达', Icon: ImageIcon },
+    { id: 'video', label: '商品视频', value: rawProduct.videoAssetCount ?? rawProduct.videos?.length ?? 0, total: 5, description: '功能演示、开箱、口播与短视频素材', Icon: Video },
+    { id: 'marketing-main', label: '营销主图', value: rawProduct.marketingAssetSummary?.main || 0, total: 3, description: '投放、种草与活动主视觉', Icon: Target },
+    { id: 'marketing-banner', label: '营销 Banner', value: rawProduct.marketingAssetSummary?.banner || 0, total: 3, description: '渠道横幅、利益点与活动头图', Icon: ImageIcon },
+  ];
+  const auditMarketingAssetCount = auditMarketingMaterials.reduce((total, item) => total + Number(item.value), 0);
+  const auditMarketingCapacity = auditMarketingMaterials.reduce((total, item) => total + item.total, 0);
+  const auditMarketingChannels = [
+    { id: 'douyin', name: '抖音商城', note: '内容电商 · 强卖点与短视频' },
+    { id: 'kuaishou', name: '快手小店', note: '信任成交 · 场景与口碑' },
+    { id: 'wechat', name: '微信小店', note: '私域成交 · 简洁详情与分享' },
+    { id: 'taobao', name: '淘宝', note: '搜索货架 · 属性与长图详情' },
+    { id: 'jd', name: '京东', note: '品质货架 · 参数与服务保障' },
+  ];
+  const activeMarketingChannel = auditMarketingChannels.find((channel) => activeMarketingScope === `channel-${channel.id}`);
+  const generatedMarketingChannelIds = rawProduct.marketingChannelVersions || [];
+
   const handleAuthClick = () => {
     if (onAuthAction) {
       onAuthAction(product, authActionLabel);
@@ -380,7 +425,7 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
 
   const handleAuditApprove = () => {
     if (hasBlockingAuditIssues) {
-      setActiveTab('商品详情');
+      setActiveTab('商品基础');
       toast.error(auditMode?.approvalBlockedReason || `请先补齐 ${blockingIssueCount} 项准入资料`);
       auditMode?.onSupplement();
       return;
@@ -942,9 +987,10 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
               
               <div className="grid grid-cols-3 gap-3 mt-4 relative z-10">
                  {(auditMode ? [
-                   ['商品资料', auditMode.issueCount > 0 ? '待补' : '通过', auditMode.issueCount > 0 ? 'text-amber-300' : 'text-[#CCFF00]'],
+                   ['商品基础', auditMode.issueCount > 0 ? '待补' : '通过', auditMode.issueCount > 0 ? 'text-amber-300' : 'text-[#CCFF00]'],
+                   ['策略定价', '通过', 'text-[#CCFF00]'],
+                   ['供应履约', '通过', 'text-[#CCFF00]'],
                    ['推广素材', '待补', 'text-amber-300'],
-                   ['履约价格', '通过', 'text-[#CCFF00]'],
                  ] : [
                    ['市场潜力', 'High', 'text-[#CCFF00]'],
                    ['竞争程度', 'Medium', 'text-blue-400'],
@@ -1004,18 +1050,18 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
            </div>
            
            <div className="p-4 min-h-[300px]">
-              {activeTab === '商品详情' && (
+              {(activeTab === '商品详情' || activeTab === '商品基础') && (
                  <div className="space-y-3">
                     <div className="rounded-xl border border-gray-100 bg-white p-3">
                        <div className="flex items-center justify-between mb-2.5">
                           <div className="flex items-center gap-1.5">
                              <Tag className="w-3.5 h-3.5 text-gray-500" />
-                             <span className="text-[12px] font-black text-gray-900">商品详情字段</span>
+                             <span className="text-[12px] font-black text-gray-900">{auditMode ? '基础属性' : '商品详情字段'}</span>
                           </div>
                           <span className="text-[9px] font-bold text-gray-400">自动同步</span>
                        </div>
                        <div className="grid grid-cols-2 gap-2">
-                          {detailFields.map((field) => (
+                          {(auditMode ? auditBasicFields : detailFields).map((field) => (
                             <div key={field.label} className="rounded-lg bg-gray-50 px-2.5 py-2">
                               <div className="text-[9px] font-bold text-gray-400 mb-1">{field.label}</div>
                               <div className="text-[11px] font-black text-gray-900 leading-snug line-clamp-2">{field.value}</div>
@@ -1023,6 +1069,22 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
                           ))}
                        </div>
                     </div>
+                    {auditMode && (
+                      <div className="rounded-xl border border-gray-100 bg-white p-3">
+                        <div className="mb-2.5 flex items-center gap-1.5">
+                          <ImageIcon className="h-3.5 w-3.5 text-gray-500" />
+                          <span className="text-[12px] font-black text-gray-900">商品主图</span>
+                          <span className="ml-auto text-[9px] font-bold text-gray-400">{rawProduct.mainAssetCount ?? product.media.filter((item) => item.category === 'main').length}/5</span>
+                        </div>
+                        <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                          {Array.from({ length: 5 }, (_, index) => {
+                            const mainImages = product.media.filter((item) => item.category === 'main');
+                            const image = mainImages[index] || (index < (rawProduct.mainAssetCount ?? mainImages.length) ? mainImages[0] : undefined);
+                            return <div key={index} className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border text-[9px] font-black ${image ? 'border-lime-200 bg-lime-50 text-lime-700' : 'border-dashed border-gray-200 bg-gray-50 text-gray-400'}`}>{image ? <ImageWithFallback src={image.src} alt={`${product.title} 主图 ${index + 1}`} className="h-full w-full object-cover" /> : `${index + 1}`}</div>;
+                          })}
+                        </div>
+                      </div>
+                    )}
 
                     <div className="rounded-xl border border-gray-100 bg-white p-3">
                        <div className="flex items-center justify-between mb-2.5">
@@ -1054,31 +1116,107 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
                     </div>
                  </div>
               )}
-               {activeTab === '推广素材' && (
-                 <div className="grid grid-cols-2 gap-3">
-                    <button type="button" onClick={() => auditMode?.onAssetAssistant?.('optimize', '通用推广素材')} className="aspect-[9/16] bg-black/5 rounded-xl flex flex-col items-center justify-center gap-2 p-4 text-center">
-                       <Download className="w-6 h-6 text-gray-400" />
-                       <span className="text-xs font-bold text-gray-600">{auditMode ? 'AI 优化通用素材' : '下载朋友圈海报'}</span>
-                    </button>
-                     <button type="button" onClick={() => auditMode?.onAssetAssistant?.('create', '渠道专属素材')} className="aspect-[9/16] bg-black/5 rounded-xl flex flex-col items-center justify-center gap-2 p-4 text-center">
-                       <Copy className="w-6 h-6 text-gray-400" />
-                       <span className="text-xs font-bold text-gray-600">{auditMode ? 'AI 制作渠道素材' : '复制推广文案'}</span>
-                    </button>
-                 </div>
+              {activeTab === '策略定价' && auditMode && (
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-gray-100 bg-white p-3">
+                    <div className="mb-2.5 flex items-center gap-1.5"><DollarSign className="h-3.5 w-3.5 text-gray-500" /><span className="text-[12px] font-black text-gray-900">策略定价</span><span className="ml-auto text-[9px] font-bold text-gray-400">自动同步</span></div>
+                    <div className="grid grid-cols-2 gap-2">{auditPricingFields.map((field) => <div key={field.label} className="rounded-lg bg-gray-50 px-2.5 py-2"><div className="text-[9px] font-bold text-gray-400">{field.label}</div><div className="mt-1 text-[13px] font-black text-gray-900">{field.value}</div></div>)}</div>
+                  </div>
+                  <div className="rounded-xl border border-lime-200 bg-lime-50 p-3"><p className="text-[10px] font-black text-lime-800">价格说明</p><p className="mt-1 text-[10px] leading-4 text-gray-600">供货成本、建议零售价与代发价格均以编辑页提交内容为准。</p></div>
+                </div>
               )}
-              {activeTab === '履约价格' && auditMode && (
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    ['供货主体', product.supplier.name],
-                    ['库存能力', `现货 ${product.stats.stock} · 预售 ${product.stats.presale}`],
-                    ['供货价', `¥${product.price.bulkPrice}`],
-                    ['建议价', `¥${product.price.retail}`],
-                  ].map(([label, value]) => (
+               {activeTab === '推广素材' && (
+                 auditMode ? (
+                   <div className="space-y-3">
+                     <div className="flex items-start justify-between gap-3 px-0.5">
+                       <div>
+                         <h3 className="text-[13px] font-black text-gray-900">推广素材</h3>
+                         <p className="mt-0.5 text-[9px] font-medium leading-4 text-gray-500">通用素材与渠道内容和编辑页保持同步</p>
+                       </div>
+                       <span className="shrink-0 rounded-md bg-lime-50 px-2 py-1 text-[9px] font-black text-lime-700">{auditMarketingAssetCount}/{auditMarketingCapacity} 已同步</span>
+                     </div>
+
+                     <div className="flex gap-1 overflow-x-auto rounded-xl border border-gray-200 bg-white p-1 shadow-sm no-scrollbar">
+                       {[{ id: 'base', label: '通用素材', count: `${auditMarketingAssetCount}/${auditMarketingCapacity}` }, ...auditMarketingChannels.map((channel) => ({ id: `channel-${channel.id}`, label: channel.name, count: generatedMarketingChannelIds.includes(channel.id) ? '已生成' : '待适配' }))].map((item) => (
+                         <button
+                           key={item.id}
+                           type="button"
+                           onClick={() => setActiveMarketingScope(item.id)}
+                           className={`flex h-12 min-w-[78px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2 transition-colors ${activeMarketingScope === item.id ? 'bg-black text-[#CCFF00]' : 'bg-gray-50 text-gray-500'}`}
+                         >
+                           <span className="whitespace-nowrap text-[10px] font-black">{item.label}</span>
+                           <span className="text-[8px] font-bold opacity-70">{item.count}</span>
+                         </button>
+                       ))}
+                     </div>
+
+                     {activeMarketingScope === 'base' ? (
+                       <div className="space-y-2">
+                         <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
+                           <div className="flex items-start justify-between gap-3">
+                             <div>
+                               <div className="flex items-center gap-1.5"><ImageIcon className="h-4 w-4 text-gray-700" /><h4 className="text-[12px] font-black text-gray-900">通用素材</h4></div>
+                               <p className="mt-1 text-[9px] font-medium leading-4 text-gray-500">通用图片、视频与营销视觉，可复用到各销售渠道</p>
+                             </div>
+                             <button type="button" onClick={() => auditMode.onAssetAssistant?.('optimize', '通用推广素材')} className="flex h-8 shrink-0 items-center gap-1 rounded-lg bg-black px-2.5 text-[9px] font-black text-[#CCFF00]"><Sparkles className="h-3 w-3" />AI 优化</button>
+                           </div>
+                         </div>
+
+                         {auditMarketingMaterials.map(({ id, label, value, total, description, Icon }) => (
+                           <div key={id} className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
+                             <div className="flex items-start gap-2">
+                               <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${id === 'video' ? 'bg-violet-50 text-violet-700' : 'bg-lime-50 text-lime-700'}`}><Icon className="h-3.5 w-3.5" /></span>
+                               <div className="min-w-0 flex-1">
+                                 <div className="flex items-center gap-1.5"><h4 className="text-[11px] font-black text-gray-900">{label}</h4><span className="rounded bg-gray-100 px-1 py-0.5 text-[8px] font-black text-gray-500">{value}/{total}</span></div>
+                                 <p className="mt-0.5 text-[8px] leading-3 font-medium text-gray-400">{description}</p>
+                               </div>
+                               <span className={`shrink-0 rounded px-1.5 py-0.5 text-[8px] font-black ${value >= total ? 'bg-lime-50 text-lime-700' : 'bg-amber-50 text-amber-700'}`}>{value >= total ? '已就绪' : '待补充'}</span>
+                             </div>
+                           </div>
+                         ))}
+                         <p className="px-1 text-[9px] font-medium leading-4 text-gray-400">编辑页中的素材数量、分类与审核预览一致；渠道版本以通用素材为来源生成。</p>
+                       </div>
+                     ) : activeMarketingChannel ? (
+                       <div className="space-y-3">
+                         <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
+                           <div className="flex items-start justify-between gap-3">
+                             <div>
+                               <div className="flex items-center gap-1.5"><Store className="h-4 w-4 text-gray-700" /><h4 className="text-[12px] font-black text-gray-900">渠道交付清单</h4><span className="rounded bg-lime-50 px-1.5 py-0.5 text-[8px] font-black text-lime-700">{activeMarketingChannel.name}</span></div>
+                               <p className="mt-1 text-[9px] font-medium leading-4 text-gray-500">{activeMarketingChannel.note}</p>
+                             </div>
+                             <span className={`rounded px-1.5 py-0.5 text-[8px] font-black ${generatedMarketingChannelIds.includes(activeMarketingChannel.id) ? 'bg-lime-50 text-lime-700' : 'bg-gray-100 text-gray-500'}`}>{generatedMarketingChannelIds.includes(activeMarketingChannel.id) ? '已生成' : '待适配'}</span>
+                           </div>
+                           <div className="mt-3 grid grid-cols-2 gap-2">
+                             {[
+                               ['标题与卖点', Boolean(rawProduct.description)],
+                               ['主图与封面', (rawProduct.mainAssetCount ?? product.media.filter((item) => item.category === 'main').length) > 0],
+                               ['详情长图', (rawProduct.detailAssetCount ?? product.detailMedia.length) > 0],
+                               ['短视频建议', (rawProduct.videoAssetCount ?? rawProduct.videos?.length ?? 0) > 0],
+                             ].map(([label, ready]) => <div key={label as string} className={`rounded-lg border p-2 ${ready ? 'border-lime-200 bg-lime-50' : 'border-gray-100 bg-gray-50'}`}><p className="text-[10px] font-black text-gray-800">{label}</p><p className={`mt-1 text-[8px] font-bold ${ready ? 'text-lime-700' : 'text-gray-400'}`}>{ready ? '素材已就绪' : '待补充'}</p></div>)}
+                           </div>
+                           <button type="button" onClick={() => auditMode.onAssetAssistant?.('create', `${activeMarketingChannel.name}渠道素材`, activeMarketingChannel.id)} className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-black text-[10px] font-black text-[#CCFF00]"><Sparkles className="h-3.5 w-3.5" />{generatedMarketingChannelIds.includes(activeMarketingChannel.id) ? `更新${activeMarketingChannel.name}渠道版本` : `生成${activeMarketingChannel.name}渠道版本`}</button>
+                         </div>
+                       </div>
+                     ) : null}
+                   </div>
+                 ) : (
+                   <div className="grid grid-cols-2 gap-3">
+                     <button type="button" className="min-h-32 bg-black/5 rounded-xl flex flex-col items-center justify-center gap-2 p-4 text-center"><Download className="w-6 h-6 text-gray-400" /><span className="text-xs font-bold text-gray-600">下载朋友圈海报</span></button>
+                     <button type="button" className="min-h-32 bg-black/5 rounded-xl flex flex-col items-center justify-center gap-2 p-4 text-center"><Copy className="w-6 h-6 text-gray-400" /><span className="text-xs font-bold text-gray-600">复制推广文案</span></button>
+                   </div>
+                 )
+               )}
+              {activeTab === '供应履约' && auditMode && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                  {auditFulfillmentFields.map(({ label, value }) => (
                     <div key={label} className="rounded-xl bg-gray-50 px-3 py-3">
                       <div className="text-[9px] font-bold text-gray-400">{label}</div>
                       <div className="mt-1 text-[11px] font-black text-gray-900">{value}</div>
                     </div>
                   ))}
+                  </div>
+                  <div className="rounded-xl border border-gray-100 bg-white p-3"><div className="text-[10px] font-black text-gray-900">服务保障</div><div className="mt-2 flex flex-wrap gap-1.5">{rawProduct.serviceGuarantees?.length ? rawProduct.serviceGuarantees.map((item: string) => <span key={item} className="rounded-full bg-lime-50 px-2 py-1 text-[9px] font-black text-lime-800">{item}</span>) : <span className="text-[10px] font-medium text-gray-400">待补充</span>}</div></div>
                 </div>
               )}
            </div>

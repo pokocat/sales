@@ -52,6 +52,7 @@ interface CloudProduct {
   // 价格信息
   marketPrice: number;
   sourceOriginalPrice: number;
+  distributionPrice: number;
   
   // 货源信息
   sourceMode: 'self' | 'dropship';
@@ -100,7 +101,6 @@ export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
   // UI模式切换：true = AI模式（暗色）false = 普通模式（亮色）
   const [isAI, setIsAI] = useState(true);
   
-  const [activeTab, setActiveTab] = useState<"inventory" | "suggestion" | "flow">("inventory");
   const [searchQuery, setSearchQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [sortBy, setSortBy] = useState("ai");
@@ -131,12 +131,6 @@ export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
   const [replenishDialogOpen, setReplenishDialogOpen] = useState(false);
   const [pickupDialogOpen, setPickupDialogOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<CloudProduct | null>(null);
-  const [showBulkReplenish, setShowBulkReplenish] = useState(false);
-  
-  // 流转记录筛选
-  const [flowTimeRange, setFlowTimeRange] = useState("近30天");
-  const [flowType, setFlowType] = useState("全部");
-  const [flowProductType, setFlowProductType] = useState("全部");
 
   // Mock 数据 - 云仓商品列表
   const cloudProducts: CloudProduct[] = [
@@ -150,6 +144,7 @@ export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
       type: "physical",
       marketPrice: 128,
       sourceOriginalPrice: 65,
+      distributionPrice: 80,
       sourceMode: "self",
       sourceName: "平台自营",
       supplyMethod: "云仓批发",
@@ -182,6 +177,7 @@ export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
       type: "virtual",
       marketPrice: 9999,
       sourceOriginalPrice: 5000,
+      distributionPrice: 6500,
       sourceMode: "self",
       sourceName: "平台自营",
       supplyMethod: "虚拟商品",
@@ -210,6 +206,7 @@ export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
       type: "physical",
       marketPrice: 299,
       sourceOriginalPrice: 180,
+      distributionPrice: 220,
       sourceMode: "dropship",
       sourceName: "深圳供应商",
       supplyMethod: "一件代发",
@@ -240,6 +237,7 @@ export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
       type: "physical",
       marketPrice: 159,
       sourceOriginalPrice: 80,
+      distributionPrice: 99,
       sourceMode: "self",
       sourceName: "平台自营",
       supplyMethod: "云仓批发",
@@ -536,31 +534,6 @@ export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
               ))}
             </div>
             
-            {/* 右侧浮动按钮组 - 绝对定位 */}
-            <div className="absolute top-0 right-0 flex items-center gap-2 z-20">
-              <button
-                onClick={() => setActiveTab("suggestion")}
-                className={`p-2 rounded-full transition-all active:scale-95 shadow-lg ${
-                  activeTab === "suggestion"
-                    ? "bg-black text-[#CCFF00]"
-                    : "bg-white/90 text-black hover:bg-white"
-                }`}
-                title="补货建议"
-              >
-                <Sparkles className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setActiveTab("flow")}
-                className={`p-2 rounded-full transition-all active:scale-95 shadow-lg ${
-                  activeTab === "flow"
-                    ? "bg-black text-[#CCFF00]"
-                    : "bg-white/90 text-black hover:bg-white"
-                }`}
-                title="流转记录"
-              >
-                <Activity className="w-4 h-4" />
-              </button>
-            </div>
           </div>
 
           {/* Row 2: 数据卡片 */}
@@ -647,7 +620,7 @@ export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
       <div className="flex-1 overflow-y-auto">
         <AnimatePresence mode="wait">
           {/* Tab 1: 库存总览 */}
-          {activeTab === "inventory" && (
+          {
             <motion.div
               key="inventory"
               initial={{ opacity: 0, y: 20 }}
@@ -1231,15 +1204,15 @@ export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
                               <div className="flex items-center gap-1 mb-0.5">
                                 <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black]">进货价</span>
                               </div>
-                              <span className="font-black text-black leading-none font-mono text-[16px] tracking-tight">¥{product.cost}</span>
+                              <span className="font-black text-black leading-none font-mono text-[16px] tracking-tight">¥{product.sourceOriginalPrice}</span>
                             </div>
                             <div className="flex flex-col items-center gap-0.5">
                               <span className="text-[10px] text-black leading-none scale-90 font-bold mx-[0px] my-[4px]">分销价</span>
-                              <span className="text-[14px] font-bold text-black leading-none font-mono">¥{product.cost}</span>
+                              <span className="text-[14px] font-bold text-black leading-none font-mono">¥{product.distributionPrice}</span>
                             </div>
                             <div className="flex flex-col items-center gap-0.5">
-                              <span className="text-[10px] text-black leading-none scale-90 mx-[0px] my-[4px] font-bold">成交价</span>
-                              <span className="text-[14px] font-bold text-gray-800 leading-none font-mono">¥{Math.round((product.cost + (product.marketPrice || product.cost * 1.5)) / 2)}</span>
+                              <span className="text-[10px] text-black leading-none scale-90 mx-[0px] my-[4px] font-bold">建议售价</span>
+                              <span className="text-[14px] font-bold text-gray-800 leading-none font-mono">¥{product.marketPrice}</span>
                             </div>
                           </div>
 
@@ -1424,254 +1397,10 @@ export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
                 ))}
               </div>
             </motion.div>
-          )}
+          }
 
-          {/* Tab 2: AI补货建议 */}
-          {activeTab === "suggestion" && (
-            <motion.div
-              key="suggestion"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="p-4 space-y-4"
-            >
-              {/* AI Warning Card */}
-              <div className="bg-gradient-to-br from-purple-600 to-purple-700 rounded-2xl p-5 text-white relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-3xl"></div>
-                <div className="relative z-10">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Sparkles className="w-5 h-5" />
-                    <h3 className="text-sm font-black">💜 AI缺货风险预警</h3>
-                  </div>
-                  <p className="text-xs text-white/80 mb-4 leading-relaxed">
-                    根据近30天销售数据，以下商品可能在7天内售罄
-                  </p>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-white/70">建议补货总金额</span>
-                      <span className="text-xl font-black">¥18,450</span>
-                    </div>
-                    <div className="text-xs text-white/70">
-                      预计补货 {suggestionProducts.length} 款商品，可支撑未来30天销售
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Shortage Products */}
-              <div>
-                <h3 className="text-sm font-black text-black mb-3 flex items-center gap-2">
-                  🚨 缺货风险商品清单
-                </h3>
-                <div className="space-y-3">
-                  {suggestionProducts.map((product, index) => {
-                    const suggestedQuantity = Math.ceil((100 - product.stock) / 10) * 10;
-                    const daysToEmpty = Math.floor(product.stock / (product.turnoverRate / 30));
-                    
-                    return (
-                      <motion.div
-                        key={product.id}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: index * 0.05 }}
-                        className="bg-white border-2 border-red-200 rounded-2xl overflow-hidden"
-                      >
-                        <div className="flex gap-3 p-3">
-                          <div className="w-20 h-20 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0">
-                            <img
-                              src={product.image}
-                              alt={product.name}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h4 className="text-sm font-black text-black mb-1 line-clamp-2">
-                              {product.name}
-                            </h4>
-                            <div className="flex items-center gap-2 mb-2">
-                              <span className="text-xs text-gray-600">
-                                当前库存: <span className="font-black text-red-600">{product.stock}</span>
-                              </span>
-                              <span className="text-xs text-gray-400">→</span>
-                              <span className="text-xs text-gray-600">
-                                建议: <span className="font-black text-green-600">{suggestedQuantity}</span>
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className={`px-2 py-0.5 rounded text-[9px] font-black ${
-                                daysToEmpty <= 3 ? 'bg-red-500 text-white' : 
-                                daysToEmpty <= 7 ? 'bg-orange-500 text-white' : 
-                                'bg-yellow-500 text-white'
-                              }`}>
-                                {daysToEmpty <= 3 ? '⚠️ 极度缺货' : 
-                                 daysToEmpty <= 7 ? '⚠️ 库存预警' : 
-                                 '⚠️ 建议补货'}
-                              </span>
-                              <span className="text-[10px] text-gray-500 font-medium">
-                                预计{daysToEmpty}天售罄
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="border-t border-gray-100 px-3 py-2 bg-gray-50">
-                          <button
-                            onClick={() => handleReplenish(product)}
-                            className="w-full py-2 bg-red-500 text-white rounded-xl text-xs font-black hover:bg-red-600 transition-colors"
-                          >
-                            立即补货
-                          </button>
-                        </div>
-                      </motion.div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Bulk Action */}
-              {suggestionProducts.length > 0 && (
-                <button onClick={() => setShowBulkReplenish(true)} className="w-full py-4 bg-black text-[#CCFF00] rounded-2xl text-sm font-black hover:bg-gray-900 transition-colors flex items-center justify-center gap-2 shadow-lg">
-                  <Zap className="w-5 h-5" />
-                  ⚡ 一键补齐全部建议商品
-                </button>
-              )}
-            </motion.div>
-          )}
-
-          {/* Tab 3: 流转记录 */}
-          {activeTab === "flow" && (
-            <motion.div
-              key="flow"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="pb-6"
-            >
-              {/* Filters */}
-              <div className="px-4 py-3 bg-gray-50 border-b border-gray-100 space-y-3">
-                <div>
-                  <label className="text-[10px] font-bold text-gray-500 mb-2 block">时间范围</label>
-                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-                    {["近7天", "近30天", "近90天", "全部"].map((range) => (
-                      <button
-                        key={range}
-                        onClick={() => setFlowTimeRange(range)}
-                        className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
-                          flowTimeRange === range
-                            ? "bg-black text-[#CCFF00]"
-                            : "bg-white text-gray-600 border border-gray-200"
-                        }`}
-                      >
-                        {range}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-[10px] font-bold text-gray-500 mb-2 block">流转类型</label>
-                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-                    {["全部", "补货入库", "提货出库", "调拨", "退货"].map((type) => (
-                      <button
-                        key={type}
-                        onClick={() => setFlowType(type)}
-                        className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
-                          flowType === type
-                            ? "bg-black text-[#CCFF00]"
-                            : "bg-white text-gray-600 border border-gray-200"
-                        }`}
-                      >
-                        {type}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Flow Records List */}
-              <div className="px-4 pt-4 space-y-3">
-                {flowRecords.map((record, index) => (
-                  <motion.div
-                    key={record.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05 }}
-                    className="bg-white border border-gray-100 rounded-2xl p-4"
-                  >
-                    <div className="flex gap-3">
-                      <div className="w-16 h-16 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0">
-                        <img
-                          src={record.productImage}
-                          alt={record.productName}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between mb-1">
-                          <h4 className="text-sm font-black text-black line-clamp-1 flex-1">
-                            {record.productName}
-                          </h4>
-                          <span
-                            className={`flex-shrink-0 ml-2 px-2 py-0.5 rounded text-[9px] font-black ${
-                              record.type === "补货入库"
-                                ? "bg-green-100 text-green-700"
-                                : record.type === "提货出库"
-                                ? "bg-blue-100 text-blue-700"
-                                : "bg-gray-100 text-gray-700"
-                            }`}
-                          >
-                            {record.type}
-                          </span>
-                        </div>
-                        <p className="text-[10px] text-gray-400 font-medium mb-2">
-                          📦 {record.timestamp}
-                        </p>
-                        <div className="flex items-center gap-3 text-xs">
-                          <div>
-                            <span className="text-gray-500">{record.type === "补货入库" ? "入库" : "出库"}:</span>
-                            <span className="ml-1 font-black text-black">{record.quantity}件</span>
-                          </div>
-                          <div className="text-gray-400">→</div>
-                          <div className="flex-1 min-w-0">
-                            <span className="text-gray-700 font-medium truncate">{record.target}</span>
-                          </div>
-                        </div>
-                        <div className="mt-2">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold ${
-                              record.status === "已发货" || record.status === "已签收" || record.status === "已兑换"
-                                ? "bg-green-50 text-green-700"
-                                : "bg-orange-50 text-orange-700"
-                            }`}
-                          >
-                            {record.status === "已发货" || record.status === "已签收" || record.status === "已兑换" ? "✅" : "🕐"}
-                            状态: {record.status}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-          )}
         </AnimatePresence>
       </div>
-
-      <AnimatePresence>
-        {showBulkReplenish && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-50 flex items-end bg-black/45" onClick={() => setShowBulkReplenish(false)}>
-            <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} onClick={(event) => event.stopPropagation()} className="w-full rounded-t-[24px] bg-white p-4 pb-6">
-              <h3 className="text-[16px] font-black">批量补货确认</h3>
-              <p className="mt-1 text-[10px] font-bold text-gray-400">将为 {suggestionProducts.length} 个库存不足商品生成补货单</p>
-              <div className="mt-4 rounded-2xl bg-[#F7F9FB] p-3 text-[11px] font-bold leading-5 text-gray-600">系统会按近 30 天销量、安全库存和在途数量计算建议补货量，生成后仍可逐项调整。</div>
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <button onClick={() => setShowBulkReplenish(false)} className="h-11 rounded-2xl bg-gray-100 text-[11px] font-black text-gray-600">取消</button>
-                <button onClick={() => { setShowBulkReplenish(false); toast.success(`已生成 ${suggestionProducts.length} 张补货单`); }} className="h-11 rounded-2xl bg-black text-[11px] font-black text-[#CCFF00]">确认生成</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* Dialogs */}
       {selectedProduct && (
@@ -1686,6 +1415,7 @@ export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
           />
           <PickupDialog
             open={pickupDialogOpen}
+            flow="pickup"
             onClose={() => {
               setPickupDialogOpen(false);
               setSelectedProduct(null);

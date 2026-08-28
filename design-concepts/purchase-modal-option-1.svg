@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="834" height="1194" viewBox="0 0 834 1194">
+  <rect width="834" height="1194" fill="#f5f7fa"/>
+  <rect x="0" y="0" width="834" height="138" rx="28" fill="#fff"/>
+  <rect x="34" y="34" width="70" height="70" rx="22" fill="#ccff00"/>
+  <text x="130" y="70" font-size="34" font-weight="700" fill="#111827">立即进货</text>
+  <text x="130" y="105" font-size="20" fill="#64748b">选择数量、收货方式和下单地址</text>
+  <text x="760" y="83" text-anchor="middle" font-size="34" fill="#334155">×</text>
+
+  <rect x="28" y="164" width="778" height="164" rx="24" fill="#fff" stroke="#e2e8f0"/>
+  <rect x="50" y="188" width="116" height="116" rx="18" fill="#eef1f4"/>
+  <text x="190" y="218" font-size="26" font-weight="700" fill="#111827">智能温控保温杯 500ml</text>
+  <text x="190" y="252" font-size="18" fill="#94a3b8">货号：SKU-P001</text>
+  <rect x="190" y="270" width="102" height="30" rx="15" fill="#f0fdf4"/><text x="241" y="291" text-anchor="middle" font-size="16" fill="#15803d">普通商品</text>
+  <rect x="306" y="270" width="86" height="30" rx="15" fill="#f8fafc"/><text x="349" y="291" text-anchor="middle" font-size="16" fill="#475569">引流品</text>
+  <text x="690" y="226" text-anchor="end" font-size="17" fill="#64748b">进货价</text><text x="690" y="266" text-anchor="end" font-size="30" font-weight="700" fill="#111827">¥68</text>
+
+  <rect x="28" y="348" width="778" height="176" rx="24" fill="#fff" stroke="#e2e8f0"/>
+  <text x="52" y="388" font-size="23" font-weight="700" fill="#111827">选择规格与数量</text>
+  <text x="52" y="420" font-size="17" fill="#64748b">颜色 · 容量</text>
+  <rect x="52" y="442" width="132" height="46" rx="18" fill="#111827"/><text x="118" y="472" text-anchor="middle" font-size="18" fill="#ccff00">科技蓝</text>
+  <rect x="196" y="442" width="132" height="46" rx="18" fill="#f8fafc" stroke="#e2e8f0"/><text x="262" y="472" text-anchor="middle" font-size="18" fill="#475569">500ml</text>
+  <text x="504" y="468" font-size="18" fill="#64748b">数量</text><rect x="574" y="440" width="74" height="50" rx="16" fill="#f8fafc"/><text x="611" y="474" text-anchor="middle" font-size="22" font-weight="700" fill="#111827">1</text><rect x="656" y="440" width="50" height="50" rx="16" fill="#111827"/><text x="681" y="474" text-anchor="middle" font-size="28" fill="#ccff00">+</text>
+
+  <rect x="28" y="544" width="778" height="148" rx="24" fill="#fff" stroke="#e2e8f0"/>
+  <text x="52" y="584" font-size="23" font-weight="700" fill="#111827">供应商</text>
+  <rect x="52" y="604" width="340" height="62" rx="18" fill="#111827"/><text x="74" y="632" font-size="20" font-weight="700" fill="#fff">平台自营</text><text x="74" y="654" font-size="15" fill="#cbd5e1">库存 1200 · 24小时发货</text><text x="364" y="641" text-anchor="end" font-size="22" font-weight="700" fill="#ccff00">¥65</text>
+  <rect x="408" y="604" width="340" height="62" rx="18" fill="#f8fafc" stroke="#e2e8f0"/><text x="430" y="632" font-size="20" font-weight="700" fill="#334155">深圳供应商</text><text x="430" y="654" font-size="15" fill="#64748b">库存 600 · 48小时发货</text><text x="720" y="641" text-anchor="end" font-size="22" font-weight="700" fill="#166534">¥62</text>
+
+  <rect x="28" y="712" width="778" height="258" rx="24" fill="#f7fee7" stroke="#ccff00" stroke-width="3"/>
+  <text x="52" y="752" font-size="23" font-weight="700" fill="#111827">收货方式</text><text x="760" y="752" text-anchor="end" font-size="17" fill="#64748b">选择本次进货的去向</text>
+  <rect x="52" y="774" width="730" height="70" rx="18" fill="#fff" stroke="#dbe4ea"/><text x="78" y="806" font-size="20" font-weight="700" fill="#111827">补充到云仓</text><text x="78" y="830" font-size="15" fill="#64748b">虚拟库存管理 · 支持多仓统一调度</text>
+  <rect x="52" y="856" width="730" height="70" rx="18" fill="#fff" stroke="#dbe4ea"/><text x="78" y="888" font-size="20" font-weight="700" fill="#111827">发到我的实体仓</text><text x="78" y="912" font-size="15" fill="#64748b">每个收货地址都是你的虚拟实体仓</text>
+  <text x="417" y="1018" text-anchor="middle" font-size="16" fill="#64748b">收货地址区域按现有版本原样保留</text>
+  <rect x="28" y="1044" width="778" height="92" rx="24" fill="#fff"/><rect x="52" y="1060" width="300" height="56" rx="18" fill="#f1f5f9"/><text x="202" y="1096" text-anchor="middle" font-size="20" font-weight="700" fill="#334155">取消</text><rect x="368" y="1060" width="414" height="56" rx="18" fill="#111827"/><text x="575" y="1096" text-anchor="middle" font-size="20" font-weight="700" fill="#ccff00">确认进货</text>
+</svg>

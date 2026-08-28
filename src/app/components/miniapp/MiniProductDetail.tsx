@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type TouchEvent } from 'react';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import { 
@@ -127,7 +127,7 @@ const pickPriceNumber = (...values: unknown[]) => {
 
 const fallbackHeroImages = {
   cup: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=900&h=900&fit=crop',
-  home: 'https://images.unsplash.com/photo-1594587849698-3ec29a4b7da4?w=900&h=900&fit=crop',
+  home: 'https://picsum.photos/seed/luolai-bedding/900/900',
   beauty: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=900&h=900&fit=crop',
   electronics: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=900&h=900&fit=crop',
   default: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=900&h=900&fit=crop',
@@ -183,9 +183,24 @@ const buildProductMedia = (rawProduct: any): ProductMedia[] => {
     media.push({ id: `${category}-${media.length}`, kind, category, label, src });
   };
 
-  add('image', 'main', '基础主图', pickHeroImage(rawProduct));
+  const heroSource = pickHeroImage(rawProduct);
+  add('image', 'main', '基础主图', heroSource);
   collectMediaUrls([rawProduct.mainImage, rawProduct.mainImages, rawProduct.images, rawProduct.image])
     .forEach((src) => add('image', 'main', '基础主图', src));
+
+  // Keep the local preview demonstrable when the mock audit item only has one source image.
+  // Real products use their uploaded mainImages array and never enter this development-only branch.
+  const demoProduct = import.meta.env.DEV && (
+    rawProduct.id === 'P001' ||
+    rawProduct.id === 'LOCAL001' ||
+    /智能温控保温杯/.test(`${rawProduct.name || rawProduct.title || ''}`)
+  );
+  if (demoProduct && media.filter((item) => item.category === 'main').length < 5 && heroSource.startsWith('http')) {
+    ['top', 'bottom', 'left', 'right'].forEach((crop) => {
+      const separator = heroSource.includes('?') ? '&' : '?';
+      add('image', 'main', '基础主图', `${heroSource}${separator}demoCrop=${crop}&crop=${crop}`);
+    });
+  }
   collectMediaUrls([rawProduct.sceneImage, rawProduct.sceneImages, rawProduct.lifestyleImages])
     .forEach((src) => add('image', 'scene', '场景图', src));
   collectMediaUrls([rawProduct.detailImage, rawProduct.detailImages])
@@ -201,6 +216,7 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
   const [activeMarketingScope, setActiveMarketingScope] = useState('base');
   const [activeMediaCategory, setActiveMediaCategory] = useState<HeroMediaCategory>('main');
   const [activeMediaPosition, setActiveMediaPosition] = useState<Record<HeroMediaCategory, number>>({ main: 0, scene: 0, video: 0 });
+  const heroTouchStartX = useRef<number | null>(null);
   const detailTabs = auditMode ? ['商品基础', '策略定价', '供应履约', '推广素材'] : ['商品详情', '推广素材', '销售数据'];
   
   // Mock数据
@@ -209,8 +225,8 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
     title: '智能温控保温杯 Pro Max',
     subtitle: '24h长效保温 | 智能显温 | 316不锈钢',
     images: [
-      'figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png',
-      'figma:asset/5d3fee927c44645f7c5429915f33183ceaa9f5d9.png'
+      'https://picsum.photos/seed/8713cdd45bdcea817/800/800',
+      'https://picsum.photos/seed/5d3fee927c44645f/800/800'
     ],
     price: {
       distribution: 89.00,
@@ -423,6 +439,19 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
     }));
   };
 
+  const handleHeroTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    heroTouchStartX.current = event.touches[0]?.clientX ?? null;
+  };
+
+  const handleHeroTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const startX = heroTouchStartX.current;
+    heroTouchStartX.current = null;
+    if (startX == null || !activeMediaGroup || activeMediaGroup.items.length < 2) return;
+    const deltaX = event.changedTouches[0]?.clientX - startX;
+    if (Math.abs(deltaX) < 36) return;
+    moveWithinMediaGroup(deltaX > 0 ? -1 : 1);
+  };
+
   const handleAuditApprove = () => {
     if (hasBlockingAuditIssues) {
       setActiveTab('商品基础');
@@ -568,20 +597,14 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
 
   return (
     <div className="flex flex-col h-full bg-[#F5F7F9] relative overflow-hidden">
-      {/* Product quick actions */}
-      <div className="absolute top-[122px] right-4 z-20 flex gap-2 pointer-events-auto">
-          <button className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-gray-600 active:scale-95 transition-transform shadow-sm border border-gray-100">
-            <Share2 className="w-4 h-4" />
-          </button>
-          <button className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-gray-600 active:scale-95 transition-transform shadow-sm border border-gray-100">
-            <Heart className="w-4 h-4" />
-          </button>
-      </div>
-
       {/* Main Scrollable Content */}
       <div className="flex-1 overflow-y-auto pb-28 no-scrollbar">
         {/* Product Image */}
-        <div className="relative aspect-square w-full bg-white overflow-hidden">
+        <div
+          className="relative aspect-square w-full bg-white overflow-hidden touch-pan-y"
+          onTouchStart={handleHeroTouchStart}
+          onTouchEnd={handleHeroTouchEnd}
+        >
           {activeMedia?.kind === 'video' ? (
             <video
               key={activeMedia.id}
@@ -602,6 +625,34 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
           <div className="absolute bottom-3 left-4 bg-black/80 backdrop-blur-md text-[#CCFF00] px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg border border-[#CCFF00]/20">
             <Zap className="w-3.5 h-3.5 fill-current" />
             <span className="text-xs font-black italic">{auditMode ? `准入 ${auditMode.score}` : `AI 严选指数 ${product.aiAnalysis.score}`}</span>
+          </div>
+          {activeMediaGroup && activeMediaGroup.items.length > 1 && (
+            <div className="absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-176px)] -translate-x-1/2 items-center gap-1.5 overflow-x-auto rounded-xl border border-white/30 bg-black/75 p-1.5 shadow-lg backdrop-blur-md no-scrollbar">
+              {activeMediaGroup.items.map((item, index) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-label={`查看${heroMediaLabels[activeMediaCategoryKey]}第${index + 1}张`}
+                  aria-current={safeActiveMediaIndex === index}
+                  onClick={() => setActiveMediaPosition((current) => ({ ...current, [activeMediaCategoryKey]: index }))}
+                  className={`h-9 w-9 shrink-0 overflow-hidden rounded-lg border-2 transition-transform ${safeActiveMediaIndex === index ? 'scale-105 border-[#CCFF00]' : 'border-transparent opacity-70'}`}
+                >
+                  {item.kind === 'video' ? (
+                    <span className="flex h-full w-full items-center justify-center bg-gray-900 text-white"><Video className="h-3.5 w-3.5" /></span>
+                  ) : (
+                    <ImageWithFallback src={item.src} alt={`${heroMediaLabels[activeMediaCategoryKey]}缩略图 ${index + 1}`} className="h-full w-full object-cover" />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="absolute bottom-[58px] right-4 z-10 flex gap-2">
+            <button aria-label="分享商品" onClick={() => toast.success('商品分享链接已复制')} className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-100 bg-white/95 text-gray-600 shadow-md backdrop-blur-md active:scale-95">
+              <Share2 className="h-4 w-4" />
+            </button>
+            <button aria-label="收藏商品" onClick={() => toast.success('已收藏商品')} className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-100 bg-white/95 text-gray-600 shadow-md backdrop-blur-md active:scale-95">
+              <Heart className="h-4 w-4" />
+            </button>
           </div>
           {heroMediaGroups.length > 1 && (
             <div className="absolute bottom-3 right-4 flex max-w-[calc(100%-126px)] items-center gap-1 rounded-full border border-white/25 bg-black/80 p-1 shadow-lg backdrop-blur-md">
@@ -625,7 +676,7 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
             </div>
           )}
           {activeMediaGroup && activeMediaGroup.items.length > 1 && (
-            <div className="absolute right-4 top-3 flex h-7 items-center gap-1 rounded-full bg-white/90 px-1 shadow-sm backdrop-blur-md">
+            <div className="absolute left-4 top-3 flex h-7 items-center gap-1 rounded-full bg-white/90 px-1 shadow-sm backdrop-blur-md">
               <button type="button" aria-label={`查看上一张${heroMediaLabels[activeMediaCategoryKey]}`} onClick={() => moveWithinMediaGroup(-1)} className="flex h-6 w-6 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100">
                 <ChevronRight className="h-3.5 w-3.5 rotate-180" />
               </button>
@@ -1069,23 +1120,6 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
                           ))}
                        </div>
                     </div>
-                    {auditMode && (
-                      <div className="rounded-xl border border-gray-100 bg-white p-3">
-                        <div className="mb-2.5 flex items-center gap-1.5">
-                          <ImageIcon className="h-3.5 w-3.5 text-gray-500" />
-                          <span className="text-[12px] font-black text-gray-900">商品主图</span>
-                          <span className="ml-auto text-[9px] font-bold text-gray-400">{rawProduct.mainAssetCount ?? product.media.filter((item) => item.category === 'main').length}/5</span>
-                        </div>
-                        <div className="flex gap-2 overflow-x-auto no-scrollbar">
-                          {Array.from({ length: 5 }, (_, index) => {
-                            const mainImages = product.media.filter((item) => item.category === 'main');
-                            const image = mainImages[index] || (index < (rawProduct.mainAssetCount ?? mainImages.length) ? mainImages[0] : undefined);
-                            return <div key={index} className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border text-[9px] font-black ${image ? 'border-lime-200 bg-lime-50 text-lime-700' : 'border-dashed border-gray-200 bg-gray-50 text-gray-400'}`}>{image ? <ImageWithFallback src={image.src} alt={`${product.title} 主图 ${index + 1}`} className="h-full w-full object-cover" /> : `${index + 1}`}</div>;
-                          })}
-                        </div>
-                      </div>
-                    )}
-
                     <div className="rounded-xl border border-gray-100 bg-white p-3">
                        <div className="flex items-center justify-between mb-2.5">
                           <div className="flex items-center gap-1.5">

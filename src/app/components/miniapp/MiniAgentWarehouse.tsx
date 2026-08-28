@@ -30,6 +30,9 @@ import {
   HelpCircle,
   ShoppingBag,
   Building2,
+  Gauge,
+  CircleParking,
+  Coins,
 } from "lucide-react";
 import { ReplenishDialog } from "./warehouse/ReplenishDialog";
 import { PickupDialog } from "./warehouse/PickupDialog";
@@ -37,6 +40,8 @@ import { toast } from "sonner";
 
 interface MiniAgentWarehouseProps {
   onBack: () => void;
+  /** 身份：platform=平台总视角（双层货权/仓储费/倒逼台账），agent=代理只看自己的 */
+  role?: "agent" | "supplier" | "platform";
 }
 
 // 云仓商品数据结构（完全按照文档要求）
@@ -97,7 +102,7 @@ interface FlowRecord {
   trackingNumber?: string;
 }
 
-export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
+export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehouseProps) {
   // UI模式切换：true = AI模式（暗色）false = 普通模式（亮色）
   const [isAI, setIsAI] = useState(true);
   
@@ -316,6 +321,8 @@ export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
     pendingPickup: cloudProducts.reduce((sum, p) => sum + p.pendingPickup, 0),
     totalCapital: cloudProducts.reduce((sum, p) => sum + p.capitalOccupied, 0),
     warningCount: cloudProducts.filter(p => p.stockHealthStatus === 'warning' || p.stockHealthStatus === 'out_of_stock').length,
+    // 规则⑧：倒逼台账 —— stockAge>=30天 或 临期(<=90天) 视为即将触发倒逼
+    daobiCount: cloudProducts.filter(p => p.stockAge >= 30 || (p.expiryDays !== undefined && p.expiryDays <= 90)).length,
   };
 
   // 新增：从进货采购同步的筛选选项数据定义
@@ -558,6 +565,50 @@ export function MiniAgentWarehouse({ onBack }: MiniAgentWarehouseProps) {
               </span>
             </div>
           </div>
+
+          {/* 平台端专属 3 台账卡：双层货权 ⑥ / 仓储费抵扣 ⑦ / 倒逼到期 ⑧ */}
+          {role === "platform" && (
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl bg-white px-2.5 py-2.5 border border-white shadow-sm flex flex-col gap-1">
+                <div className="flex items-center gap-1">
+                  <div className="w-5 h-5 rounded-md flex items-center justify-center bg-purple-100">
+                    <Layers className="w-3 h-3 text-purple-600" />
+                  </div>
+                  <span className="text-[9px] font-black text-purple-700">双层货权 ⑥</span>
+                </div>
+                <div className="leading-none">
+                  <div className="text-[14px] font-black font-mono text-black">¥{(stats.totalCapital / 10000).toFixed(1)}万</div>
+                  <div className="text-[8px] text-gray-500 mt-0.5">协议已转移 · 实控¥{(stats.totalCapital * 0.6 / 10000).toFixed(1)}万仍平台可调度</div>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-white px-2.5 py-2.5 border border-white shadow-sm flex flex-col gap-1">
+                <div className="flex items-center gap-1">
+                  <div className="w-5 h-5 rounded-md flex items-center justify-center bg-lime-100">
+                    <Coins className="w-3 h-3 text-[#668000]" />
+                  </div>
+                  <span className="text-[9px] font-black text-[#668000]">仓储费 ⑦</span>
+                </div>
+                <div className="leading-none">
+                  <div className="text-[14px] font-black font-mono text-black">¥6,480</div>
+                  <div className="text-[8px] text-gray-500 mt-0.5">本月应缴 · 已抵扣出单¥4,200</div>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-white px-2.5 py-2.5 border border-white shadow-sm flex flex-col gap-1">
+                <div className="flex items-center gap-1">
+                  <div className="w-5 h-5 rounded-md flex items-center justify-center bg-orange-100">
+                    <CircleParking className="w-3 h-3 text-orange-600" />
+                  </div>
+                  <span className="text-[9px] font-black text-orange-700">倒逼清单 ⑧</span>
+                </div>
+                <div className="leading-none">
+                  <div className="text-[14px] font-black font-mono text-black">{stats.daobiCount}<span className="text-[9px] text-gray-500 font-bold ml-1">个SKU</span></div>
+                  <div className="text-[8px] text-red-500 mt-0.5">本月将自动扣费 ¥12,300</div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Row 3: Search & Filter Bar - 与进货采购统一 */}
           <div className="bg-black/10 p-2 rounded-[14px] flex items-center gap-2">

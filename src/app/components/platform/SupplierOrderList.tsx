@@ -132,7 +132,7 @@ export function SupplierOrderList({ supplier }: { supplier: any }) {
       status: 'shipped',
       product: {
         name: '无线蓝牙耳机 Pro Max - 降噪版',
-        image: 'figma:asset/76faf8f617b56e6f079c5a7ead8f927f5a5fee32.png', // Placeholder
+        image: 'https://picsum.photos/seed/76faf8f617b56e6f/800/800', // Placeholder
         spec: '白色 / 256G',
         sku: 'SKU-001'
       },
@@ -155,7 +155,7 @@ export function SupplierOrderList({ supplier }: { supplier: any }) {
       status: 'pending',
       product: {
         name: '智能运动手表 GT4',
-        image: 'figma:asset/f2dddff10fce8c5cc0468d3c13d16d6eeadcbdb7.png', // Placeholder
+        image: 'https://picsum.photos/seed/f2dddff10fce8c5c/800/800', // Placeholder
         spec: '黑色 / 运动版',
         sku: 'SKU-002'
       },

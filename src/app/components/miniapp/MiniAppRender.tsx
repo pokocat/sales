@@ -4170,6 +4170,7 @@ export function MiniAppRender({
               <div className="h-full relative z-0">
                 <MiniAgentWarehouse
                   onBack={() => setActivePage("workspace")}
+                  role={workspaceRole}
                 />
               </div>
             ) : activePage === "self_upload" ? (
@@ -4468,7 +4469,16 @@ export function MiniAppRender({
               </div>
             ) : activePage === "order_processing" ? (
               <div className="h-full relative z-0">
-                 <MiniOrderProcessing onBack={() => setActivePage("workspace")} />
+                 <MiniOrderProcessing
+                   onBack={() => setActivePage("workspace")}
+                   onNavigateToPurchase={(params) => {
+                     // 接收 CPS→囤货升级触发的跳转：把选中的 SKU 存起来
+                     if (params?.batchIds && params.batchIds.length) {
+                       setPendingPurchaseProductIds(params.batchIds);
+                     }
+                     setActivePage("s2b2c_purchase");
+                   }}
+                 />
               </div>
             ) : activePage === "data_analysis" ? (
               <div className="h-full relative z-0">

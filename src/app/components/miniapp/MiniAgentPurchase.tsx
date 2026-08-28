@@ -299,7 +299,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-04-20 10:15",
       productId: "P001",
       productName: "华为智能手环 7 Pro",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       supplier: "华为生态链官方",
       quantity: 50,
       unitPrice: 45,
@@ -321,7 +321,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-04-18 14:30",
       productId: "P001",
       productName: "华为智能手环 7 Pro",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       supplier: "深圳华为专营店",
       quantity: 30,
       unitPrice: 48,
@@ -343,7 +343,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-04-15 16:45",
       productId: "P001",
       productName: "华为智能手环 7 Pro",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       supplier: "华为生态链官方",
       quantity: 20,
       unitPrice: 46,
@@ -364,7 +364,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-04-10 11:20",
       productId: "P001",
       productName: "华为智能手环 7 Pro",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       supplier: "广州华为授权店",
       quantity: 15,
       unitPrice: 50,
@@ -384,7 +384,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-04-05 09:30",
       productId: "P001",
       productName: "华为智能手环 7 Pro",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       supplier: "杭州华为体验店",
       quantity: 100,
       unitPrice: 42,
@@ -403,7 +403,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-04-01 15:50",
       productId: "P001",
       productName: "华为智能手环 7 Pro",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       supplier: "华为生态链官方",
       quantity: 10,
       unitPrice: 52,
@@ -425,7 +425,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-04-22 14:20",
       productId: "P002",
       productName: "小米智能温控保温杯",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       supplier: "小米生态链",
       quantity: 100,
       unitPrice: 35,
@@ -446,7 +446,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-04-15 09:30",
       productId: "P002",
       productName: "小米智能温控保温杯",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       supplier: "小米官方旗舰店",
       quantity: 50,
       unitPrice: 38,
@@ -469,7 +469,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-04-20 16:45",
       productId: "P004",
       productName: "美的智能破壁机",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       supplier: "美的官方供应商",
       quantity: 30,
       unitPrice: 280,
@@ -490,7 +490,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-04-10 11:00",
       productId: "P004",
       productName: "美的智能破壁机",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       supplier: "京东自营",
       quantity: 20,
       unitPrice: 295,
@@ -512,7 +512,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-04-18 10:20",
       productId: "P007",
       productName: "戴森吸尘器V15",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       supplier: "戴森官方授权",
       quantity: 10,
       unitPrice: 2800,
@@ -533,7 +533,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-04-05 14:30",
       productId: "P007",
       productName: "戴森吸尘器V15",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       supplier: "戴森直营店",
       quantity: 5,
       unitPrice: 2650,
@@ -950,7 +950,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       id: "P001",
       name: "小米智能温控保温杯",
       supplier: "小米生态链",
-      image: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      image: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       price: 199,
       cost: 89,
       profit: 110,
@@ -975,7 +975,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       id: "P002",
       name: "美国AccuMega高纯EPA3000鱼油 60粒/瓶，550mg/粒",
       supplier: "跨境保健品直供",
-      image: "figma:asset/5d3fee927c44645f7c5429915f33183ceaa9f5d9.png",
+      image: "https://picsum.photos/seed/5d3fee927c44645f/800/800",
       price: 299,
       cost: 145,
       profit: 154,
@@ -1000,7 +1000,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       id: "P003",
       name: "onda溶脂仪器瘦腿体验",
       supplier: "本地美容院",
-      image: "figma:asset/645f01998b5da15e92f02be2fd5bba10d3c3b3e9.png",
+      image: "https://picsum.photos/seed/645f01998b5da15e/800/800",
       price: 168,
       cost: 68,
       profit: 100,
@@ -1025,7 +1025,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       id: "P004",
       name: "罗莱家纺4件套",
       supplier: "罗莱家纺官方",
-      image: "https://images.unsplash.com/photo-1594587849698-3ec29a4b7da4?w=400",
+      image: "https://picsum.photos/seed/luolai-bedding/800/800",
       price: 89,
       cost: 45,
       profit: 44,
@@ -1175,7 +1175,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       id: "P010",
       name: "视频号微信小店推客链接 桑黄冻干粉礼盒",
       supplier: "视频号联盟",
-      image: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      image: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       price: 0,
       cost: 0,
       profit: 95,
@@ -1275,7 +1275,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       id: "P014",
       name: "本地生活美食优惠券",
       supplier: "美团联盟",
-      image: "figma:asset/645f01998b5da15e92f02be2fd5bba10d3c3b3e9.png",
+      image: "https://picsum.photos/seed/645f01998b5da15e/800/800",
       price: 100,
       cost: 85,
       profit: 15,
@@ -1300,7 +1300,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       id: "P015",
       name: "【组合套餐】小米智能家居三件套",
       supplier: "小米生态链官方",
-      image: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      image: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       price: 899,
       cost: 550,
       profit: 349,
@@ -1997,7 +1997,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-03-25 14:30",
       productId: "P001",
       productName: "小米智能温控保温杯",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       supplier: "小米生态链",
       quantity: 50,
       unitPrice: 65,
@@ -2025,7 +2025,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       orderDate: "2026-03-28 10:15",
       productId: "P004",
       productName: "罗莱家纺4件套",
-      productImage: "https://images.unsplash.com/photo-1594587849698-3ec29a4b7da4?w=400",
+      productImage: "https://picsum.photos/seed/luolai-bedding/800/800",
       supplier: "罗莱家纺官方",
       quantity: 30,
       unitPrice: 43,
@@ -2070,7 +2070,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       customerName: "微信好友-张小姐",
       productId: "P001",
       productName: "小米智能温控保温杯",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       quantity: 2,
       customerPaid: 398,
       fulfillmentType: "from-stock",
@@ -2098,7 +2098,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       customerName: "抖音粉丝-李先生",
       productId: "P004",
       productName: "罗莱家纺4件套",
-      productImage: "https://images.unsplash.com/photo-1594587849698-3ec29a4b7da4?w=400",
+      productImage: "https://picsum.photos/seed/luolai-bedding/800/800",
       quantity: 1,
       customerPaid: 89,
       fulfillmentType: "from-stock",
@@ -2117,7 +2117,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       customerName: "社群成员-王女士",
       productId: "P002",
       productName: "美国AccuMega高纯EPA3000鱼油",
-      productImage: "figma:asset/5d3fee927c44645f7c5429915f33183ceaa9f5d9.png",
+      productImage: "https://picsum.photos/seed/5d3fee927c44645f/800/800",
       quantity: 1,
       customerPaid: 299,
       fulfillmentType: "dropship",
@@ -2136,7 +2136,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       customerName: "微信好友-赵先生",
       productId: "P001",
       productName: "小米智能温控保温杯",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       quantity: 5,
       customerPaid: 995,
       fulfillmentType: "from-stock",
@@ -2160,7 +2160,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       agentName: "李代理",
       agentLevel: "二级代理",
       productName: "小米智能温控保温杯",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       quantity: 5,
       orderAmount: 995,
       myCommission: 149.25,
@@ -2177,7 +2177,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       agentName: "王代理",
       agentLevel: "二级代理",
       productName: "美国AccuMega高纯EPA3000鱼油",
-      productImage: "figma:asset/5d3fee927c44645f7c5429915f33183ceaa9f5d9.png",
+      productImage: "https://picsum.photos/seed/5d3fee927c44645f/800/800",
       quantity: 10,
       orderAmount: 2990,
       myCommission: 448.5,
@@ -2194,7 +2194,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       agentName: "张代理",
       agentLevel: "二级代理",
       productName: "罗莱家纺4件套",
-      productImage: "https://images.unsplash.com/photo-1594587849698-3ec29a4b7da4?w=400",
+      productImage: "https://picsum.photos/seed/luolai-bedding/800/800",
       quantity: 1,
       orderAmount: 599,
       myCommission: 59.9,
@@ -2211,7 +2211,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       agentName: "赵代理",
       agentLevel: "三级代理",
       productName: "小米智能温控保温杯",
-      productImage: "figma:asset/8713cdd45bdcea8179fbbd47b670d201745f7d61.png",
+      productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       quantity: 3,
       orderAmount: 597,
       myCommission: 59.7,
@@ -3592,17 +3592,22 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
                 {[
                   {
                     id: "all" as const,
-                    label: "全部",
+                    label: "全部订单",
                   },
-                  { id: "sales" as const, label: "自己销售" },
-                  { id: "procurement" as const, label: "自己进货" },
-                  { id: "subordinate" as const, label: "下级进货" },
+                  { id: "sales" as const, label: "出货订单" },
+                  { id: "procurement" as const, label: "我的进货" },
+                  { id: "subordinate" as const, label: "下级订单" },
                 ].map((tab) => {
                   const active = orderType === tab.id;
                   return (
                     <button
                       key={tab.id}
-                      onClick={() => setOrderType(tab.id)}
+                      onClick={() => {
+                        setOrderType(tab.id);
+                        setOrderFilterStatus("all");
+                        setOrderFilterTags([]);
+                        setOrderShowFilters(false);
+                      }}
                       className={`h-8 rounded-[12px] border px-2 text-[10px] font-black whitespace-nowrap transition-all flex items-center justify-center ${
                         active
                           ? "bg-black text-[#CCFF00] border-black shadow-[0_4px_10px_rgba(0,0,0,0.14)]"
@@ -4037,6 +4042,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
                         index={index}
                         mode="supply"
                         productTypes={productTypes}
+                        role={role}
                         isBatchMode={localBatchMode}
                         isSelected={isSelected}
                         onToggleSelect={() => {
@@ -4798,6 +4804,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
                 setFavoriteIds={setFavoriteIds}
                 handleQuickSelect={handleQuickSelect}
                 setActiveTab={setActiveTab}
+                role={role}
                 batchEditMode={batchEditMode}
                 toggleBatchEditMode={toggleBatchEditMode}
                 selectedProductIds={selectedProductIds}
@@ -5174,7 +5181,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
                     {enrichedProducts
                       .filter((p) => favoriteIds.includes(p.id))
                       .map((product) => (
-                        <ProductCard key={product.id} product={product} />
+                        <ProductCard key={product.id} product={product} role={role} />
                       ))}
                   </div>
                 )}

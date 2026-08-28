@@ -25,6 +25,7 @@ interface AddToCartDialogProps {
     name: string;
     image: string;
     stock: number;
+    presaleStock?: number;
     sourceOriginalPrice: number;
     type: 'physical' | 'virtual' | 'knowledge';
     sku?: string;
@@ -34,18 +35,86 @@ interface AddToCartDialogProps {
     sourceMode?: 'self' | 'dropship';
     productCategory?: string;
     productType?: string;
+    productFormat?: string;
+    productPositioning?: string;
     category?: string;
     orderChannel?: string;
     tags?: string[];
     inStock?: number;
     outStock?: number;
     supplyMethods?: string[];
+    supplyMethod?: string;
     cpsChannels?: string[];
     officialChannels?: string[];
     marketStock?: number;
     presaleCount?: number;
+    // === 对齐 ProductCard 主卡参数（Top行/准入/资料/4指标/4价格列） ===
+    aiScore?: number;
+    completeness?: number;
+    sales?: number;
+    salesLabel?: string;
+    monthlySales?: number;
+    shareCount?: number;
+    conversionRate?: string | number;
+    bulkPrice?: number;
+    dropshipPrice?: number;
+    commission?: number;
+    commissionRate?: number;
+    retailPrice?: number;
+    bulkMargin?: number;
+    dropshipMargin?: number;
+    listNo?: number;
+    ecoTag?: string;
+    shelfDate?: string;
+    statusBadge?: string;
   };
 }
+
+// ===== 与 QuickSelectDialog / ProductCard 完全对齐的映射与 Helper =====
+const productFormatLabelMap: Record<string, string> = {
+  single: '单品', combo: '组合品', suit: '套装', sample: '小样',
+  gift: '赠品', bundle: '捆绑装', subscription: '订阅装',
+};
+const productPositioningLabelMap: Record<string, string> = {
+  profit: '利润品', traffic: '引流品', bestseller: '爆款品', image: '形象品',
+  trial: '试用装', new: '新品', exclusive: '独家', customized: '定制款',
+  limited: '限量款', premium: '高端款', value: '性价比', classic: '经典款',
+  seasonal: '季节款', clearance: '清仓款',
+  // 兼容旧值：
+  '高利润': '利润品', '引流款': '引流品', '利润款': '利润品', '爆款': '爆款品',
+  '高利润品': '利润品', '常规品': '形象品',
+};
+const channelConfigMap: Record<string, { name: string; brandColor: string; shortName: string }> = {
+  wechat_shop: { name: '微信小店', brandColor: '#07C160', shortName: '微' },
+  wechat_video: { name: '视频号', brandColor: '#2BA243', shortName: '视' },
+  douyin: { name: '抖音小店', brandColor: '#000000', shortName: '抖' },
+  douyin_union: { name: '抖音精选联盟', brandColor: '#FE2C55', shortName: '抖' },
+  xiaohongshu: { name: '小红书', brandColor: '#FF2442', shortName: '红' },
+  taobao: { name: '淘宝', brandColor: '#FF6A00', shortName: '淘' },
+  taobao_union: { name: '淘宝联盟', brandColor: '#FF5500', shortName: '淘' },
+  pinduoduo: { name: '拼多多', brandColor: '#E02E24', shortName: '拼' },
+  pdd_union: { name: '拼多多联盟', brandColor: '#CC0000', shortName: '拼' },
+  jd_union: { name: '京东联盟', brandColor: '#E1251B', shortName: '京' },
+  kuaishou_union: { name: '快手联盟', brandColor: '#FF4906', shortName: '快' },
+  xiaohongshu_union: { name: '小红书联盟', brandColor: '#FF2442', shortName: '红' },
+  meituan_union: { name: '美团联盟', brandColor: '#FFD100', shortName: '美' },
+  suning_union: { name: '苏宁联盟', brandColor: '#FA6400', shortName: '苏' },
+  vip_union: { name: '唯品会联盟', brandColor: '#E60012', shortName: '唯' },
+  dewu_union: { name: '得物联盟', brandColor: '#171717', shortName: '得' },
+  zhishixingqiu: { name: '知识星球', brandColor: '#6366F1', shortName: '星' },
+  kaosheng_miniapp: { name: '考神小程序', brandColor: '#CCFF00', shortName: '考' },
+  private_domain: { name: '私域社群', brandColor: '#10B981', shortName: '私' },
+  nutrition_miniapp: { name: '营养星球小程序', brandColor: '#F59E0B', shortName: '营' },
+  platform_miniapp: { name: '平台小程序', brandColor: '#CCFF00', shortName: '平' },
+  amazon: { name: '亚马逊', brandColor: '#FF9900', shortName: 'A' },
+  aliexpress: { name: '速卖通', brandColor: '#E62E04', shortName: '速' },
+  ebay: { name: 'eBay', brandColor: '#E53238', shortName: 'E' },
+  shopee: { name: '虾皮', brandColor: '#EE4D2D', shortName: '虾' },
+  lazada: { name: 'Lazada', brandColor: '#0F156D', shortName: 'L' },
+  wish: { name: 'Wish', brandColor: '#2FB7EC', shortName: 'W' },
+  independent: { name: '独立站', brandColor: '#6366F1', shortName: '独' },
+  temu: { name: 'Temu', brandColor: '#FF6E14', shortName: 'T' },
+};
 
 type SkuViewMode = 'list' | 'card' | 'matrix' | 'quick' | 'analytics';
 
@@ -188,28 +257,75 @@ export function AddToCartDialog({ open, onClose, product }: AddToCartDialogProps
             {/* 内容区域 */}
             <div className="flex-1 overflow-y-auto">
               <div className="p-4 space-y-3">
-                {/* 商品信息卡片 */}
-                <div className="cart-product-summary rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-                  {/* Product Image + Title */}
-                  <div className="flex gap-3">
-                    <div className="w-16 h-16 bg-gray-50 rounded-lg overflow-hidden flex-shrink-0 border border-gray-200">
-                      <ImageWithFallback src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                {/* ===== 商品信息卡片 —— 100% 对齐 QuickSelectDialog / ProductCard 主卡参数和 UI 风格 ===== */}
+                <div className="bg-white border border-gray-200 rounded-[20px] p-2 shadow-sm">
+                  {/* Top Info Row: #序号 · ID · 生态 · 上品 上架日期 | 状态徽章 */}
+                  <div className="flex items-center justify-between w-full mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">
+                        #{String(product.listNo ?? 1).padStart(2, '0')}
+                      </span>
+                      <span className="font-medium text-gray-400 text-[10px] font-mono">{product.id || 'P017'}</span>
+                      <span className="text-[8px] text-purple-600 font-bold">·{product.ecoTag || '生态'}</span>
+                      <span className="text-[10px] text-gray-400">上品 {product.shelfDate || '24年01月15日'}</span>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-[15px] font-bold text-gray-950 mb-1 line-clamp-2">{product.name}</h4>
-                      
-                      {/* SKU - 货号 */}
-                      {product.sku && (
-                        <p className="text-[9px] text-gray-400 mb-1 font-mono">货号: {product.sku}</p>
-                      )}
-                      
-                      <div className="flex flex-col gap-1">
+                    {product.statusBadge && (
+                      <div className="flex items-center gap-1">
+                        <span className="bg-black text-[#CCFF00] px-1.5 py-0.5 rounded text-[8px] font-bold border border-[#CCFF00]/30 shadow-sm whitespace-nowrap">
+                          {product.statusBadge}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Basic Card Content (Image + Info) */}
+                  <div className="flex gap-2">
+                    {/* Left: Image + 准入角标 + 资料徽章 + 4指标（总销/月销/分享/转化）*/}
+                    <div className="w-32 shrink-0 flex flex-col gap-1">
+                      <div className="aspect-[4/3] bg-gray-100 rounded-lg overflow-hidden relative border border-gray-200 shadow-sm">
+                        <ImageWithFallback src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                        {/* 准入评分角标 */}
+                        <div className="absolute top-1 left-1 bg-black text-[#CCFF00] px-1 py-0.5 rounded-[3px] text-[8px] font-black shadow-sm leading-none z-10">
+                          准入 {product.aiScore ?? 99}
+                        </div>
+                      </div>
+                      {/* 资料完整度徽章 */}
+                      <div className="bg-[#CCFF00] text-black px-1 py-0.5 rounded-[4px] text-[9px] font-bold flex items-center justify-center gap-1 w-full text-center leading-tight border border-black/5">
+                        资料 {product.completeness ?? 98}%
+                      </div>
+                      {/* 底部 4 指标：总销/月销/分享/转化 */}
+                      <div className="grid grid-cols-2 gap-x-1 gap-y-1 pt-0.5">
+                        {[
+                          ['总销', (() => {
+                            if (product.salesLabel) return product.salesLabel;
+                            const s = product.sales ?? 15000;
+                            return s > 10000 ? (s / 10000).toFixed(1) + 'w+' : String(s);
+                          })()],
+                          ['月销', String(product.monthlySales ?? Math.round(((product.sales ?? 15000) / 12)))],
+                          ['分享', String(product.shareCount ?? Math.round(((product.sales ?? 15000) * 0.08)))],
+                          ['转化', `${String(product.conversionRate ?? (((product.sales ?? 15000) % 50) / 10 + 2).toFixed(1)).replace(/%$/, '')}%`],
+                        ].map(([label, value]) => (
+                          <div key={label} className="flex items-baseline justify-center gap-0.5 whitespace-nowrap">
+                            <span className="text-[8px] font-medium leading-none text-gray-500">{label}</span>
+                            <span className="font-mono text-[11px] font-black leading-none text-gray-900">{value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Right: Info */}
+                    <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                      <div className="flex flex-col gap-0.5">
+                        <h3 className="font-bold text-gray-900 line-clamp-2 leading-tight mb-0.5 text-[14px]">
+                          {product.name}
+                        </h3>
+
                         {/* Supplier Info */}
                         {product.supplierAvatar && (
                           <div className="flex items-center gap-1.5 mb-0.5">
-                            <div className="flex items-center gap-1 pl-0.5 pr-1.5 py-0.5 rounded-full bg-white/10 border border-white/20 shrink-0">
+                            <div className="flex items-center gap-1 pl-0.5 pr-1.5 py-0.5 rounded-full bg-gray-50 border border-gray-100 shrink-0">
                               <ImageWithFallback src={product.supplierAvatar || ''} className="w-3.5 h-3.5 rounded-full object-cover" alt="" />
-                              <span className="text-[10px] font-bold text-white leading-none">{product.supplierWechat || '店长'}</span>
+                              <span className="text-[10px] font-bold text-gray-600 leading-none">{product.supplierWechat || '店长'}</span>
                             </div>
                             <div className="flex items-center gap-1 text-[9px] text-gray-400 font-medium min-w-0">
                               <Building2 className="w-2.5 h-2.5 shrink-0" />
@@ -218,211 +334,243 @@ export function AddToCartDialog({ open, onClose, product }: AddToCartDialogProps
                           </div>
                         )}
 
-                        {/* Tags Row 1: Source Mode, Product Category, Product Type */}
-                        <div className="flex flex-wrap gap-1 items-center">
-                          {/* Source Mode - 白底灰字筛选器风格 */}
-                          {product.sourceMode && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-white text-gray-600 leading-none border border-gray-200">
-                              {product.sourceMode === 'self' ? '自营囤货' : '一件代发'}
-                            </span>
-                          )}
-                          
-                          {/* Product Type Label - 7种动态配色 */}
-                          {product.productCategory && (
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold leading-none ${
-                              product.productCategory === '新品' 
-                                ? 'bg-[#CCFF00] text-black'
-                                : product.productCategory === '爆款'
-                                ? 'bg-red-500 text-white'
-                                : product.productCategory === '畅销'
-                                ? 'bg-orange-500 text-white'
-                                : product.productCategory === '促销'
-                                ? 'bg-purple-500 text-white'
-                                : product.productCategory === '清仓'
-                                ? 'bg-blue-500 text-white'
-                                : product.productCategory === '预售'
-                                ? 'bg-pink-500 text-white'
-                                : 'bg-gray-500 text-white'
-                            }`}>
-                              {product.productCategory}
-                            </span>
-                          )}
-                          
-                          {/* Product Type (legacy) - 产品类型配色 */}
-                          {!product.productCategory && (() => {
-                            // 产品类型 - 统一白底灰字风格
-                            const productTypes = [
-                              { id: 'all', name: '全部' },
-                              { id: 'cross-border', name: '🌏 跨境电商' },
-                              { id: 'cps', name: '💰 CPS分销' },
-                              { id: 'knowledge', name: '📚 知识付费' },
-                              { id: 'medicine', name: '💊 药品保健' },
-                              { id: 'normal', name: '📦 普通商品' },
-                              { id: 'local-life', name: '🏪 本地生活' },
-                              { id: 'business-service', name: '🏢 企业服务' },
-                            ];
+                        {(() => {
+                          const p = product as any;
+                          // Row1 产品类型图标（白底圆角+图标 + 单品/利润品）
+                          const productTypeIconMap: Record<string, { icon: string; label: string; }> = {
+                            'cross-border': { icon: '🌏', label: '跨境电商' },
+                            'cross_border': { icon: '🌏', label: '跨境电商' },
+                            'cps': { icon: '💰', label: 'CPS分销' },
+                            'knowledge': { icon: '📚', label: '知识付费' },
+                            'medicine': { icon: '💊', label: '药品保健' },
+                            'normal': { icon: '📦', label: '普通商品' },
+                            'physical': { icon: '📦', label: '普通商品' },
+                            'local-life': { icon: '🏪', label: '本地生活' },
+                            'local_service': { icon: '🏪', label: '本地生活' },
+                            'business-service': { icon: '🏢', label: '企业服务' },
+                            'enterprise': { icon: '🏢', label: '企业服务' },
+                            'combo': { icon: '🎁', label: '组合商品' },
+                            'virtual': { icon: '🎫', label: '虚拟权益' },
+                          };
+                          const typeInfo = productTypeIconMap[p.productType] || { icon: '📦', label: p.productType || '普通商品' };
 
-                            return (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-white text-gray-600 leading-none border border-gray-200">
-                                {productTypes.find(t => t.id === product.productType)?.name || product.category}
-                              </span>
-                            );
-                          })()}
-                          
-                          {/* Order Channel - 白底灰字筛选器风格 */}
-                          {product.orderChannel && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-white text-gray-600 leading-none border border-gray-200">
-                              {product.orderChannel}
-                            </span>
-                          )}
-                          
-                          {/* Legacy tags */}
-                          {product.tags && product.tags.slice(0, 2).map((tag: string) => (
-                            <span key={tag} className="text-[10px] px-1 py-0.5 rounded-[2px] font-medium border border-gray-100 bg-white text-gray-500 leading-none">
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                        
-                        {/* Tags Row 2: Stock Status */}
-                        <div className="flex items-center gap-1 flex-wrap">
-                          {/* In Stock */}
-                          {product.inStock !== undefined && product.inStock > 0 && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-green-500/20 text-green-600 leading-none">
-                              ↑入 {product.inStock}
-                            </span>
-                          )}
-                          {/* Out Stock */}
-                          {product.outStock !== undefined && product.outStock > 0 && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-blue-500/20 text-blue-600 leading-none">
-                              ↓出 {product.outStock}
-                            </span>
-                          )}
-                          
-                          {/* Legacy supply methods - 显示所有进货形式（过滤掉"纯CPS"） */}
-                          {product.supplyMethods && product.supplyMethods
-                            .filter((method: string) => method !== '纯CPS')
-                            .slice(0, 4)
-                            .map((method: string) => (
-                              <span key={method} className="text-[8px] px-1 py-0.5 rounded-[2px] font-medium bg-black text-[#CCFF00] leading-none border border-[#CCFF00]/30">
-                                {method}
-                              </span>
-                            ))}
-                          
-                          {/* CPS 平台渠道 - 显示CPS标签（微信CPS、淘宝CPS等）- 使用和进货形式一致的颜色 */}
-                          {product.cpsChannels && product.cpsChannels.length > 0 && (
-                            <>
-                              {product.cpsChannels.slice(0, 6).map((cpsId: string) => {
-                                // CPS平台配置 - 显示完整CPS名称
-                                const cpsConfig: Record<string, { displayName: string; fullName: string }> = {
-                                  'wechat_shop': { displayName: '微信CPS', fullName: '微信小店CPS' },
-                                  'taobao_union': { displayName: '淘宝CPS', fullName: '淘宝联盟CPS' },
-                                  'jd_union': { displayName: '京东CPS', fullName: '京东联盟CPS' },
-                                  'pdd_union': { displayName: '拼多多CPS', fullName: '拼多多联盟CPS' },
-                                  'douyin_union': { displayName: '抖音CPS', fullName: '抖音精选联盟CPS' },
-                                  'kuaishou_union': { displayName: '快手CPS', fullName: '快手联盟CPS' },
-                                  'xiaohongshu_union': { displayName: '小红书CPS', fullName: '小红书联盟CPS' },
-                                  'meituan_union': { displayName: '美团CPS', fullName: '美团联盟CPS' },
-                                  'suning_union': { displayName: '苏宁CPS', fullName: '苏宁联盟CPS' },
-                                  'vip_union': { displayName: '唯品会CPS', fullName: '唯品会联盟CPS' },
-                                  'dewu_union': { displayName: '得物CPS', fullName: '得物联盟CPS' },
-                                };
-                                const cps = cpsConfig[cpsId];
-                                if (!cps) return null;
-                                
-                                return (
-                                  <span 
-                                    key={cpsId} 
-                                    className="text-[8px] px-1 py-0.5 rounded-[2px] font-medium bg-black text-[#CCFF00] leading-none border border-[#CCFF00]/30"
-                                    title={cps.fullName}
-                                  >
-                                    {cps.displayName}
-                                  </span>
-                                );
-                              })}
-                              {product.cpsChannels.length > 6 && (
-                                <span className="text-[8px] px-1 py-0.5 rounded-[2px] font-medium bg-gray-400 text-white leading-none">
-                                  +{product.cpsChannels.length - 6}
+                          // format/positioning 强制兜底（knowledge→单品+利润品）
+                          const formatValueRaw = p.productFormat || p.productForm;
+                          const formatValue = (() => {
+                            if (p.productType === 'combo') return 'combo';
+                            if (p.productType === 'knowledge' || ['medicine', 'normal', 'cross-border', 'cross_border', 'physical'].includes(p.productType)) return 'single';
+                            return formatValueRaw;
+                          })();
+                          const formatLabel = productFormatLabelMap[formatValue] || formatValue;
+                          const positioningValueRaw = p.productPositioning || p.positioning || p.positioningType;
+                          const positioningValue = (() => {
+                            if (p.productType === 'knowledge' || ['medicine', 'normal', 'cross-border', 'cross_border', 'physical'].includes(p.productType)) return 'profit';
+                            return positioningValueRaw;
+                          })();
+                          const positioningLabel = productPositioningLabelMap[positioningValue] || positioningValue;
+
+                          // Row2 供货方式彩色胶囊（批采+代收紫 / 一件代发蓝 / CPS粉 / +N）
+                          const rawSupplyMethods: string[] = (Array.isArray(p.supplyMethods) && p.supplyMethods.length > 0
+                            ? p.supplyMethods
+                            : [p.supplyMethod].filter(Boolean)) as string[];
+                          const visibleMethods = rawSupplyMethods.filter((m) => m !== '纯CPS').slice(0, 4);
+                          const supplyMethodColorMap: Record<string, { border: string; bg: string; }> = {
+                            '一件代发': { border: '#60A5FA', bg: '#F0F9FF' },
+                            '批发': { border: '#34D399', bg: '#F0FDF4' },
+                            '囤货批发': { border: '#34D399', bg: '#F0FDF4' },
+                            '批发+官方代收单': { border: '#A78BFA', bg: '#FAF5FF' },
+                            '批采+代收': { border: '#A78BFA', bg: '#FAF5FF' },
+                            '代发+代收': { border: '#A78BFA', bg: '#FAF5FF' },
+                            '独家授权': { border: '#FBBF24', bg: '#FFFBEB' },
+                            'OEM贴牌': { border: '#FB923C', bg: '#FFF7ED' },
+                            '海外直邮': { border: '#818CF8', bg: '#EEF2FF' },
+                          };
+                          const fallbackSupplyColors = [
+                            { border: '#A78BFA', bg: '#FAF5FF' },
+                            { border: '#FBBF24', bg: '#FFFBEB' },
+                            { border: '#FB923C', bg: '#FFF7ED' },
+                            { border: '#22D3EE', bg: '#ECFEFF' },
+                          ];
+                          const cpsDisplayFull: Record<string, string> = {
+                            wechat_shop: '微信CPS', taobao_union: '淘宝CPS', jd_union: '京东CPS',
+                            pdd_union: '拼多多CPS', douyin_union: '抖音CPS', kuaishou_union: '快手CPS',
+                            xiaohongshu_union: '小红书CPS', meituan_union: '美团CPS',
+                            suning_union: '苏宁CPS', vip_union: '唯品会CPS', dewu_union: '得物CPS',
+                          };
+                          const rawHasCps = rawSupplyMethods.some((m) => m.includes('CPS') || m.includes('联盟'));
+                          const cpsDisplayTags: string[] = rawHasCps && Array.isArray(p.cpsChannels) && p.cpsChannels.length > 0
+                            ? (p.cpsChannels as string[]).map((cid) => cpsDisplayFull[cid]).filter(Boolean)
+                            : [];
+                          const extraSupplyCount = Math.max(0, rawSupplyMethods.filter((m) => m !== '纯CPS').length - visibleMethods.length);
+
+                          // Row3 收单渠道（knowledge 强制兜底星/考/私）
+                          const channels: string[] = (() => {
+                            if (p.productType === 'knowledge') return ['zhishixingqiu', 'kaosheng_miniapp', 'private_domain'];
+                            if (Array.isArray(p.officialChannels) && p.officialChannels.length > 0) return p.officialChannels;
+                            if (p.productType === 'cross-border' || p.productType === 'cross_border') return ['taobao', 'douyin', 'nutrition_miniapp'];
+                            return [];
+                          })();
+                          const visibleChannels = channels.slice(0, 5);
+
+                          return (
+                            <div className="flex flex-col gap-0.5">
+                              {/* Row 1: 产品类型(图标白底胶囊) + 单品/利润品 */}
+                              <div className="flex flex-wrap gap-1 items-center">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-white text-gray-600 leading-none border border-gray-200">
+                                  {typeInfo.icon} {typeInfo.label}
                                 </span>
-                              )}
-                            </>
-                          )}
-                          
-                        </div>
-                        
-                        {/* 官方收单渠道Logo - 独立一行 */}
-                        {product.officialChannels && product.officialChannels.length > 0 && (
-                          <div className="flex items-center gap-1 flex-wrap">
-                            <span className="text-[8px] text-gray-400 font-medium shrink-0">收单渠道:</span>
-                            <div className="flex items-center gap-0.5 flex-wrap">
-                              {product.officialChannels.slice(0, 5).map((channelId: string) => {
-                                const channelConfig: Record<string, { name: string; brandColor: string; shortName: string }> = {
-                                  'wechat_video': { name: '视频号', brandColor: '#07C160', shortName: '视' },
-                                  'douyin': { name: '抖音小店', brandColor: '#000000', shortName: '抖' },
-                                  'pinduoduo': { name: '拼多多', brandColor: '#E02E24', shortName: '拼' },
-                                  'taobao': { name: '淘宝', brandColor: '#FF6A00', shortName: '淘' },
-                                  'xiaohongshu': { name: '小红书', brandColor: '#FF2442', shortName: '红' },
-                                  'platform_miniapp': { name: '平台小程序', brandColor: '#CCFF00', shortName: '平' },
-                                  'amazon': { name: '亚马逊', brandColor: '#FF9900', shortName: 'A' },
-                                  'aliexpress': { name: '速卖通', brandColor: '#E62E04', shortName: '速' },
-                                  'ebay': { name: 'eBay', brandColor: '#E53238', shortName: 'E' },
-                                  'shopee': { name: '虾皮', brandColor: '#EE4D2D', shortName: '虾' },
-                                  'lazada': { name: 'Lazada', brandColor: '#0F156D', shortName: 'L' },
-                                  'wish': { name: 'Wish', brandColor: '#2FB7EC', shortName: 'W' },
-                                  'independent': { name: '独立站', brandColor: '#6366F1', shortName: '独' },
-                                  'temu': { name: 'Temu', brandColor: '#FF6E14', shortName: 'T' },
-                                };
-                                const channel = channelConfig[channelId];
-                                if (!channel) return null;
-                                
-                                return (
-                                  <div
-                                    key={channelId}
-                                    className="flex items-center justify-center w-4 h-4 rounded-sm text-white text-[9px] font-bold leading-none"
-                                    style={{ backgroundColor: channel.brandColor }}
-                                    title={channel.name}
-                                  >
-                                    {channel.shortName}
-                                  </div>
-                                );
-                              })}
-                              {product.officialChannels.length > 5 && (
-                                <div className="flex items-center justify-center w-4 h-4 rounded-sm bg-gray-300 text-gray-600 text-[8px] font-bold leading-none">
-                                  +{product.officialChannels.length - 5}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                        
-                        {/* Market Stock Alert - 选品中心数据 */}
-                        {(product.marketStock !== undefined || product.presaleCount !== undefined) && (
-                          <>
-                            <div className="flex items-center justify-between text-[9px] bg-red-50 border border-red-200 rounded px-1.5 py-1 mt-0.5">
-                              <span className="text-gray-600 font-medium">选品中心</span>
-                              <div className="flex items-center gap-1.5">
-                                {product.marketStock !== undefined && (
-                                  <span className="text-gray-700">
-                                    现货 <span className="font-bold text-black">{product.marketStock}</span>
+                                {formatLabel && (
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-white text-gray-600 leading-none border border-gray-200">
+                                    {formatLabel}
                                   </span>
                                 )}
-                                {product.presaleCount !== undefined && product.presaleCount > 0 && (
-                                  <span className="text-red-600">
-                                    预售 <span className="font-bold">{product.presaleCount}</span>
+                                {positioningLabel && positioningLabel !== formatLabel && (
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-white text-gray-600 leading-none border border-gray-200">
+                                    {positioningLabel}
                                   </span>
                                 )}
                               </div>
+
+                              {/* Row 2: 供货方式彩色胶囊 + CPS粉色标签 */}
+                              <div className="flex items-center gap-1 flex-wrap">
+                                {visibleMethods.map((method, i) => {
+                                  const c = supplyMethodColorMap[method] || fallbackSupplyColors[i % fallbackSupplyColors.length];
+                                  return (
+                                    <span key={`sm-${method}-${i}`} className="px-1 py-0.5 rounded-[3px] font-bold leading-none text-[8px]"
+                                      style={{ backgroundColor: c.bg, borderWidth: '1.5px', borderStyle: 'solid', borderColor: c.border, color: '#6B7280' }}>
+                                      {method}
+                                    </span>
+                                  );
+                                })}
+                                {extraSupplyCount > 0 && (
+                                  <span className="text-[8px] px-1 py-0.5 rounded-[3px] font-bold leading-none"
+                                    style={{ backgroundColor: '#F9FAFB', borderWidth: '1.5px', borderStyle: 'solid', borderColor: '#D1D5DB', color: '#6B7280' }}>
+                                    +{extraSupplyCount}
+                                  </span>
+                                )}
+                                {cpsDisplayTags.length > 0 && (
+                                  <>
+                                    {cpsDisplayTags.slice(0, 6).map((name, i) => (
+                                      <span key={`cps-${name}-${i}`} className="text-[8px] px-1 py-0.5 rounded-[3px] font-bold leading-none"
+                                        style={{ backgroundColor: '#FDF2F8', borderWidth: '1.5px', borderStyle: 'solid', borderColor: '#F472B6', color: '#6B7280' }}>
+                                        {name}
+                                      </span>
+                                    ))}
+                                    {cpsDisplayTags.length > 6 && (
+                                      <span className="text-[8px] px-1 py-0.5 rounded-[3px] font-bold leading-none"
+                                        style={{ backgroundColor: '#F9FAFB', borderWidth: '1.5px', borderStyle: 'solid', borderColor: '#D1D5DB', color: '#6B7280' }}>
+                                        +{cpsDisplayTags.length - 6}
+                                      </span>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+
+                              {/* Row 3: 收单渠道 w-4 h-4 小方块 */}
+                              {channels.length > 0 && (
+                                <div className="flex items-center gap-1 flex-wrap">
+                                  {/* 无"收单渠道:"前缀 —— 与 ProductCard 主卡/QSD Row3 视觉对齐 */}
+                                  <div className="flex items-center gap-0.5 flex-wrap">
+                                    {visibleChannels.map((cid) => {
+                                      const cfg = channelConfigMap[cid];
+                                      if (!cfg) return null;
+                                      return (
+                                        <div key={cid}
+                                          className="flex items-center justify-center w-4 h-4 rounded-sm text-white text-[9px] font-bold leading-none"
+                                          style={{ backgroundColor: cfg.brandColor, color: cfg.brandColor === '#CCFF00' ? '#000' : '#fff' }}
+                                          title={cfg.name}>
+                                          {cfg.shortName}
+                                        </div>
+                                      );
+                                    })}
+                                    {channels.length > visibleChannels.length && (
+                                      <div className="flex items-center justify-center w-4 h-4 rounded-sm bg-gray-300 text-gray-600 text-[8px] font-bold leading-none">
+                                        +{channels.length - visibleChannels.length}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
                             </div>
-                            {product.presaleCount !== undefined && product.presaleCount > 0 && (
-                              <p className="text-[8px] text-red-600 font-bold flex items-center gap-0.5">
-                                ⚠️ 已有 {product.presaleCount} 人预售，建议尽快备货
-                              </p>
-                            )}
-                          </>
-                        )}
+                          );
+                        })()}
+                      </div>
+
+                      {/* 库存与履约能力行 —— 现货/预售 双列 */}
+                      <div className="grid grid-cols-2 gap-2 font-sans mt-1">
+                        {(() => {
+                          const stockVal = product.stock ?? Math.round(((product.sales ?? 15000) * 0.15));
+                          const presaleVal = product.presaleStock ?? product.presaleCount ?? Math.round(((product.sales ?? 15000) * 0.05));
+                          return (
+                            <>
+                              <div className="flex items-center justify-between rounded-[4px] border border-gray-100 bg-gray-50 px-[6px] py-[3px] shadow-sm">
+                                <div className="flex items-center gap-1">
+                                  <span className="text-[10px] font-medium text-gray-500">现货</span>
+                                  <span className="font-mono text-[11px] font-bold leading-none text-black">{stockVal}</span>
+                                </div>
+                                <span className="rounded-[2px] bg-[#CCFF00] px-1 py-0.5 text-[8px] font-bold leading-none text-black">24H发货</span>
+                              </div>
+                              <div className="flex items-center justify-between rounded-[4px] border border-dashed border-gray-300 bg-white px-[6px] py-[3px] shadow-sm">
+                                <div className="flex items-center gap-1">
+                                  <span className="text-[10px] font-medium text-gray-500">预售</span>
+                                  <span className="font-mono text-[11px] font-bold leading-none text-black">{presaleVal}</span>
+                                </div>
+                                <span className="rounded-[2px] bg-gray-100 px-1 py-0.5 text-[8px] font-medium leading-none text-gray-500">3-7天发货</span>
+                              </div>
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
+
+                  {/* ===== Price Section 4列对比 对齐ProductCard：进货价/代发价/CPS佣金/成交价 =====
+                       · 标签一律：黄底(#CCFF00)黑字 + 黑边 + shadow-[1px_1px_0_black]
+                       · 利润率徽章：黑底荧光绿%
+                       · 成交价：items-end 右对齐；非激活列 opacity-55 · 激活列（默认激活：进货价·囤货）bg-[#CCFF00]/15 + border + scale */}
+                  {(() => {
+                    const bulkPrice = product.bulkPrice ?? product.sourceOriginalPrice;
+                    const dropshipPrice = product.dropshipPrice;
+                    const commissionVal = product.commission ?? 0;
+                    const commRate = product.commissionRate;
+                    const retailVal = product.retailPrice;
+                    const bulkMargin = product.bulkMargin;
+                    const dropshipMargin = product.dropshipMargin;
+                    const priceCells: Array<{ key: string; active: boolean; label: string; price: number | undefined; margin?: number; align?: 'start' | 'center' | 'end' }> = [
+                      { key: 'bulk', active: true, label: '进货价', price: bulkPrice, margin: bulkMargin, align: 'start' },
+                      { key: 'drop', active: false, label: '代发价', price: dropshipPrice, margin: dropshipMargin, align: 'center' },
+                      { key: 'cps', active: false, label: 'CPS佣金', price: commissionVal, margin: commRate, align: 'center' },
+                      { key: 'retail', active: false, label: '成交价', price: retailVal, align: 'end' },
+                    ].filter((c) => c.price != null && c.price !== 0 || c.key === 'retail' && c.price != null) as any;
+                    const visibleCnt = priceCells.length || 1;
+                    return (
+                      <div className="mt-2 grid w-full items-end gap-1 border-t border-gray-100 pt-2 px-0.5"
+                        style={{ gridTemplateColumns: `repeat(${visibleCnt}, minmax(0, 1fr))` }}>
+                        {priceCells.map((cell) => {
+                          const alignClass = cell.align === 'end' ? 'items-end' : cell.align === 'start' ? 'items-start' : 'items-center';
+                          const active = cell.active;
+                          return (
+                            <div key={cell.key}
+                              className={`flex min-w-0 flex-col ${alignClass} gap-0.5 rounded-xl p-1.5 transition-all ${
+                                active ? 'bg-[#CCFF00]/15 border border-[#CCFF00] shadow-[0_0_0_2px_#CCFF00]/20 scale-[1.02]' : 'opacity-55 hover:opacity-90'
+                              }`}>
+                              <div className={`flex items-center gap-1 mb-0.5 ${cell.align === 'end' ? 'justify-end w-full' : ''}`}>
+                                <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black] whitespace-nowrap">
+                                  {cell.label}
+                                </span>
+                                {cell.margin != null && (
+                                  <span className="text-[7px] font-black bg-black text-[#CCFF00] px-1 py-0.5 rounded-[2px] leading-none">
+                                    {cell.margin}%
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-black text-black leading-none font-mono text-[14px] tracking-tight">¥{cell.price}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* SKU选择区域 */}

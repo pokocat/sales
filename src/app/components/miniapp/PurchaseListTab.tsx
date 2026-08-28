@@ -51,6 +51,8 @@ interface PurchaseListTabProps {
   handleAuthAction?: (product: any, action: string) => void;
   hasBoundChannels?: boolean;
   onNavigate?: (page: string, data?: any) => void;
+  /** 角色身份：平台端进货时隐藏 CPS + 仅 2 去向 + 批量阶梯价 */
+  role?: "agent" | "supplier" | "platform";
 }
 
 export function PurchaseListTab({
@@ -72,6 +74,7 @@ export function PurchaseListTab({
   handleAuthAction,
   hasBoundChannels,
   onNavigate,
+  role = "agent",
 }: PurchaseListTabProps) {
   return (
     <div className="flex-1 flex flex-col bg-[#F5F7F9] overflow-hidden">
@@ -718,6 +721,7 @@ function PurchasedSubTab({
             setSelectedRestockProduct(null);
           }}
           product={selectedRestockProduct}
+          isPlatform={role === 'platform'}
           onConfirm={(data) => {
             console.log('补货数据:', data);
             toast.success(`补货成功！已添加 ${data.quantity} 件商品`);

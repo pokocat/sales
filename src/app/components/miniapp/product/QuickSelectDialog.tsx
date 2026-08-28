@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { notifyOrderCreated } from "@aiopc/erp-sync";
 import {
   X,
   ShoppingCart,
@@ -22,11 +23,13 @@ import {
   TruckIcon,
   Building2,
   Sparkles,
+  Megaphone,
   UserPlus,
   ClipboardList,
   List as ListIcon,
   Image as ImageIcon,
   HelpCircle,
+  FileText,
 } from "lucide-react";
 import { AddAddressDialog } from "./AddAddressDialog";
 import { ImageWithFallback } from "../../figma/ImageWithFallback";
@@ -37,12 +40,16 @@ import { OrderDetailDialog } from "./OrderDetailDialog";
 interface QuickSelectDialogProps {
   open: boolean;
   onClose: () => void;
+  onCpsPromotion?: () => void;
+  /** 平台端视图：隐藏 CPS 模式、去向只留 2（云仓/自营实体仓）、支持批量阶梯价 */
+  isPlatform?: boolean;
   product: {
     id: string;
     name: string;
     image: string;
     stock: number;
     sourceOriginalPrice: number;
+    promotionPrice?: number;
     type: 'physical' | 'virtual' | 'knowledge';
     sku?: string;
     supplierAvatar?: string;
@@ -61,13 +68,38 @@ interface QuickSelectDialogProps {
     officialChannels?: string[];
     marketStock?: number;
     presaleCount?: number;
+    canPromote?: boolean;
+    cpsCommission?: number;
+    cpsRate?: number;
   };
 }
 
-export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogProps) {
-  const [quantity, setQuantity] = useState(100);
+const formatDisplayPrice = (value: number | null | undefined, fallback = '待配置') => {
+  if (value === null || value === undefined || !Number.isFinite(Number(value)) || Number(value) <= 0) return fallback;
+  return `¥${Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`;
+};
+
+const SKU_OPTIONS = [
+  { color: '科技蓝', size: '300ml', stock: 560, price: 75, colorCode: '#00D9FF' },
+  { color: '科技蓝', size: '500ml', stock: 1280, price: 68, colorCode: '#00D9FF' },
+  { color: '科技蓝', size: '1000ml', stock: 328, price: 65, colorCode: '#00D9FF' },
+  { color: '霓虹紫', size: '300ml', stock: 422, price: 75, colorCode: '#B833FF' },
+  { color: '霓虹紫', size: '500ml', stock: 856, price: 68, colorCode: '#B833FF' },
+  { color: '霓虹紫', size: '1000ml', stock: 215, price: 65, colorCode: '#B833FF' },
+  { color: '黑客黑', size: '500ml', stock: 2100, price: 68, colorCode: '#1a1a1a' },
+  { color: '赛博红', size: '500ml', stock: 432, price: 68, colorCode: '#FF0055' },
+];
+const SKU_MIN_ORDER = 10;
+
+const normalizeSkuQuantity = (quantity: number, stock: number) => {
+  if (!Number.isFinite(quantity) || quantity <= 0 || stock < SKU_MIN_ORDER) return 0;
+  return Math.max(SKU_MIN_ORDER, Math.min(Math.floor(quantity), stock));
+};
+
+export function QuickSelectDialog({ open, onClose, onCpsPromotion, product, isPlatform = false }: QuickSelectDialogProps) {
+  const [quantity, setQuantity] = useState(isPlatform ? 500 : 100);
   const [selectedSupplier, setSelectedSupplier] = useState("platform");
-  const [addressMode, setAddressMode] = useState<"cloud" | "physical" | "agent" | "customer">("cloud");
+  const [addressMode, setAddressMode] = useState<"cloud" | "physical" | "agent" | "customer">(isPlatform ? "cloud" : "cloud");
   const [showAddressHelp, setShowAddressHelp] = useState(false);
   const [selectedWarehouse, setSelectedWarehouse] = useState("guangzhou");
   const [selectedPhysicalWarehouse, setSelectedPhysicalWarehouse] = useState("wh1");
@@ -76,6 +108,15 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
   // 订单流程状态
   const [orderStep, setOrderStep] = useState<'select' | 'confirm' | 'payment'>('select');
   const [generatedOrderId, setGeneratedOrderId] = useState("");
+
+  // Tab切换模式：① CPS推广 / ② 批发进货（含 autoShip 开关区分代发/囤货）
+  // 平台端：强制 wholesale（平台不推广自己商品）
+  const [activeMode, setActiveMode] = useState<'cps' | 'wholesale'>(isPlatform ? 'wholesale' : 'cps');
+  const [autoShip, setAutoShip] = useState<boolean>(true);
+
+  // 方案C 智能路由：打开弹窗时加一层推荐判断（底层状态机不动，仅设置初始模式 + 提示条）
+  const [showRecommendation, setShowRecommendation] = useState(false);
+  const [recommendReason, setRecommendReason] = useState('');
   
   // 新增状态：代理相关
   const [searchQuery, setSearchQuery] = useState("");
@@ -163,9 +204,176 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
   });
   const [pasteText, setPasteText] = useState("");
 
+  // ================= ProductCard 同款的标签映射 & Helper（确保商品卡参数与进货采购页完全一致）=================
+  const productTypeLabelMap: Record<string, string> = {
+    'physical': '普通实物', 'normal': '普通实物', 'combo': '组合商品',
+    'cross_border': '跨境商品', 'cross-border': '跨境商品', 'medicine': '药品保健',
+    'virtual': '虚拟权益', 'local_service': '本地生活', 'local-life': '本地生活',
+    'knowledge': '知识付费', 'enterprise': '企业服务', 'business-service': '企业服务', 'cps': 'CPS佣金',
+  };
+  const productFormatLabelMap: Record<string, string> = {
+    single: '单品', combo: '组合套餐', threshold_pack: '门槛礼包', gift_pack: '赠品包',
+    member_pack: '会员专享包', activity_pack: '活动套装', virtual_combo: '虚拟组合包',
+  };
+  const productPositioningLabelMap: Record<string, string> = {
+    threshold: '门槛品', traffic: '引流品', profit: '利润品', hot: '爆款品',
+    repurchase: '复购品', image: '形象品', activity: '活动品', seasonal: '季节品',
+    gift: '赠品', member: '会员专享',
+    // 兼容旧数据/异常枚举（与 ProductCard 主卡显示口径一致）
+    '高利润': '利润品', '引流款': '引流品', '利润款': '利润品', '爆款': '爆款品',
+    '高利润品': '利润品', '常规品': '形象品',
+  };
+  const channelConfigMap: Record<string, { name: string; brandColor: string; shortName: string }> = {
+    wechat_video: { name: '视频号', brandColor: '#07C160', shortName: '视' },
+    douyin: { name: '抖音', brandColor: '#111827', shortName: '抖' },
+    pinduoduo: { name: '拼多多', brandColor: '#E02E24', shortName: '拼' }, pdd: { name: '拼多多', brandColor: '#E02E24', shortName: '拼' },
+    taobao: { name: '淘宝', brandColor: '#FF6A00', shortName: '淘' },
+    xiaohongshu: { name: '小红书', brandColor: '#FF2442', shortName: '红' }, kuaishou: { name: '快手', brandColor: '#FF5000', shortName: '快' },
+    platform_miniapp: { name: '平台小程序', brandColor: '#CCFF00', shortName: '平' },
+    caiyun_miniapp: { name: '财运便利店', brandColor: '#16A34A', shortName: '财' },
+    kaosheng_miniapp: { name: '考生星球', brandColor: '#2563EB', shortName: '考' },
+    nutrition_miniapp: { name: '营养补充剂', brandColor: '#65A30D', shortName: '营' },
+    jingyan_miniapp: { name: '惊艳知识付费', brandColor: '#9333EA', shortName: '惊' },
+    zhishixingqiu: { name: '知识星球', brandColor: '#2563EB', shortName: '星' },
+    private_domain: { name: '私域成交', brandColor: '#6D28D9', shortName: '私' },
+    amazon: { name: '亚马逊', brandColor: '#FF9900', shortName: 'A' }, aliexpress: { name: '速卖通', brandColor: '#E62E04', shortName: '速' },
+    ebay: { name: 'eBay', brandColor: '#E53238', shortName: 'E' }, shopee: { name: '虾皮', brandColor: '#EE4D2D', shortName: '虾' },
+    lazada: { name: 'Lazada', brandColor: '#0F156D', shortName: 'L' }, wish: { name: 'Wish', brandColor: '#2FB7EC', shortName: 'W' },
+    independent: { name: '独立站', brandColor: '#6366F1', shortName: '独' }, temu: { name: 'Temu', brandColor: '#FF6E14', shortName: 'T' },
+  };
+  const getSupplyTagTone = (method: string, index: number) => {
+    const supplyMethodColorMap: Record<string, { border: string; bg: string; text: string }> = {
+      '一件代发': { border: '#93C5FD', bg: '#EFF6FF', text: '#1D4ED8' },
+      '批采': { border: '#86EFAC', bg: '#F0FDF4', text: '#15803D' }, '囤货批发': { border: '#86EFAC', bg: '#F0FDF4', text: '#15803D' },
+      '批采+代收': { border: '#C4B5FD', bg: '#F5F3FF', text: '#6D28D9' }, '代发+代收': { border: '#C4B5FD', bg: '#F5F3FF', text: '#6D28D9' },
+      '虚拟码': { border: '#67E8F9', bg: '#ECFEFF', text: '#0E7490' }, '直邮': { border: '#A5B4FC', bg: '#EEF2FF', text: '#4338CA' },
+      '独家': { border: '#FCD34D', bg: '#FFFBEB', text: '#B45309' }, 'OEM': { border: '#FDBA74', bg: '#FFF7ED', text: '#C2410C' },
+      'CPS': { border: '#F9A8D4', bg: '#FDF2F8', text: '#BE185D' }, '微信CPS': { border: '#F9A8D4', bg: '#FDF2F8', text: '#BE185D' },
+      '淘宝CPS': { border: '#F9A8D4', bg: '#FDF2F8', text: '#BE185D' }, '京东CPS': { border: '#F9A8D4', bg: '#FDF2F8', text: '#BE185D' },
+      '拼多多CPS': { border: '#F9A8D4', bg: '#FDF2F8', text: '#BE185D' }, '抖音CPS': { border: '#F9A8D4', bg: '#FDF2F8', text: '#BE185D' },
+      '快手CPS': { border: '#F9A8D4', bg: '#FDF2F8', text: '#BE185D' }, '小红书CPS': { border: '#F9A8D4', bg: '#FDF2F8', text: '#BE185D' },
+    };
+    const fallbackColors = [
+      { border: '#A78BFA', bg: '#FAF5FF', text: '#6D28D9' }, { border: '#FBBF24', bg: '#FFFBEB', text: '#B45309' },
+      { border: '#FB923C', bg: '#FFF7ED', text: '#C2410C' }, { border: '#22D3EE', bg: '#ECFEFF', text: '#0E7490' },
+    ];
+    return supplyMethodColorMap[method] || fallbackColors[index % fallbackColors.length];
+  };
+  const cpsChannelLabelMap: Record<string, string> = {
+    wechat_shop: '微信CPS', taobao_union: '淘宝CPS', jd_union: '京东CPS', pdd_union: '拼多多CPS',
+    douyin_union: '抖音CPS', kuaishou_union: '快手CPS', xiaohongshu_union: '小红书CPS',
+    meituan_union: '美团CPS', suning_union: '苏宁CPS', vip_union: '唯品会CPS', dewu_union: '得物CPS',
+  };
+  const normalizeSupplyTag = (method: string) => {
+    if (!method) return '';
+    if (method.includes('一件代发') && (method.includes('代收') || method.includes('代销'))) return '代发+代收';
+    if ((method.includes('批采') || method.includes('批发') || method.includes('批量') || method.includes('预采购')) && (method.includes('代收') || method.includes('代销'))) return '批采+代收';
+    if (method.includes('官方代销+虚拟码') || method.includes('虚拟') || method.includes('码')) return '虚拟码';
+    if (method.includes('一件代发') || method.includes('厂家直发') || method === '代发') return '一件代发';
+    if (method.includes('批采') || method.includes('批发') || method.includes('批量') || method.includes('预采购') || method.includes('囤货')) return '批采';
+    if (method.includes('CPS') || method.includes('联盟')) return 'CPS';
+    if (method.includes('海外') || method.includes('直邮') || method.includes('跨境直邮')) return '直邮';
+    if (method.includes('独家')) return '独家';
+    if (method.includes('OEM') || method.includes('贴牌')) return 'OEM';
+    if (method.includes('保税')) return '保税仓';
+    if (method.includes('品牌直供')) return '品牌直供';
+    if (method.includes('品牌授权')) return '品牌授权';
+    if (method.includes('联名')) return '联名';
+    return method;
+  };
+  const getSelectionSupplyTags = () => {
+    const p = product as any;
+    const rawMethods = (p.supplyMethods && p.supplyMethods.length > 0 ? p.supplyMethods : [p.supplyMethod]).filter(Boolean);
+    const rawHasCps = rawMethods.some((method: string) => method.includes('CPS') || method.includes('联盟'));
+    const cpsTags = rawHasCps && p.cpsChannels?.length
+      ? p.cpsChannels.map((channel: string) => cpsChannelLabelMap[channel]).filter(Boolean)
+      : [];
+    const normalizedTags = rawMethods.map(normalizeSupplyTag).filter(Boolean);
+    const priority = ['批采+代收', '代发+代收', '一件代发', '批采', '微信CPS', '抖音CPS', '淘宝CPS', '京东CPS', '拼多多CPS', '快手CPS', '小红书CPS', 'CPS', 'OEM', '独家', '直邮', '保税仓', '虚拟码', '品牌直供', '品牌授权', '联名'];
+    const allTags = [...normalizedTags.filter((tag: string) => tag !== 'CPS'), ...cpsTags, ...(normalizedTags.includes('CPS') && cpsTags.length === 0 ? ['CPS'] : [])];
+    const deduped = Array.from(new Set(allTags));
+    return deduped.sort((a, b) => {
+      const aIndex = priority.indexOf(a);
+      const bIndex = priority.indexOf(b);
+      return (aIndex === -1 ? 99 : aIndex) - (bIndex === -1 ? 99 : bIndex);
+    });
+  };
+  // ======================================================================================================
+
   // SKU视图模式和数量管理
   const [skuViewMode, setSkuViewMode] = useState<'list' | 'card' | 'matrix' | 'quick' | 'analytics'>('list');
   const [skuQuantities, setSkuQuantities] = useState<Record<string, number>>({});
+  const [selectedSkuColor, setSelectedSkuColor] = useState('科技蓝');
+  const [selectedSkuSize, setSelectedSkuSize] = useState('300ml');
+
+  const canPromote = Boolean(onCpsPromotion) && (product.canPromote ?? Boolean(product.cpsCommission || product.cpsRate || product.cpsChannels?.length));
+  const normalizedCommission = Number(product.cpsCommission);
+  const normalizedRate = Number(product.cpsRate);
+  const cpsChannels = product.cpsChannels?.length ? product.cpsChannels : ['微信小店', '抖音小店', '淘宝'];
+
+  // 价格体系计算（与ProductCard保持一致）
+  const bulkPrice = product.bulkPrice || product.cost || product.sourceOriginalPrice || product.price;
+  const dropshipPrice = product.dropshipPrice || (bulkPrice ? Math.round(bulkPrice * 1.3) : null);
+  const retailPrice = product.price || product.promotionPrice || (bulkPrice ? Math.round(bulkPrice * 2) : null);
+  const defaultCommission = (retailPrice && dropshipPrice) ? Math.round((retailPrice - dropshipPrice) * 0.65) : null;
+  const commission = Number.isFinite(normalizedCommission) && normalizedCommission > 0
+    ? Math.round(normalizedCommission)
+    : (defaultCommission ?? null);
+  const commissionRate = Number.isFinite(normalizedRate) && normalizedRate > 0 && normalizedRate <= 100
+    ? normalizedRate
+    : (retailPrice && commission ? Math.round((commission / retailPrice) * 100) : null);
+  const cpsCommission = commission;
+  const cpsRate = commissionRate;
+  const bulkProfit = (retailPrice && bulkPrice) ? (retailPrice - bulkPrice) : null;
+  const dropshipProfit = (retailPrice && dropshipPrice) ? (retailPrice - dropshipPrice) : null;
+  const bulkMargin = (retailPrice && bulkProfit && retailPrice > 0) ? Math.round((bulkProfit / retailPrice) * 100) : null;
+  const dropshipMargin = (retailPrice && dropshipProfit && retailPrice > 0) ? Math.round((dropshipProfit / retailPrice) * 100) : null;
+
+  // 统计可见价格列数
+  const priceFields = [
+    bulkPrice != null,
+    dropshipPrice != null,
+    commission != null && commission > 0,
+    retailPrice != null,
+  ];
+  const visiblePriceCount = priceFields.filter(Boolean).length || 1;
+
+  useEffect(() => {
+    if (open) {
+      setSelectedSkuColor('科技蓝');
+      setSelectedSkuSize('300ml');
+      // 方案C 智能路由：底层状态机不动，打开时根据商品属性推荐初始模式
+      // 规则导向：CPS 零风险试水 → 代发低风险 → 囤货高利润（规则 ⑩ 利润阶梯）
+      // 平台端：强制批发模式（平台不推广自己的商品，推荐大批量采货到云仓/实体仓）
+      // 兜底原则：有批发就走批发（不允许落入" cps 不可用且切不回" 的死状态）
+      let recMode: 'cps' | 'wholesale' = 'wholesale';
+      let recAutoShip = true;
+      let recReason = '推荐批发模式';
+      const hasCps = canPromote && (cpsCommission != null || cpsRate != null || cpsChannels.length > 0);
+      const hasDropship = dropshipPrice != null;
+      const hasBulk = bulkPrice != null;
+      if (isPlatform) {
+        // 平台端永远走批发：起订量大 → 默认囤货方向（autoShip=false）
+        recMode = 'wholesale';
+        recAutoShip = false;
+        recReason = '大批量采货 · 到云仓周转 / 到自营实体仓（享批量阶梯价）';
+      } else if (hasCps) {
+        recMode = 'cps'; recAutoShip = true; recReason = '零风险试水 · 有销量后可升级囤货赚高利润';
+      } else if (hasDropship) {
+        recMode = 'wholesale'; recAutoShip = true; recReason = '先卖后进 · 低风险启动，无需压货';
+      } else if (hasBulk) {
+        recMode = 'wholesale'; recAutoShip = false; recReason = '高利润 · 批量进货享低价';
+      } else {
+        // 全部属性缺失时兜底批发+代发（避免死锁到 cps ）
+        recMode = 'wholesale'; recAutoShip = true; recReason = '默认批发模式 · 建议联系供应商补充价格配置';
+      }
+      setActiveMode(recMode);
+      setAutoShip(recAutoShip);
+      setRecommendReason(recReason);
+      setShowRecommendation(!isPlatform);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   // 客户地址模块状态
   const [replenishAddress, setReplenishAddress] = useState('');
@@ -672,7 +880,7 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
           }}
           className={`w-full p-2 rounded-lg text-left transition-all ${
             isSelected
-              ? "bg-[#F7FFE8] border border-[#A6D900] shadow-sm"
+              ? "bg-[#F6FFE3] border-2 border-[#CCFF00] shadow-sm"
               : "bg-white hover:bg-gray-50 border border-gray-200"
           }`}
           style={{ marginLeft: `${depth * 10}px` }}
@@ -692,7 +900,7 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                 className="mt-1.5 flex-shrink-0 cursor-pointer"
               >
                 {isExpanded ? (
-                  <ChevronDown className="w-3.5 h-3.5 text-[#8AA800]" />
+                  <ChevronDown className="w-3.5 h-3.5 text-black" />
                 ) : (
                   <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
                 )}
@@ -754,7 +962,7 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
           <div className="mt-1.5 ml-5 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-              <TruckIcon className="w-3.5 h-3.5 text-[#8AA800]" />
+              <TruckIcon className="w-3.5 h-3.5 text-black" />
               <span className="text-[11px] font-black text-gray-900">收货方式</span>
               </div>
               <span className="text-[9px] text-gray-500">给 {displayName}</span>
@@ -769,9 +977,9 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                   setAgentDeliveryType('agent');
                   setAgentCustomerAddress({ name: "", phone: "", address: "" });
                 }}
-                className={`p-2 rounded-lg border transition-all text-left ${
+                className={`p-2 rounded-lg border-2 transition-all text-left ${
                   agentDeliveryType === 'agent'
-                    ? "border-[#A6D900] bg-[#F7FFE8]"
+                    ? "border-[#CCFF00] bg-[#F6FFE3]"
                     : "border-gray-200 bg-white hover:bg-gray-50"
                 }`}
               >
@@ -779,7 +987,7 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="text-[11px] font-black text-gray-900 whitespace-nowrap">代理地址</span>
-                      <span className="px-1.5 py-0.5 bg-lime-100 text-[#668000] rounded font-bold text-[9px] whitespace-nowrap">囤货价</span>
+                      <span className="px-1.5 py-0.5 bg-black text-[#CCFF00] rounded font-bold text-[9px] whitespace-nowrap border border-black shadow-sm">囤货价</span>
                     </div>
                   </div>
                   <div
@@ -856,18 +1064,18 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                         e.stopPropagation();
                         setSelectedAgentAddress(addr.id);
                       }}
-                      className={`w-full p-2.5 rounded-xl border transition-all text-left ${
+                      className={`w-full p-2.5 rounded-xl border-2 transition-all text-left ${
                         selectedAgentAddress === addr.id
-                          ? "border-[#A6D900] bg-[#F7FFE8] shadow-sm"
+                          ? "border-[#CCFF00] bg-[#F6FFE3] shadow-sm"
                           : "border-gray-200 bg-white hover:bg-gray-50"
                       }`}
                     >
                       <div className="flex items-start gap-2">
                         <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                          selectedAgentAddress === addr.id ? 'bg-lime-100' : 'bg-gray-100'
+                          selectedAgentAddress === addr.id ? 'bg-black' : 'bg-gray-100'
                         }`}>
                           <MapPin className={`w-4 h-4 ${
-                            selectedAgentAddress === addr.id ? 'text-[#8AA800]' : 'text-gray-500'
+                            selectedAgentAddress === addr.id ? 'text-[#CCFF00]' : 'text-gray-500'
                           }`} />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -901,7 +1109,7 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
 	                          </div>
                         </div>
                         {selectedAgentAddress === addr.id && (
-                          <Check className="w-4 h-4 text-[#8AA800] flex-shrink-0 mt-0.5" />
+                          <Check className="w-4 h-4 text-black flex-shrink-0 mt-0.5" />
                         )}
                       </div>
                     </button>
@@ -909,8 +1117,8 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                 </div>
                 
                 {/* 囤货价提示 */}
-                <div className="rounded-xl bg-lime-50 border border-lime-100 px-3 py-2 text-[10px] text-gray-600 leading-relaxed">
-                  <span className="font-black text-[#668000]">囤货价模式：</span>
+                <div className="rounded-xl bg-[#F6FFE3] border border-[#CCFF00]/60 px-3 py-2 text-[10px] text-gray-700 leading-relaxed">
+                  <span className="font-black text-black">囤货价模式：</span>
                   货物发送至代理本人地址，计入代理库存与补货记录。
                 </div>
               </div>
@@ -1402,7 +1610,7 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                           }}
                           className={`w-full p-2.5 rounded-lg border-2 transition-all text-left ${
                             shippingPaymentMethod === 'account'
-                              ? 'border-[#A6D900] bg-[#F7FFE8]'
+                              ? 'border-[#CCFF00] bg-[#F6FFE3]'
                               : 'border-gray-200 bg-white hover:bg-gray-50'
                           }`}
                         >
@@ -1422,7 +1630,7 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                             </div>
                             <div className="text-right">
                               <div className="text-[10px] text-gray-500">账户余额</div>
-                              <div className="text-[13px] font-black text-[#668000]">¥580</div>
+                              <div className="text-[13px] font-black text-black">¥580</div>
                             </div>
                           </div>
                         </button>
@@ -1561,6 +1769,58 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
 
   const quickQuantities = [50, 100, 200, 500];
 
+  // ================================================
+  // 🎯 统一计算函数（SSOT：Footer / ERP / OrderConfirmView / PaymentView 共用）
+  // 业务逻辑对齐：
+  //  ① CPS 模式 → 无进货数量概念，关注单商品佣金 + 佣金率
+  //  ② 批发模式
+  //    - autoShip ON （一件代发）：dropshipPrice × totalQty
+  //    - autoShip OFF（囤货进货）：bulkPrice × totalQty
+  //  ③ 数量统一从 skuQuantities 汇总，空时回退到 quantity
+  //  ④ 售价从 retailPrice 反推，保证利润口径一致
+  // ================================================
+  const getTotalQuantity = () => {
+    const skuSum = Object.values(skuQuantities).reduce((a, b) => a + b, 0);
+    return skuSum > 0 ? skuSum : quantity;
+  };
+  const getSelectedSkuCount = () => {
+    return Object.entries(skuQuantities).filter(([, q]) => q > 0).length;
+  };
+  const getUnitPriceByMode = () => {
+    // 返回当前模式下的"基准单价"，用于展示和计算
+    if (activeMode === 'cps') {
+      return commission ?? null;   // CPS → 佣金/单（非售价）
+    }
+    if (autoShip) {
+      return dropshipPrice ?? bulkPrice ?? currentSupplier.price;
+    }
+    return bulkPrice ?? dropshipPrice ?? currentSupplier.price;
+  };
+  const getDisplayAmount = () => {
+    // Footer / 订单确认页 / ERP 同步 金额计算（SSOT）
+    // CPS：单商品佣金（推广无进货数量概念，有订单后在订单管理里累积）
+    // 代发：dropshipPrice × totalQty
+    // 囤货：bulkPrice × totalQty
+    const totalQty = getTotalQuantity();
+    if (activeMode === 'cps') {
+      return commission ?? 0;
+    }
+    const unit = getUnitPriceByMode() ?? 0;
+    return unit * totalQty;
+  };
+  const getOrderAmountForErp = () => {
+    // ERP 同步金额：与用户看到的应付金额完全一致（SSOT 规则 ⑬⑭）
+    if (activeMode === 'cps') {
+      // CPS 订单：用佣金作为订单代表金额（真实代收货款后续从旗舰店 CPS 记录回填）
+      return getDisplayAmount();
+    }
+    return getDisplayAmount();
+  };
+  const getCpsCommissionForErp = () => {
+    // CPS 订单中"已被拿走的佣金"部分，等于 commission（用于后续 cps→自履约时的利润拆分）
+    return commission ?? 0;
+  };
+
   const handleConfirm = () => {
     console.log("Replenish confirmed", {
       product: product.id,
@@ -1578,13 +1838,43 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
     // 生成订单号
     const orderId = `ORD${Date.now()}${Math.floor(Math.random() * 1000)}`;
     setGeneratedOrderId(orderId);
+    const totalQty = getTotalQuantity();
+    const orderAmount = getOrderAmountForErp();
+    const flow = activeMode === 'cps' ? 'cps' : autoShip ? 'dropship' : 'stock';
+    const cpsCommissionPart = activeMode === 'cps' ? getCpsCommissionForErp() : 0;
     console.log("Order submitted", {
       orderId,
       product: product.id,
-      quantity,
-      totalAmount: product.sourceOriginalPrice * quantity,
+      quantity: totalQty,
+      totalAmount: orderAmount,
+      mode: activeMode,
+      flow,
+      cpsCommission: cpsCommissionPart,   // CPS 已产生的佣金（后续 cps→自履约时利润=总利润 − 已付佣金）
+      retailPrice,
     });
-    // 进入支付页面
+    // ERP 双向同步 · A+方案：订单创建事件后台同步（direct 通道兜底，不阻塞 UI · 规则 ⑬⑭）
+    // 金额对齐用户实际看到的应付金额（SSOT）
+    notifyOrderCreated({
+      orderId,
+      productId: product.id,
+      quantity: totalQty,
+      amount: orderAmount,
+      flow,
+      // 附加业务元数据（静默忽略，失败不影响订单主流程 · 规则 ⑬）
+      cpsCommission: cpsCommissionPart,
+      activeMode,
+      autoShip,
+      retailPrice: retailPrice ?? undefined,
+      unitPrice: getUnitPriceByMode() ?? undefined,
+    });
+    // CPS 模式：生成推广链接（无需支付，直接调用回调）
+    // CPS 仍先创建订单 + 同步 ERP → 保证关系链可追踪（cps 带关系链可识别谁卖了多少货 · 产品规则 ⑤）
+    if (activeMode === 'cps') {
+      onCpsPromotion && onCpsPromotion();
+      handleCloseDialog();
+      return;
+    }
+    // 批发模式：进入支付页面
     setOrderStep('payment');
   };
 
@@ -1657,241 +1947,638 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
           {/* Content */}
           {orderStep === 'select' && (
           <div className="flex-1 overflow-y-auto space-y-4 bg-gray-50 px-5 py-4">
-            {/* Product Info Card */}
-            <div className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
-              {/* Product Image + Title */}
-              <div className="flex gap-3">
-                <div className="w-16 h-16 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0 border border-gray-200">
-                  <ImageWithFallback src={product.image} alt={product.name} className="w-full h-full object-cover" />
+            {/* Legacy simplified card — replaced by full ProductCard-aligned card below */}
+            <div className="hidden">
+              <div className="flex items-start gap-3">
+                <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
+                  <ImageWithFallback src={product.image} alt={product.name} className="h-full w-full object-cover" />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <h4 className="text-[15px] font-bold text-gray-900 mb-1 line-clamp-2">{product.name}</h4>
-                  
-                  {/* SKU - 货号 */}
-                  {product.sku && (
-                    <p className="text-[9px] text-gray-400 mb-1 font-mono">货号: {product.sku}</p>
-                  )}
-                  
-                  <div className="flex flex-col gap-1">
+                <div className="min-w-0 flex-1">
+                  <h3 className="line-clamp-2 text-[15px] font-bold leading-tight text-gray-900">{product.name}</h3>
+                  <div className="mt-2 space-y-1">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1">
+                      {[
+                        (product as any).productCategory || (product as any).category || productTypeLabelMap[(product as any).productType || (product as any).type] || '普通商品',
+                        (product as any).productFormat || (product as any).productForm,
+                        (product as any).productPositioning || (product as any).positioning || (product as any).positioningType,
+                      ].filter(Boolean).filter((tag, index, list) => list.indexOf(tag) === index).slice(0, 3).map((tag) => (
+                        <span key={String(tag)} className="inline-flex h-[20px] items-center rounded-full border border-gray-200 bg-white px-2 text-[10px] font-bold leading-none text-gray-600">
+                          {String(tag)}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="flex min-w-0 flex-wrap items-center gap-1">
+                      {[
+                        ...(((product as any).supplyMethods || []) as string[]),
+                        ...(((product as any).tags || []) as string[]),
+                      ].filter(Boolean).filter((tag, index, list) => list.indexOf(tag) === index).slice(0, 4).map((tag, index) => {
+                        const tone = getSupplyTagTone(String(tag), index);
+                        return (
+                          <span
+                            key={String(tag)}
+                            className="inline-flex h-[20px] items-center rounded-[4px] border px-1.5 text-[9px] font-bold leading-none"
+                            style={{ backgroundColor: tone.bg, borderColor: tone.border, color: tone.text }}
+                          >
+                            {String(tag)}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div
+                className="mt-3 grid items-end gap-1 border-t border-gray-100 pt-2"
+                style={{ gridTemplateColumns: `repeat(${visiblePriceCount}, minmax(0, 1fr))` }}
+              >
+                {bulkPrice != null && (
+                  <div className="min-w-0">
+                    <span className="block truncate text-[9px] font-semibold text-gray-500">进货价</span>
+                    <span className="font-mono text-[14px] font-black leading-tight text-gray-900">¥{bulkPrice}</span>
+                  </div>
+                )}
+                {dropshipPrice != null && (
+                  <div className="min-w-0">
+                    <span className="block truncate text-[9px] font-semibold text-gray-500">代发价</span>
+                    <span className="font-mono text-[14px] font-black leading-tight text-gray-900">¥{dropshipPrice}</span>
+                  </div>
+                )}
+                {commission != null && commission > 0 && (
+                  <div className="min-w-0">
+                    <span className="block truncate text-[9px] font-semibold text-gray-500">CPS佣金</span>
+                    <span className="font-mono text-[14px] font-black leading-tight text-[#4D7C0F]">¥{commission}</span>
+                  </div>
+                )}
+                {retailPrice != null && (
+                  <div className="min-w-0 text-right">
+                    <span className="block truncate text-[9px] font-semibold text-gray-500">成交价</span>
+                    <span className="font-mono text-[14px] font-black leading-tight text-gray-900">¥{retailPrice}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Product Info Card —— 对齐进货采购页 ProductCard 的参数和 UI 风格 */}
+            <div className="bg-white border border-gray-200 rounded-[20px] p-3 shadow-sm">
+              {/* Top Info Row: #序号 ID 生态 · 上品 上架日期 | 已进货 */}
+              <div className="flex items-center justify-between w-full mb-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">#01</span>
+                  <span className="font-medium text-gray-400 text-[10px] font-mono">{product.id || 'P017'}</span>
+                  <span className="text-[8px] text-purple-600 font-bold">·生态</span>
+                  <span className="text-[10px] text-gray-400">上品 24年01月15日</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <span className="bg-black text-[#CCFF00] px-1.5 py-0.5 rounded text-[8px] font-bold border border-[#CCFF00]/30 shadow-sm">已进货</span>
+                </div>
+              </div>
+
+              {/* Basic Card Content (Image + Info) */}
+              <div className="flex gap-2">
+                {/* Left: Image + 准入角标 + 资料徽章 + 4指标 */}
+                <div className="w-32 shrink-0 flex flex-col gap-1">
+                  <div className="aspect-[4/3] bg-gray-100 rounded-lg overflow-hidden relative border border-gray-200 shadow-sm">
+                    <ImageWithFallback src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                    {/* 准入评分角标 */}
+                    <div className="absolute top-1 left-1 bg-black text-[#CCFF00] px-1 py-0.5 rounded-[3px] text-[8px] font-black shadow-sm leading-none z-10">
+                      准入 {(product as any).aiScore || 99}
+                    </div>
+                  </div>
+
+                  {/* 资料完整度徽章 */}
+                  <div className="bg-[#CCFF00] text-black px-1 py-0.5 rounded-[4px] text-[9px] font-bold flex items-center justify-center gap-1 w-full text-center leading-tight border border-black/5">
+                    资料 {(product as any).completeness || (product as any).completenessScore || 98}%
+                  </div>
+
+                  {/* 底部 4 指标：总销/月销/分享/转化 */}
+                  <div className="grid grid-cols-2 gap-x-1 gap-y-1 pt-0.5">
+                    {[
+                      ['总销', (() => {
+                        const s = (product as any).sales ?? 15000;
+                        return s > 10000 ? (s / 10000).toFixed(1) + 'w+' : String(s);
+                      })()],
+                      ['月销', String(Math.round(((product as any).sales ?? 15000) / 12))],
+                      ['分享', String(Math.round(((product as any).sales ?? 15000) * 0.08))],
+                      ['转化', `${((((product as any).sales ?? 15000) % 50) / 10 + 2).toFixed(1)}%`],
+                    ].map(([label, value]) => (
+                      <div key={label} className="flex items-baseline justify-center gap-0.5 whitespace-nowrap">
+                        <span className="text-[8px] font-medium leading-none text-gray-500">{label}</span>
+                        <span className="font-mono text-[11px] font-black leading-none text-gray-900">{value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Right: Info */}
+                <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                  <div className="flex flex-col gap-0.5">
+                    <h3 className="font-bold text-gray-900 line-clamp-2 leading-tight mb-0.5 text-[14px]">
+                      {product.name}
+                    </h3>
+
                     {/* Supplier Info */}
                     {product.supplierAvatar && (
                       <div className="flex items-center gap-1.5 mb-0.5">
-                        <div className="flex items-center gap-1 pl-0.5 pr-1.5 py-0.5 rounded-full bg-gray-50 border border-gray-200 shrink-0">
+                        <div className="flex items-center gap-1 pl-0.5 pr-1.5 py-0.5 rounded-full bg-gray-50 border border-gray-100 shrink-0">
                           <ImageWithFallback src={product.supplierAvatar || ''} className="w-3.5 h-3.5 rounded-full object-cover" alt="" />
-                          <span className="text-[10px] font-bold text-gray-700 leading-none">{product.supplierWechat || '店长'}</span>
+                          <span className="text-[10px] font-bold text-gray-600 leading-none">{product.supplierWechat || '店长'}</span>
                         </div>
-                        <div className="flex items-center gap-1 text-[9px] text-gray-500 font-medium min-w-0">
+                        <div className="flex items-center gap-1 text-[9px] text-gray-400 font-medium min-w-0">
                           <Building2 className="w-2.5 h-2.5 shrink-0" />
                           <span className="truncate">{product.supplier}</span>
                         </div>
                       </div>
                     )}
 
-                    {/* Tags Row 1: Source Mode, Product Category, Product Type */}
-                    <div className="flex flex-wrap gap-1 items-center">
-                      {/* Source Mode - 白底灰字筛选器风格 */}
-                      {product.sourceMode && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-white text-gray-600 leading-none border border-gray-200">
-                          {product.sourceMode === 'self' ? '自营囤货' : '一件代发'}
-                        </span>
-                      )}
-                      
-                      {/* Product Type Label - 7种动态配色 */}
-                      {product.productCategory && (
-                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold leading-none ${
-                          product.productCategory === '新品' 
-                            ? 'bg-[#CCFF00] text-black'
-                            : product.productCategory === '爆款'
-                            ? 'bg-red-500 text-white'
-                            : product.productCategory === '热销'
-                            ? 'bg-orange-500 text-white'
-                            : product.productCategory === '促销'
-                            ? 'bg-purple-500 text-white'
-                            : product.productCategory === '清仓'
-                            ? 'bg-blue-500 text-white'
-                            : product.productCategory === '预售'
-                            ? 'bg-pink-500 text-white'
-                            : 'bg-gray-500 text-white'
-                        }`}>
-                          {product.productCategory}
-                        </span>
-                      )}
-                      
-                      {/* Product Type (legacy) - 产品类型配色 */}
-                      {!product.productCategory && (() => {
-                        // 产品类型 - 统一白底灰字风格
-                        const productTypes = [
-                          { id: 'all', name: '全部' },
-                          { id: 'cross-border', name: '🌏 跨境电商' },
-                          { id: 'cps', name: '💰 CPS分销' },
-                          { id: 'knowledge', name: '📚 知识付费' },
-                          { id: 'medicine', name: '💊 药品保健' },
-                          { id: 'normal', name: '📦 普通商品' },
-                          { id: 'local-life', name: '🏪 本地生活' },
-                          { id: 'business-service', name: '🏢 企业服务' },
-                        ];
+                    {/* ===== Tags Row 1/2/3 —— 严格对齐 ProductCard supply 主卡（L1527-1754）视觉：=====
+                        · Row1: 白底圆角+图标 产品类型胶囊 + 白底灰边单品/利润品
+                        · Row2: ProductCard L1564-1662同款彩色供货胶囊（紫批采+代收/蓝一件代发/粉色抖微CPS + N）
+                        · Row3: 带"收单渠道:"前缀 + w-4 h-4 rounded-sm小方块（knowledge=星/考/私）
+                    ========================================================================== */}
+                    {(() => {
+                      const p = product as any;
+                      // Row1产品类型带图标（完全对齐ProductCard L1528-1588图标+文本）
+                      const productTypeIconMap: Record<string, { icon: string; label: string; }> = {
+                        'cross-border': { icon: '🌏', label: '跨境电商' },
+                        'cross_border': { icon: '🌏', label: '跨境电商' },
+                        'cps': { icon: '💰', label: 'CPS分销' },
+                        'knowledge': { icon: '📚', label: '知识付费' },
+                        'medicine': { icon: '💊', label: '药品保健' },
+                        'normal': { icon: '📦', label: '普通商品' },
+                        'physical': { icon: '📦', label: '普通商品' },
+                        'local-life': { icon: '🏪', label: '本地生活' },
+                        'local_service': { icon: '🏪', label: '本地生活' },
+                        'business-service': { icon: '🏢', label: '企业服务' },
+                        'enterprise': { icon: '🏢', label: '企业服务' },
+                        'combo': { icon: '🎁', label: '组合商品' },
+                        'virtual': { icon: '🎫', label: '虚拟权益' },
+                      };
+                      const typeInfo = productTypeIconMap[p.productType] || { icon: '📦', label: p.productType || '普通商品' };
 
-                        return (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-white text-gray-600 leading-none border border-gray-200">
-                            {productTypes.find(t => t.id === product.productType)?.name || product.category}
-                          </span>
-                        );
-                      })()}
-                      
-                      {/* Order Channel - 白底灰字筛选器风格 */}
-                      {product.orderChannel && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-white text-gray-600 leading-none border border-gray-200">
-                          {product.orderChannel}
-                        </span>
-                      )}
-                      
-                      {/* Legacy tags */}
-                      {product.tags && product.tags.slice(0, 2).map((tag: string) => (
-                        <span key={tag} className="text-[10px] px-1 py-0.5 rounded-[2px] font-medium border border-gray-100 bg-white text-gray-500 leading-none">
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                    
-                    {/* Tags Row 2: Stock Status */}
-                    <div className="flex items-center gap-1 flex-wrap">
-                      {/* In Stock */}
-                      {product.inStock !== undefined && product.inStock > 0 && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-green-500/20 text-green-600 leading-none">
-                          ↑入 {product.inStock}
-                        </span>
-                      )}
-                      {/* Out Stock */}
-                      {product.outStock !== undefined && product.outStock > 0 && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-blue-500/20 text-blue-600 leading-none">
-                          ↓出 {product.outStock}
-                        </span>
-                      )}
-                      
-                      {/* Legacy supply methods - 显示所有进货形式（过滤掉"纯CPS"） */}
-                      {product.supplyMethods && product.supplyMethods
-                        .filter((method: string) => method !== '纯CPS')
-                        .slice(0, 4)
-                        .map((method: string) => (
-                          <span key={method} className="text-[8px] px-1 py-0.5 rounded-[2px] font-medium bg-black text-[#CCFF00] leading-none border border-[#CCFF00]/30">
-                            {method}
-                          </span>
-                        ))}
-                      
-                      {/* CPS 平台渠道 - 显示CPS标签（微信CPS、淘宝CPS等）- 使用和进货形式一致的颜色 */}
-                      {product.cpsChannels && product.cpsChannels.length > 0 && (
-                        <>
-                          {product.cpsChannels.slice(0, 6).map((cpsId: string) => {
-                            // CPS平台配置 - 显示完整CPS名称
-                            const cpsConfig: Record<string, { displayName: string; fullName: string }> = {
-                              'wechat_shop': { displayName: '微信CPS', fullName: '微信小店CPS' },
-                              'taobao_union': { displayName: '淘宝CPS', fullName: '淘宝联盟CPS' },
-                              'jd_union': { displayName: '京东CPS', fullName: '京东联盟CPS' },
-                              'pdd_union': { displayName: '拼多多CPS', fullName: '拼多多联盟CPS' },
-                              'douyin_union': { displayName: '抖音CPS', fullName: '抖音精选联盟CPS' },
-                              'kuaishou_union': { displayName: '快手CPS', fullName: '快手联盟CPS' },
-                              'xiaohongshu_union': { displayName: '小红书CPS', fullName: '小红书联盟CPS' },
-                              'meituan_union': { displayName: '美团CPS', fullName: '美团联盟CPS' },
-                              'suning_union': { displayName: '苏宁CPS', fullName: '苏宁联盟CPS' },
-                              'vip_union': { displayName: '唯品会CPS', fullName: '唯品会联盟CPS' },
-                              'dewu_union': { displayName: '得物CPS', fullName: '得物联盟CPS' },
-                            };
-                            const cps = cpsConfig[cpsId];
-                            if (!cps) return null;
-                            
-                            return (
-                              <span 
-                                key={cpsId} 
-                                className="text-[8px] px-1 py-0.5 rounded-[2px] font-medium bg-black text-[#CCFF00] leading-none border border-[#CCFF00]/30"
-                                title={cps.fullName}
-                              >
-                                {cps.displayName}
-                              </span>
-                            );
-                          })}
-                          {product.cpsChannels.length > 6 && (
-                            <span className="text-[8px] px-1 py-0.5 rounded-[2px] font-medium bg-gray-400 text-white leading-none">
-                              +{product.cpsChannels.length - 6}
+                      // format/positioning 强制兜底对齐 ProductCard 主卡（knowledge→单品+利润品）
+                      const formatValueRaw = p.productFormat || p.productForm;
+                      const formatValue = (() => {
+                        if (p.productType === 'combo') return 'combo';
+                        if (p.productType === 'knowledge' || ['medicine', 'normal', 'cross-border', 'cross_border', 'physical'].includes(p.productType)) return 'single';
+                        return formatValueRaw;
+                      })();
+                      const formatLabel = productFormatLabelMap[formatValue] || formatValue;
+                      const positioningValueRaw = p.productPositioning || p.positioning || p.positioningType;
+                      const positioningValue = (() => {
+                        if (p.productType === 'knowledge' || ['medicine', 'normal', 'cross-border', 'cross_border', 'physical'].includes(p.productType)) return 'profit';
+                        return positioningValueRaw;
+                      })();
+                      const positioningLabel = productPositioningLabelMap[positioningValue] || positioningValue;
+
+                      // Row2 供货方式（严格对齐ProductCard L1564-1606：supplyMethods 过滤纯CPS + 彩色胶囊 + CPS渠道粉色标签，不用normalize归一化改名，保持"批采+代收"原名不缩水成"批采"）
+                      const rawSupplyMethods: string[] = (p.supplyMethods && p.supplyMethods.length > 0 ? p.supplyMethods : [p.supplyMethod]).filter(Boolean);
+                      const visibleMethods = rawSupplyMethods.filter((m: string) => m !== '纯CPS').slice(0, 4);
+                      const supplyMethodColorMap: Record<string, { border: string; bg: string; }> = {
+                        '一件代发': { border: '#60A5FA', bg: '#F0F9FF' },
+                        '批发': { border: '#34D399', bg: '#F0FDF4' },
+                        '囤货批发': { border: '#34D399', bg: '#F0FDF4' },
+                        '批发+官方代收单': { border: '#A78BFA', bg: '#FAF5FF' },
+                        '批采+代收': { border: '#A78BFA', bg: '#FAF5FF' },
+                        '代发+代收': { border: '#A78BFA', bg: '#FAF5FF' },
+                        '独家授权': { border: '#FBBF24', bg: '#FFFBEB' },
+                        'OEM贴牌': { border: '#FB923C', bg: '#FFF7ED' },
+                        '海外直邮': { border: '#818CF8', bg: '#EEF2FF' },
+                      };
+                      const fallbackSupplyColors = [
+                        { border: '#A78BFA', bg: '#FAF5FF' },
+                        { border: '#FBBF24', bg: '#FFFBEB' },
+                        { border: '#FB923C', bg: '#FFF7ED' },
+                        { border: '#22D3EE', bg: '#ECFEFF' },
+                      ];
+                      const cpsConfigFull: Record<string, { displayName: string; }> = {
+                        wechat_shop: { displayName: '微信CPS' },
+                        taobao_union: { displayName: '淘宝CPS' },
+                        jd_union: { displayName: '京东CPS' },
+                        pdd_union: { displayName: '拼多多CPS' },
+                        douyin_union: { displayName: '抖音CPS' },
+                        kuaishou_union: { displayName: '快手CPS' },
+                        xiaohongshu_union: { displayName: '小红书CPS' },
+                        meituan_union: { displayName: '美团CPS' },
+                        suning_union: { displayName: '苏宁CPS' },
+                        vip_union: { displayName: '唯品会CPS' },
+                        dewu_union: { displayName: '得物CPS' },
+                      };
+                      const rawHasCps = rawSupplyMethods.some((method: string) => method.includes('CPS') || method.includes('联盟'));
+                      const cpsDisplayTags: string[] = rawHasCps && p.cpsChannels?.length
+                        ? p.cpsChannels.map((cid: string) => cpsConfigFull[cid]?.displayName).filter(Boolean)
+                        : [];
+                      const extraSupplyCount = (rawSupplyMethods.filter((m: string) => m !== '纯CPS').length > visibleMethods.length)
+                        ? (rawSupplyMethods.filter((m: string) => m !== '纯CPS').length - visibleMethods.length)
+                        : 0;
+
+                      // Row3 收单渠道（强制兜底：knowledge→星/考/私；带"收单渠道:"前缀；方块尺寸w-4 h-4 rounded-sm同ProductCard L1694-1701）
+                      const channels = (() => {
+                        if (p.productType === 'knowledge') return ['zhishixingqiu', 'kaosheng_miniapp', 'private_domain'];
+                        if (p.officialChannels && p.officialChannels.length > 0) return p.officialChannels;
+                        if (p.productType === 'cross-border' || p.productType === 'cross_border') return ['taobao', 'douyin', 'nutrition_miniapp'];
+                        return [];
+                      })();
+                      const visibleChannels = channels.slice(0, 5);
+
+                      return (
+                        <div className="flex flex-col gap-0.5">
+                          {/* Row 1: 白底图标型type胶囊(知识付费📚) + 白底灰边单品/利润品 · ProductCard L1527-1589 完全同款 */}
+                          <div className="flex flex-wrap gap-1 items-center">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-white text-gray-600 leading-none border border-gray-200">
+                              {typeInfo.icon} {typeInfo.label}
                             </span>
-                          )}
-                        </>
-                      )}
-                    </div>
-                    
-                    {/* 官方收单渠道Logo - 独立一行 */}
-                    {(product as any).officialChannels && (product as any).officialChannels.length > 0 && (
-                      <div className="flex items-center gap-1 flex-wrap">
-                        <span className="text-[8px] text-gray-400 font-medium shrink-0">收单渠道:</span>
-                        <div className="flex items-center gap-0.5 flex-wrap">
-                          {(product as any).officialChannels.slice(0, 5).map((channelId: string) => {
-                            const channelConfig: Record<string, { name: string; brandColor: string; shortName: string }> = {
-                              'wechat_video': { name: '视频号', brandColor: '#07C160', shortName: '视' },
-                              'douyin': { name: '抖音小店', brandColor: '#000000', shortName: '抖' },
-                              'pinduoduo': { name: '拼多多', brandColor: '#E02E24', shortName: '拼' },
-                              'taobao': { name: '淘宝', brandColor: '#FF6A00', shortName: '淘' },
-                              'xiaohongshu': { name: '小红书', brandColor: '#FF2442', shortName: '红' },
-                              'platform_miniapp': { name: '平台小程序', brandColor: '#CCFF00', shortName: '平' },
-                              'amazon': { name: '亚马逊', brandColor: '#FF9900', shortName: 'A' },
-                              'aliexpress': { name: '速卖通', brandColor: '#E62E04', shortName: '速' },
-                              'ebay': { name: 'eBay', brandColor: '#E53238', shortName: 'E' },
-                              'shopee': { name: '虾皮', brandColor: '#EE4D2D', shortName: '虾' },
-                              'lazada': { name: 'Lazada', brandColor: '#0F156D', shortName: 'L' },
-                              'wish': { name: 'Wish', brandColor: '#2FB7EC', shortName: 'W' },
-                              'independent': { name: '独��站', brandColor: '#6366F1', shortName: '独' },
-                              'temu': { name: 'Temu', brandColor: '#FF6E14', shortName: 'T' },
-                            };
-                            const channel = channelConfig[channelId];
-                            if (!channel) return null;
-                            
-                            return (
-                              <div
-                                key={channelId}
-                                className="flex items-center justify-center w-4 h-4 rounded-sm text-white text-[9px] font-bold leading-none"
-                                style={{ backgroundColor: channel.brandColor }}
-                                title={channel.name}
-                              >
-                                {channel.shortName}
-                              </div>
-                            );
-                          })}
-                          {(product as any).officialChannels.length > 5 && (
-                            <div className="flex items-center justify-center w-4 h-4 rounded-sm bg-gray-300 text-gray-600 text-[8px] font-bold leading-none">
-                              +{(product as any).officialChannels.length - 5}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    
-                    {/* Market Stock Alert - 选品中心数据 */}
-                    {(product.marketStock !== undefined || product.presaleCount !== undefined) && (
-                      <>
-                        <div className="flex items-center justify-between text-[9px] bg-red-50 border border-red-200 rounded px-1.5 py-1 mt-0.5">
-                          <span className="text-gray-600 font-medium">选品中心</span>
-                          <div className="flex items-center gap-1.5">
-                            {product.marketStock !== undefined && (
-                              <span className="text-gray-700">
-                                现货 <span className="font-bold text-black">{product.marketStock}</span>
+                            {formatLabel && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-white text-gray-600 leading-none border border-gray-200">
+                                {formatLabel}
                               </span>
                             )}
-                            {product.presaleCount !== undefined && product.presaleCount > 0 && (
-                              <span className="text-red-600">
-                                预售 <span className="font-bold">{product.presaleCount}</span>
+                            {positioningLabel && positioningLabel !== formatLabel && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-white text-gray-600 leading-none border border-gray-200">
+                                {positioningLabel}
                               </span>
                             )}
                           </div>
+
+                          {/* Row 2: 供货方式彩色胶囊 + CPS粉色标签 · ProductCard L1564-1662 同款（px-1 + rounded-[3px] + border 1.5px） */}
+                          <div className="flex items-center gap-1 flex-wrap">
+                            {visibleMethods.map((method: string, index: number) => {
+                              const colors = supplyMethodColorMap[method] || fallbackSupplyColors[index % fallbackSupplyColors.length];
+                              return (
+                                <span
+                                  key={`sm-${method}-${index}`}
+                                  className="px-1 py-0.5 rounded-[3px] font-bold leading-none hover:shadow-md text-[8px]"
+                                  style={{
+                                    backgroundColor: colors.bg,
+                                    borderWidth: '1.5px',
+                                    borderStyle: 'solid',
+                                    borderColor: colors.border,
+                                    color: '#6B7280'
+                                  }}
+                                >
+                                  {method}
+                                </span>
+                              );
+                            })}
+                            {extraSupplyCount > 0 && (
+                              <span
+                                className="text-[8px] px-1 py-0.5 rounded-[3px] font-bold leading-none hover:shadow-md"
+                                style={{
+                                  backgroundColor: '#F9FAFB',
+                                  borderWidth: '1.5px',
+                                  borderStyle: 'solid',
+                                  borderColor: '#D1D5DB',
+                                  color: '#6B7280'
+                                }}
+                              >
+                                +{extraSupplyCount}
+                              </span>
+                            )}
+                            {cpsDisplayTags.length > 0 && (
+                              <>
+                                {cpsDisplayTags.slice(0, 6).map((name: string, i: number) => (
+                                  <span
+                                    key={`cps-${name}-${i}`}
+                                    className="text-[8px] px-1 py-0.5 rounded-[3px] font-bold leading-none hover:shadow-md"
+                                    style={{
+                                      backgroundColor: '#FDF2F8',
+                                      borderWidth: '1.5px',
+                                      borderStyle: 'solid',
+                                      borderColor: '#F472B6',
+                                      color: '#6B7280'
+                                    }}
+                                  >
+                                    {name}
+                                  </span>
+                                ))}
+                                {cpsDisplayTags.length > 6 && (
+                                  <span
+                                    className="text-[8px] px-1 py-0.5 rounded-[3px] font-bold leading-none"
+                                    style={{ backgroundColor: '#F9FAFB', borderWidth: '1.5px', borderStyle: 'solid', borderColor: '#D1D5DB', color: '#6B7280' }}
+                                  >
+                                    +{cpsDisplayTags.length - 6}
+                                  </span>
+                                )}
+                              </>
+                            )}
+                          </div>
+
+                          {/* Row 3: 收单渠道 · 无前缀 + w-4 h-4 rounded-sm 小方块 · ProductCard 主卡同款 */}
+                          {channels.length > 0 && (
+                            <div className="flex items-center gap-1 flex-wrap">
+                              <div className="flex items-center gap-0.5 flex-wrap">
+                                {visibleChannels.map((channelId: string) => {
+                                  const cfg = channelConfigMap[channelId];
+                                  if (!cfg) return null;
+                                  return (
+                                    <div
+                                      key={channelId}
+                                      className="flex items-center justify-center w-4 h-4 rounded-sm text-white text-[9px] font-bold leading-none"
+                                      style={{ backgroundColor: cfg.brandColor, color: cfg.brandColor === '#CCFF00' ? '#000' : '#fff' }}
+                                      title={cfg.name}
+                                    >
+                                      {cfg.shortName}
+                                    </div>
+                                  );
+                                })}
+                                {channels.length > visibleChannels.length && (
+                                  <div className="flex items-center justify-center w-4 h-4 rounded-sm bg-gray-300 text-gray-600 text-[8px] font-bold leading-none">
+                                    +{channels.length - visibleChannels.length}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
                         </div>
-                        {product.presaleCount !== undefined && product.presaleCount > 0 && (
-                          <p className="text-[8px] text-red-600 font-bold flex items-center gap-0.5">
-                            ⚠️ 已有 {product.presaleCount} 人预售，建议尽快备货
-                          </p>
-                        )}
-                      </>
-                    )}
+                      );
+                    })()}
+                  </div>
+
+                  {/* 库存与履约能力行 —— 现货/预售 双列 */}
+                  <div className="grid grid-cols-2 gap-2 font-sans mt-1">
+                    {(() => {
+                      const stock = (product as any).stock ?? Math.round(((product as any).sales ?? 15000) * 0.15);
+                      const presale = (product as any).presaleStock ?? (product as any).presaleCount ?? Math.round(((product as any).sales ?? 15000) * 0.05);
+                      return (
+                        <>
+                          <div className="flex items-center justify-between rounded-[4px] border border-gray-100 bg-gray-50 px-[6px] py-[3px] shadow-sm">
+                            <div className="flex items-center gap-1">
+                              <span className="text-[10px] font-medium text-gray-500">现货</span>
+                              <span className="font-mono text-[11px] font-bold leading-none text-black">{stock}</span>
+                            </div>
+                            <span className="rounded-[2px] bg-[#CCFF00] px-1 py-0.5 text-[8px] font-bold leading-none text-black">24H发货</span>
+                          </div>
+                          <div className="flex items-center justify-between rounded-[4px] border border-dashed border-gray-300 bg-white px-[6px] py-[3px] shadow-sm">
+                            <div className="flex items-center gap-1">
+                              <span className="text-[10px] font-medium text-gray-500">预售</span>
+                              <span className="font-mono text-[11px] font-bold leading-none text-black">{presale}</span>
+                            </div>
+                            <span className="rounded-[2px] bg-gray-100 px-1 py-0.5 text-[8px] font-medium leading-none text-gray-500">3-7天发货</span>
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
+
+              {/* ===== Price Section - 4列对比 · 严格对齐 ProductCard supply 主卡（L1940-2002）：=====
+                 · 非激活列：不透明度55%，激活当前模式的列（高亮通过bg-[#CCFF00]/15 + scale + border 表示）
+                 · 标签一律：黄底(#CCFF00)黑字 + 黑边 + shadow-[1px_1px_0_black]（ProductCard同款）
+                 · 利润率徽章：黑底荧光绿%胶囊 + 纯黑圆角2px
+                 · 成交价右对齐 + items-end（ProductCard同款）
+                 · 移除多余的"可转品/纯佣金"角标（ProductCard主卡价格区不存在）
+              ============================================================================ */}
+              <div
+                className="mt-2 grid w-full items-end gap-1 border-t border-gray-100 pt-2 px-0.5"
+                style={{ gridTemplateColumns: `repeat(${visiblePriceCount}, minmax(0, 1fr))` }}
+              >
+                  {/* 进货价（囤货·激活：批发且非代发） */}
+                  {bulkPrice != null && (
+                    <div
+                      className={`flex min-w-0 flex-col items-start gap-0.5 rounded-xl p-1.5 transition-all ${
+                        activeMode === 'wholesale' && !autoShip
+                          ? 'bg-[#CCFF00]/15 border border-[#CCFF00] shadow-[0_0_0_2px_#CCFF00]/20 scale-[1.02] -mx-1.5'
+                          : 'opacity-55 hover:opacity-90'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1 mb-0.5">
+                        <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black] whitespace-nowrap">进货价</span>
+                        {bulkMargin != null && (
+                          <span className="text-[7px] font-bold bg-black text-[#CCFF00] px-0.5 py-0.5 rounded-[2px] leading-none tracking-tighter">
+                            {bulkMargin}%
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-black text-black leading-none font-mono text-[14px] tracking-tight">¥{bulkPrice}</span>
+                    </div>
+                  )}
+                  {/* 代发价（激活：批发且autoShip开启） */}
+                  {dropshipPrice != null && (
+                    <div
+                      className={`flex min-w-0 flex-col items-center gap-0.5 rounded-xl p-1.5 transition-all ${
+                        activeMode === 'wholesale' && autoShip
+                          ? 'bg-[#CCFF00]/15 border border-[#CCFF00] shadow-[0_0_0_2px_#CCFF00]/20 scale-[1.02]'
+                          : 'opacity-55 hover:opacity-90'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1 mb-0.5">
+                        <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black] whitespace-nowrap">代发价</span>
+                        {dropshipMargin != null && (
+                          <span className="text-[7px] font-bold bg-black text-[#CCFF00] px-0.5 py-0.5 rounded-[2px] leading-none tracking-tighter">
+                            {dropshipMargin}%
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[14px] font-bold text-black leading-none font-mono">¥{dropshipPrice}</span>
+                    </div>
+                  )}
+                  {/* CPS佣金（激活：CPS模式）—— 平台端/代理端都显示作为参考价，对齐ProductCard价格区 */}
+                  {commission != null && commission > 0 && (
+                    <div
+                      className={`flex min-w-0 flex-col items-center gap-0.5 rounded-xl p-1.5 transition-all ${
+                        activeMode === 'cps'
+                          ? 'bg-[#CCFF00]/15 border border-[#CCFF00] shadow-[0_0_0_2px_#CCFF00]/20 scale-[1.02]'
+                          : 'opacity-55 hover:opacity-90'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1 mb-0.5">
+                        <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black] whitespace-nowrap">CPS佣金</span>
+                        {commissionRate != null && (
+                          <span className="text-[7px] font-black bg-black text-[#CCFF00] px-1 py-0.5 rounded-[2px] leading-none">{commissionRate}%</span>
+                        )}
+                      </div>
+                      <span className="text-[14px] font-bold text-black leading-none font-mono">¥{commission}</span>
+                    </div>
+                  )}
+                  {/* 成交价 · items-end + 右对齐 · ProductCard同款 */}
+                  {retailPrice != null && (
+                    <div className="flex min-w-0 flex-col items-end gap-0.5 opacity-60">
+                      <span className="text-[9px] text-gray-600 leading-none scale-90 mx-[0px] my-[4px] font-bold whitespace-nowrap">成交价</span>
+                      <span className="text-[12px] font-bold text-gray-600 leading-none font-mono">¥{retailPrice}</span>
+                    </div>
+                  )}
+                </div>
             </div>
+
+            {/* 方案C 智能路由：推荐提示条（可关闭，底层状态机不动，仅初始推荐） */}
+            {/* 所有模式（CPS / 批发代发 / 批发囤货）都能显示，不被 canPromote 门控 */}
+            {showRecommendation && (
+              <div className={`flex items-center gap-2 rounded-xl px-3 py-2 border ${
+                activeMode === 'cps'
+                  ? 'bg-gradient-to-r from-[#4B3FE3]/10 to-[#3C2ECA]/5 border-[#4B3FE3]/30'
+                  : autoShip
+                  ? 'bg-gradient-to-r from-blue-500/10 to-blue-600/5 border-blue-500/30'
+                  : 'bg-gradient-to-r from-amber-500/10 to-amber-600/5 border-amber-500/30'
+              }`}>
+                <span className={`shrink-0 rounded-md text-white text-[9px] font-black px-1.5 py-0.5 ${
+                  activeMode === 'cps' ? 'bg-[#4B3FE3]' : autoShip ? 'bg-blue-600' : 'bg-amber-600'
+                }`}>推荐</span>
+                <div className="flex-1 leading-tight min-w-0">
+                  <div className="text-[10px] text-gray-700 truncate">{recommendReason}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowRecommendation(false)}
+                  className="shrink-0 text-gray-400 hover:text-gray-600 text-[14px] leading-none px-1"
+                  aria-label="关闭推荐提示"
+                >×</button>
+              </div>
+            )}
+
+            {/* 平台端进货采购：只有批发，中段 Tab 标题改为"批发采购模式" */}
+            {/* 代理端：两式模式切换 ① CPS推广 / ② 批发进货（含 autoShip 开关） */}
+            <div className="space-y-2">
+              <div className={`flex ${isPlatform ? '' : 'rounded-2xl bg-gray-50 p-1.5 shadow-sm border border-gray-200 gap-1'}`} role="tablist" aria-label="经营方式">
+                {!isPlatform && (
+                  <>
+                    {/* ① CPS推广 */}
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeMode === 'cps'}
+                      disabled={!canPromote}
+                      onClick={() => {
+                        if (!canPromote) return;
+                        setShowRecommendation(false);
+                        setActiveMode('cps');
+                      }}
+                      className={`relative flex-1 rounded-xl px-2 py-2.5 text-[11px] font-black transition-all active:scale-95 ${
+                        activeMode === 'cps'
+                          ? 'bg-black text-[#CCFF00] shadow-[0_2px_0_#000]'
+                          : canPromote
+                          ? 'text-gray-500 hover:bg-white'
+                          : 'text-gray-300 cursor-not-allowed bg-gray-50'
+                      }`}
+                    >
+                      <span className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] mr-1 leading-none ${
+                        activeMode === 'cps' ? 'bg-[#CCFF00] text-black' : canPromote ? 'bg-gray-200 text-gray-500' : 'bg-gray-100 text-gray-300'
+                      }`}>①</span>
+                      CPS推广
+                      {!canPromote && (
+                        <span className="ml-1 text-[8px] font-bold px-1 rounded bg-gray-200 text-gray-400 align-middle">暂不可用</span>
+                      )}
+                    </button>
+                  </>
+                )}
+                {/* ② 批发进货 / 平台端直接显示标题样式（无切换） */}
+                {isPlatform ? (
+                  <div className="w-full rounded-2xl bg-black text-[#CCFF00] px-3 py-2.5 flex items-center gap-2 border border-black shadow-[0_2px_0_#000]">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-black leading-none bg-[#CCFF00] text-black">②</span>
+                    <div className="leading-tight">
+                      <div className="text-[13px] font-black">平台批发采购</div>
+                      <div className="text-[9px] text-[#CCFF00]/70">大批量采货 · 到云仓周转 / 到自营实体仓</div>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeMode === 'wholesale'}
+                    onClick={() => { setShowRecommendation(false); setActiveMode('wholesale'); }}
+                    className={`flex-1 rounded-xl px-2 py-2.5 text-[11px] font-black transition-all active:scale-95 ${
+                      activeMode === 'wholesale'
+                        ? 'bg-black text-[#CCFF00] shadow-[0_2px_0_#000]'
+                        : 'text-gray-500 hover:bg-white'
+                    }`}
+                  >
+                    <span className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] mr-1 leading-none ${
+                      activeMode === 'wholesale' ? 'bg-[#CCFF00] text-black' : 'bg-gray-200 text-gray-500'
+                    }`}>②</span>
+                    批发进货
+                  </button>
+                )}
+              </div>
+              {/* 批发模式内嵌 autoShip 开关：代发/囤货切换 */}
+              {activeMode === 'wholesale' && (
+                <div className="flex items-center justify-between rounded-xl bg-gradient-to-r from-[#CCFF00]/10 to-[#CCFF00]/5 border border-[#CCFF00]/40 px-3 py-2">
+                  <div className="flex items-center gap-2">
+                    <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-[9px] font-black border shadow-[1px_1px_0_black] ${
+                      autoShip ? 'bg-[#CCFF00] text-black border-black' : 'bg-black text-[#CCFF00] border-black'
+                    }`}>
+                      {autoShip ? '代' : '囤'}
+                    </span>
+                    <div className="leading-tight">
+                      <div className="text-[11px] font-black text-gray-900">
+                        {autoShip ? '一件代发' : '囤货进货'}
+                      </div>
+                      <div className="text-[9px] text-gray-500">
+                        {autoShip ? '自动下单发货 · 低利润低风险' : '批量进货 · 高利润中风险'}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setShowRecommendation(false); setAutoShip(!autoShip); }}
+                    className={`relative w-11 h-6 rounded-full transition-all ${
+                      autoShip ? 'bg-black' : 'bg-gray-300'
+                    }`}
+                    aria-label="切换代发/囤货"
+                  >
+                    <span
+                      className={`absolute top-0.5 w-5 h-5 rounded-full bg-[#CCFF00] shadow-[1px_1px_0_black] transition-all ${
+                        autoShip ? 'left-[22px]' : 'left-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* 平台端批量阶梯价：100 / 500 / 1000 件三档优惠（平台采货专属） */}
+            {isPlatform && activeMode === 'wholesale' && (
+              <div className="rounded-2xl border border-[#CCFF00]/60 bg-gradient-to-r from-[#CCFF00]/15 to-white shadow-sm overflow-hidden">
+                <div className="px-3 py-2 flex items-center justify-between border-b border-[#CCFF00]/20 bg-[#CCFF00]/5">
+                  <div className="flex items-center gap-1.5">
+                    <Zap className="w-3.5 h-3.5 text-black" />
+                    <span className="text-[12px] font-black text-gray-900">平台批量阶梯价</span>
+                    <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-black text-[#CCFF00] font-bold">
+                      已省 ¥{Math.max(0, Math.round((((product as any).dropshipPrice ?? 88) - getUnitPriceByMode()) * Math.max(getTotalQuantity(), (isPlatform ? (quantity || 500) : 0)))).toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 divide-x divide-[#CCFF00]/20">
+                  {[
+                    { range: '100 - 499 件', price: (product as any).dropshipPrice ?? 88, save: '原价', tag: '起订', active: getTotalQuantity() >= 100 && getTotalQuantity() < 500 },
+                    { range: '500 - 999 件', price: Math.round(((product as any).dropshipPrice ?? 88) * 0.92), save: '省 8%', tag: '推荐', active: getTotalQuantity() >= 500 && getTotalQuantity() < 1000 },
+                    { range: '1000 件 +', price: Math.round(((product as any).dropshipPrice ?? 88) * 0.85), save: '省 15%', tag: '最优价', active: getTotalQuantity() >= 1000 },
+                  ].map(tier => (
+                    <button
+                      key={tier.range}
+                      onClick={() => {
+                        // 一键把数量档位跳到对应档
+                        const baseQty = tier.range.startsWith('100') ? 100 : tier.range.startsWith('500') ? 500 : 1000;
+                        setQuantity(baseQty);
+                        // 按每个 SKU 平均摊分 baseQty
+                        const newSku: Record<string, number> = {};
+                        const perSku = Math.max(SKU_MIN_ORDER, Math.floor(baseQty / SKU_OPTIONS.slice(0, 4).length));
+                        SKU_OPTIONS.slice(0, 4).forEach(opt => {
+                          const key = `${opt.color}-${opt.size}`;
+                          newSku[key] = Math.min(opt.stock, perSku);
+                        });
+                        setSkuQuantities(newSku);
+                      }}
+                      className={`px-2 py-2 text-left transition-all ${
+                        tier.active ? 'bg-[#CCFF00]/25' : 'hover:bg-[#CCFF00]/10'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-0.5">
+                        <span className="text-[9px] font-bold text-gray-500">{tier.range}</span>
+                        <span className={`text-[8px] px-1 py-0.5 rounded-full font-black ${
+                          tier.tag === '推荐' ? 'bg-black text-[#CCFF00]' : tier.tag === '最优价' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-600'
+                        }`}>{tier.tag}</span>
+                      </div>
+                      <div className="text-[15px] font-black text-black leading-none">
+                        ¥{tier.price}
+                        <span className="ml-1 text-[9px] font-bold text-gray-400 align-middle">/件</span>
+                      </div>
+                      <div className={`mt-1 text-[9px] font-bold ${tier.save.startsWith('省') ? 'text-[#CCFF00]' : 'text-gray-500'}`}>
+                        {tier.save}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* SKU Selection - 规格选择（1688风格） */}
             <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
@@ -1933,108 +2620,146 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                 </div>
 	              </div>
 
-              {/* 列表视图 */}
-              {skuViewMode === 'list' && (
-                <div className="p-3 space-y-2">
-                  {/* SKU列表行 */}
-                  {[
-                    { color: '科技蓝', size: '300ml', stock: 560, price: 75, colorCode: '#00D9FF' },
-                    { color: '科技蓝', size: '500ml', stock: 1280, price: 68, colorCode: '#00D9FF' },
-                    { color: '科技蓝', size: '1000ml', stock: 328, price: 65, colorCode: '#00D9FF' },
-                    { color: '霓虹紫', size: '300ml', stock: 422, price: 75, colorCode: '#B833FF' },
-                    { color: '霓虹紫', size: '500ml', stock: 856, price: 68, colorCode: '#B833FF' },
-                    { color: '霓虹紫', size: '1000ml', stock: 215, price: 65, colorCode: '#B833FF' },
-                    { color: '黑客黑', size: '500ml', stock: 2100, price: 68, colorCode: '#1a1a1a' },
-                    { color: '赛博红', size: '500ml', stock: 432, price: 68, colorCode: '#FF0055' },
-                  ].map((sku, idx) => {
-                    const skuKey = `${sku.color}-${sku.size}`;
-                    const skuQty = skuQuantities[skuKey] || 0;
-                    const subtotal = skuQty * sku.price;
-                    const stockStatus = sku.stock > 1000 ? 'abundant' : sku.stock > 500 ? 'normal' : sku.stock > 100 ? 'low' : 'critical';
-                    
-                    return (
-                      <div
-                        key={idx}
-                        className={`p-3 rounded-xl border transition-all ${
-                          skuQty > 0
-                            ? 'border-[#A6D900] bg-[#F7FFE8]'
-                            : 'border-gray-100 bg-white hover:bg-gray-50'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div
-                              className="w-9 h-9 rounded-lg border border-gray-200 flex-shrink-0"
-                              style={{ backgroundColor: sku.colorCode }}
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="text-[13px] text-gray-900 font-black truncate">{sku.color} · {sku.size}</div>
-                              <div className="mt-1 flex items-center gap-1.5">
-                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                                  stockStatus === 'abundant'
-                                    ? 'bg-green-50 text-green-700'
-                                    : stockStatus === 'normal'
-                                    ? 'bg-blue-50 text-blue-700'
-                                    : stockStatus === 'low'
-                                    ? 'bg-orange-50 text-orange-700'
-                                    : 'bg-red-50 text-red-600'
-                                }`}>
-                                  库存 {sku.stock}
-                                </span>
-                                <span className="text-[10px] text-gray-500">10件起批</span>
+              {/* 列表视图：先选颜色，再选容量（阿里巴巴式联动规格） */}
+              {skuViewMode === 'list' && (() => {
+                const colors = Array.from(new Map(SKU_OPTIONS.map(sku => [sku.color, sku])).values());
+                const sizes = Array.from(new Set(SKU_OPTIONS.map(sku => sku.size)));
+                const selectedSku = SKU_OPTIONS.find(sku => sku.color === selectedSkuColor && sku.size === selectedSkuSize);
+                const selectedKey = selectedSku ? `${selectedSku.color}-${selectedSku.size}` : '';
+                const selectedQty = selectedKey ? (skuQuantities[selectedKey] || 0) : 0;
+                const selectedEntries = Object.entries(skuQuantities)
+                  .filter(([, qty]) => qty > 0)
+                  .map(([key, qty]) => ({ key, qty, sku: SKU_OPTIONS.find(sku => `${sku.color}-${sku.size}` === key) }))
+                  .filter((item): item is { key: string; qty: number; sku: typeof SKU_OPTIONS[number] } => Boolean(item.sku));
+                const availableForColor = (color: string) => SKU_OPTIONS.some(sku => sku.color === color);
+                const availableForSize = (size: string) => SKU_OPTIONS.some(sku => sku.color === selectedSkuColor && sku.size === size);
+                const updateSelectedQty = (nextQty: number) => {
+                  if (!selectedKey || !selectedSku) return;
+                  const normalizedQty = normalizeSkuQuantity(nextQty, selectedSku.stock);
+                  setSkuQuantities({ ...skuQuantities, [selectedKey]: normalizedQty });
+                };
+
+                return (
+                  <div className="space-y-3 p-3">
+                    <div className="overflow-hidden rounded-xl border border-gray-100 bg-white">
+                      <div className="p-3">
+                        <div className="mb-2 flex items-center justify-between">
+                          <span className="text-[11px] font-black text-gray-700">颜色</span>
+                          <span className="text-[10px] text-gray-400">选择商品颜色</span>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {colors.map((color) => (
+                            <button
+                              key={color.color}
+                              type="button"
+                              disabled={!availableForColor(color.color)}
+                              onClick={() => {
+                                setSelectedSkuColor(color.color);
+                                const firstSize = SKU_OPTIONS.find(sku => sku.color === color.color)?.size;
+                                if (firstSize) setSelectedSkuSize(firstSize);
+                              }}
+                              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-all ${
+                                selectedSkuColor === color.color
+                                  ? 'border-black bg-black text-[#CCFF00]'
+                                  : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'
+                              } disabled:cursor-not-allowed disabled:opacity-40`}
+                            >
+                              <span className="h-3 w-3 rounded-full border border-white/80 shadow-sm" style={{ backgroundColor: color.colorCode }} />
+                              {color.color}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="border-t border-gray-100 p-3">
+                        <div className="mb-2 flex items-center justify-between">
+                          <span className="text-[11px] font-black text-gray-700">容量</span>
+                          <span className="text-[10px] text-gray-400">不可用规格已置灰</span>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {sizes.map(size => (
+                            <button
+                              key={size}
+                              type="button"
+                              disabled={!availableForSize(size)}
+                              onClick={() => {
+                                setSelectedSkuSize(size);
+                                const sku = SKU_OPTIONS.find(item => item.color === selectedSkuColor && item.size === size);
+                                if (sku) {
+                                  const key = `${sku.color}-${sku.size}`;
+                                  setSkuQuantities(current => ({
+                                    ...current,
+                                    [key]: normalizeSkuQuantity(current[key] || SKU_MIN_ORDER, sku.stock),
+                                  }));
+                                }
+                              }}
+                              className={`rounded-lg border px-3 py-1.5 text-[11px] font-bold transition-all ${
+                                selectedSkuSize === size && availableForSize(size)
+                                  ? 'border-black bg-black text-[#CCFF00]'
+                                  : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'
+                              } disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-300`}
+                            >
+                              {size}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {selectedSku ? (
+                      <div className="rounded-xl border-2 border-[#CCFF00] bg-[#F6FFE3] p-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <div className="h-9 w-9 flex-shrink-0 rounded-lg border border-white" style={{ backgroundColor: selectedSku.colorCode }} />
+                            <div className="min-w-0">
+                              <div className="truncate text-[13px] font-black text-gray-900">{selectedSku.color} · {selectedSku.size}</div>
+                              <div className="mt-1 flex items-center gap-2 text-[10px] text-gray-500">
+                                <span className="rounded bg-white/80 px-1.5 py-0.5 font-bold text-green-700">库存 {selectedSku.stock}</span>
+                                <span>{SKU_MIN_ORDER}件起批</span>
                               </div>
                             </div>
                           </div>
-                          <div className="text-right flex-shrink-0">
+                          <div className="text-right">
                             <div className="text-[10px] text-gray-500">进货价</div>
-                            <div className="text-[16px] text-gray-950 font-black leading-5">¥{sku.price}</div>
+                            <div className="text-[16px] font-black leading-5 text-gray-950">¥{selectedSku.price}</div>
                           </div>
                         </div>
-                        <div className="mt-3 flex items-center justify-between gap-3">
-                          <div className="text-[11px] text-gray-500">
-                            小计 <span className="text-gray-950 font-black">¥{subtotal}</span>
-                          </div>
+                        <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#DCEBAA] pt-3">
+                          <div className="text-[11px] text-gray-500">小计 <span className="font-black text-gray-950">¥{selectedQty * selectedSku.price}</span></div>
                           <div className="flex items-center gap-1.5">
-                            <button
-                              onClick={() => {
-                                setSkuQuantities({
-                                  ...skuQuantities,
-                                  [skuKey]: Math.max(0, skuQty - 1)
-                                });
-                              }}
-                              className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center text-gray-900 text-base font-bold hover:bg-gray-200 active:scale-95 transition-all"
-                            >
-                              -
-                            </button>
-                            <input
-                              type="number"
-                              value={skuQty}
-                              onChange={(e) => {
-                                setSkuQuantities({
-                                  ...skuQuantities,
-                                  [skuKey]: Math.max(0, parseInt(e.target.value) || 0)
-                                });
-                              }}
-                              className="w-14 h-8 px-1 bg-white border border-gray-200 rounded-lg text-center text-[12px] font-black text-gray-900 focus:border-black focus:outline-none"
-                            />
-                            <button
-                              onClick={() => {
-                                setSkuQuantities({
-                                  ...skuQuantities,
-                                  [skuKey]: skuQty + 1
-                                });
-                              }}
-                              className="w-8 h-8 bg-black rounded-lg flex items-center justify-center text-[#CCFF00] text-base font-bold active:scale-95 transition-all"
-                            >
-                              +
-                            </button>
+                            <button type="button" onClick={() => updateSelectedQty(selectedQty <= SKU_MIN_ORDER ? 0 : selectedQty - 1)} disabled={selectedQty === 0} className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-base font-bold text-gray-900 disabled:opacity-40">-</button>
+                            <input type="number" min={SKU_MIN_ORDER} max={selectedSku.stock} value={selectedQty} onChange={e => updateSelectedQty(Number(e.target.value) || 0)} className="h-8 w-14 rounded-lg border border-gray-200 bg-white px-1 text-center text-[12px] font-black text-gray-900 focus:border-black focus:outline-none" aria-label="选择数量" />
+                            <button type="button" onClick={() => updateSelectedQty(selectedQty + 1)} disabled={selectedQty >= selectedSku.stock} className="flex h-8 w-8 items-center justify-center rounded-lg bg-black text-base font-bold text-[#CCFF00] disabled:opacity-40">+</button>
                           </div>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
+                    ) : (
+                      <div className="rounded-xl border border-dashed border-gray-200 p-4 text-center text-[11px] text-gray-400">当前颜色暂无可用容量</div>
+                    )}
+
+                    {selectedEntries.length > 0 && (
+                      <div className="overflow-hidden rounded-xl border border-gray-100 bg-white">
+                        <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2">
+                          <span className="text-[11px] font-black text-gray-900">已选规格</span>
+                          <span className="text-[10px] text-gray-500">{selectedEntries.length} 组 · {selectedEntries.reduce((total, item) => total + item.qty, 0)} 件</span>
+                        </div>
+                        <div className="divide-y divide-gray-100">
+                          {selectedEntries.map(({ key, qty, sku }) => (
+                            <div key={key} className="flex items-center gap-2 px-3 py-2">
+                              <button type="button" onClick={() => { setSelectedSkuColor(sku.color); setSelectedSkuSize(sku.size); }} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                                <span className="h-3 w-3 flex-shrink-0 rounded-full" style={{ backgroundColor: sku.colorCode }} />
+                                <span className="truncate text-[11px] font-bold text-gray-900">{sku.color} · {sku.size}</span>
+                              </button>
+                              <span className="text-[11px] font-black text-gray-900">× {qty}</span>
+                              <span className="w-12 text-right text-[11px] font-black text-gray-900">¥{qty * sku.price}</span>
+                              <button type="button" onClick={() => { const next = { ...skuQuantities }; delete next[key]; setSkuQuantities(next); }} className="flex h-5 w-5 items-center justify-center rounded text-gray-400 hover:bg-red-50 hover:text-red-500" title={`删除 ${sku.color} ${sku.size}`}><X className="h-3.5 w-3.5" /></button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* 卡片视图 */}
               {skuViewMode === 'card' && (
@@ -2057,9 +2782,9 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                     return (
                       <div
                         key={idx}
-	                        className={`flex-shrink-0 w-[148px] p-2.5 rounded-xl border transition-all ${
+	                        className={`flex-shrink-0 w-[148px] p-2.5 rounded-xl border-2 transition-all ${
 	                          skuQty > 0
-	                            ? 'border-[#A6D900] bg-[#F7FFE8]'
+	                            ? 'border-[#CCFF00] bg-[#F6FFE3]'
 	                            : 'border-gray-100 bg-white hover:bg-gray-50'
 	                        }`}
                       >
@@ -2115,12 +2840,13 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                           {/* 数量选择器 - 紧凑版 */}
 	                          <div className="grid grid-cols-[28px_1fr_28px] items-center gap-1 rounded-xl bg-gray-100 p-1">
 	                            <button
-                              onClick={() => {
-                                setSkuQuantities({
-                                  ...skuQuantities,
-                                  [skuKey]: Math.max(0, skuQty - 1)
-                                });
-                              }}
+	                              onClick={() => {
+	                                setSkuQuantities({
+	                                  ...skuQuantities,
+	                                  [skuKey]: skuQty <= SKU_MIN_ORDER ? 0 : normalizeSkuQuantity(skuQty - 1, sku.stock)
+	                                });
+	                              }}
+	                              disabled={skuQty === 0}
 		                              className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-900 text-sm leading-none font-bold hover:bg-white active:scale-95 transition-all"
                             >
 	                              <span className="block -mt-px">-</span>
@@ -2128,21 +2854,22 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                             <input
                               type="number"
                               value={skuQty}
-                              onChange={(e) => {
-                                setSkuQuantities({
-                                  ...skuQuantities,
-                                  [skuKey]: Math.max(0, parseInt(e.target.value) || 0)
-                                });
-                              }}
+	                              onChange={(e) => {
+	                                setSkuQuantities({
+	                                  ...skuQuantities,
+	                                  [skuKey]: normalizeSkuQuantity(parseInt(e.target.value) || 0, sku.stock)
+	                                });
+	                              }}
 		                              className="w-full h-7 px-1 bg-white border border-gray-200 rounded-lg text-center text-[12px] leading-7 font-black text-gray-900 focus:border-black focus:outline-none"
                             />
                             <button
-                              onClick={() => {
-                                setSkuQuantities({
-                                  ...skuQuantities,
-                                  [skuKey]: skuQty + 1
-                                });
-                              }}
+	                              onClick={() => {
+	                                setSkuQuantities({
+	                                  ...skuQuantities,
+	                                  [skuKey]: normalizeSkuQuantity(skuQty + 1, sku.stock)
+	                                });
+	                              }}
+	                              disabled={skuQty >= sku.stock}
 		                              className="w-7 h-7 bg-black rounded-lg flex items-center justify-center text-[#CCFF00] text-sm leading-none font-bold active:scale-95 transition-all"
                             >
 	                              <span className="block -mt-px">+</span>
@@ -2244,12 +2971,12 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                                       <input
                                         type="number"
                                         value={skuQty}
-                                        onChange={(e) => {
-                                          setSkuQuantities({
-                                            ...skuQuantities,
-                                            [skuKey]: Math.max(0, parseInt(e.target.value) || 0)
-                                          });
-                                        }}
+	                                        onChange={(e) => {
+	                                          setSkuQuantities({
+	                                            ...skuQuantities,
+	                                            [skuKey]: normalizeSkuQuantity(parseInt(e.target.value) || 0, sku.stock)
+	                                          });
+	                                        }}
                                         placeholder="0"
                                         className="w-full h-7 px-1 bg-black border border-white/20 rounded text-center text-[11px] font-bold text-white focus:border-[#CCFF00] focus:outline-none"
                                       />
@@ -2295,9 +3022,9 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
               {skuViewMode === 'quick' && (
                 <div className="p-3 space-y-3">
                   {/* 智能配货建议 */}
-                  <div className="bg-[#F7FFE8] border border-[#D8F28A] rounded-xl p-3">
+                  <div className="bg-[#F6FFE3] border border-[#CCFF00]/60 rounded-xl p-3">
                     <div className="flex items-center gap-2 mb-2">
-                      <Zap className="w-4 h-4 text-[#8AA800]" />
+                      <Zap className="w-4 h-4 text-black" />
                       <span className="text-[12px] font-bold text-gray-900">智能配货建议</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -2587,24 +3314,13 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
               <div className="p-3 bg-gray-50 border-t border-gray-100">
                 <div className="flex items-center justify-between text-[12px]">
                   <span className="text-gray-500">
-                    已选 <span className="text-gray-950 font-bold">
-                      {Object.values(skuQuantities).reduce((a, b) => a + b, 0)}
-                    </span> 件
+                    已选 <span className="text-gray-950 font-bold">{Object.entries(skuQuantities).filter(([, qty]) => qty > 0).length}</span> 组，
+                    共 <span className="text-gray-950 font-bold">{Object.values(skuQuantities).reduce((a, b) => a + b, 0)}</span> 件
                   </span>
                   <span className="text-gray-900 font-bold">
                     合计: <span className="text-[16px] text-gray-950 font-black">
                       ¥{Object.entries(skuQuantities).reduce((total, [key, qty]) => {
-                        const [color, size] = key.split('-');
-                        const sku = [
-                          { color: '科技蓝', size: '300ml', price: 75 },
-                          { color: '科技蓝', size: '500ml', price: 68 },
-                          { color: '科技蓝', size: '1000ml', price: 65 },
-                          { color: '霓虹紫', size: '300ml', price: 75 },
-                          { color: '霓虹紫', size: '500ml', price: 68 },
-                          { color: '霓虹紫', size: '1000ml', price: 65 },
-                          { color: '黑客黑', size: '500ml', price: 68 },
-                          { color: '赛博红', size: '500ml', price: 68 },
-                        ].find(s => s.color === color && s.size === size);
+                        const sku = SKU_OPTIONS.find(sku => `${sku.color}-${sku.size}` === key);
                         return total + (sku ? sku.price * qty : 0);
                       }, 0)}
                     </span>
@@ -2637,8 +3353,8 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
 	                <span className="text-[10px] text-gray-500 font-medium flex-shrink-0">选择本次进货的去向</span>
 	              </div>
 	              {showAddressHelp && (
-	                <div className="mb-3 rounded-xl border border-lime-200 bg-[#F7FFE8] p-3">
-	                  <div className="text-[12px] font-black text-gray-900 mb-2">收货方式业务说明</div>
+                <div className="mb-3 rounded-xl border border-[#CCFF00]/60 bg-[#F6FFE3] p-3">
+                  <div className="text-[12px] font-black text-gray-900 mb-2">收货方式业务说明</div>
 	                  <div className="space-y-1.5 text-[10px] leading-relaxed text-gray-700">
 	                    <p><span className="font-bold text-gray-950">补充到云仓：</span>货物进入平台云仓库存，适合统一库存管理和后续多渠道调度。</p>
 	                    <p><span className="font-bold text-gray-950">发到我的实体仓：</span>自己的每个收货地址都可作为实体仓，可新增地址并作为后续发货仓。</p>
@@ -2650,20 +3366,20 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
 	              <div className="space-y-2">
                 {/* Cloud Warehouse */}
                 <div
-                  onClick={() => setAddressMode("cloud")}
+                  onClick={() => { setAddressMode("cloud"); setAutoShip(true); }}
                   className={`w-full p-4 rounded-xl border-2 transition-all text-left cursor-pointer ${
                     addressMode === "cloud"
-                      ? "border-[#A6D900] bg-[#F7FFE8]"
+                      ? "border-[#CCFF00] bg-[#F6FFE3]"
                       : "border-gray-200 bg-white hover:bg-gray-50"
                   }`}
                 >
                   <div className="flex items-start justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <Warehouse className="w-5 h-5 text-[#8AA800]" />
+                      <Warehouse className="w-5 h-5 text-black" />
                       <h5 className="text-[14px] font-bold text-gray-900">补充到云仓</h5>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 bg-green-50 text-green-700 text-[10px] font-black rounded-full">
+                      <span className="px-2 py-0.5 bg-black text-[#CCFF00] text-[10px] font-black rounded-full border border-black shadow-sm">
                         运费¥0
                       </span>
                       <div
@@ -2715,7 +3431,7 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                               </div>
                               <div className="flex items-center gap-2 flex-shrink-0">
                                 {isProductWarehouse ? (
-                                  <span className="px-2 py-0.5 bg-green-50 text-green-700 text-[10px] font-black rounded-full">
+                                  <span className="px-2 py-0.5 bg-black text-[#CCFF00] text-[10px] font-black rounded-full border border-black shadow-sm">
                                     运费¥0
                                   </span>
                                 ) : (
@@ -2735,16 +3451,16 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
 
                 {/* Physical Warehouse */}
                 <div
-                  onClick={() => setAddressMode("physical")}
+                  onClick={() => { setAddressMode("physical"); setAutoShip(false); }}
                   className={`w-full p-4 rounded-xl border-2 transition-all text-left cursor-pointer ${
                     addressMode === "physical"
-                      ? "border-[#A6D900] bg-[#F7FFE8]"
+                      ? "border-[#CCFF00] bg-[#F6FFE3]"
                       : "border-gray-200 bg-white hover:bg-gray-50"
                   }`}
                 >
 	                  <div className="flex items-start justify-between mb-2">
 	                    <div className="flex items-center gap-2">
-	                      <Warehouse className="w-5 h-5 text-blue-600" />
+	                      <Warehouse className="w-5 h-5 text-black" />
 	                      <h5 className="text-[14px] font-bold text-gray-900">发到我的实体仓</h5>
 	                    </div>
 	                    <div className="flex items-center gap-2">
@@ -2835,28 +3551,29 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
 	                  )}
                 </div>
 
-                {/* Agent Address - 完整的代理选择交互 */}
-	                <div
-	                  onClick={() => setAddressMode("agent")}
-	                  className={`w-full p-3 rounded-xl border transition-all text-left cursor-pointer ${
+                {/* Agent Address - 完整的代理选择交互（代理端专属，平台端不显示）*/}
+                {!isPlatform && (
+                <div
+                  onClick={() => { setAddressMode("agent"); setAutoShip(false); }}
+	                  className={`w-full p-3 rounded-xl border-2 transition-all text-left cursor-pointer ${
 	                    addressMode === "agent"
-	                      ? "border-[#A6D900] bg-[#F7FFE8]"
+	                      ? "border-[#CCFF00] bg-[#F6FFE3]"
 	                      : "border-gray-200 bg-white hover:bg-gray-50"
 	                  }`}
-	                >
+                >
 		                  <div className="flex items-start justify-between mb-1.5">
 		                    <div className="flex items-center gap-1.5">
-		                      <Users className="w-4 h-4 text-[#8AA800]" />
+		                      <Users className="w-4 h-4 text-black" />
 		                      <h5 className="text-[13px] font-black text-gray-900">发送到我代理的地址</h5>
 		                    </div>
 		                    <div className="flex items-center gap-1.5">
 		                      {selectedAgent && (
-		                        <span className="max-w-[86px] truncate px-1.5 py-0.5 bg-lime-100 text-[#668000] text-[9px] font-black rounded-full">
+		                        <span className="max-w-[86px] truncate px-1.5 py-0.5 bg-black text-[#CCFF00] text-[9px] font-black rounded-full border border-black">
 		                          {getAgentDisplayName(findAgentById(agentsTree, selectedAgent)?.name || "")}
 		                        </span>
 		                      )}
 		                      <div
-	                        className={`w-[18px] h-[18px] rounded-full border flex items-center justify-center flex-shrink-0 ${
+	                        className={`w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
 	                          addressMode === "agent"
 	                            ? "border-black bg-black"
 	                            : "border-gray-300"
@@ -2905,13 +3622,15 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                     </div>
                   )}
                 </div>
+                )}
 
-                {/* Customer Address - 智能客户地址管理 */}
+                {/* Customer Address - 智能客户地址管理（代理端专属，平台端不显示）*/}
+                {!isPlatform && (
                 <div
-                  onClick={() => setAddressMode("customer")}
-                  className={`w-full p-3 rounded-xl border transition-all text-left cursor-pointer ${
+                  onClick={() => { setAddressMode("customer"); setAutoShip(true); }}
+                  className={`w-full p-3 rounded-xl border-2 transition-all text-left cursor-pointer ${
                     addressMode === "customer"
-                      ? "border-[#A6D900] bg-white shadow-[0_0_0_2px_rgba(204,255,0,0.14)]"
+                      ? "border-[#CCFF00] bg-[#F6FFE3]"
                       : "border-gray-200 bg-white hover:bg-gray-50"
                   }`}
                 >
@@ -2934,11 +3653,11 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                       <div
                         className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
                           addressMode === "customer"
-                            ? "border-[#CCFF00] bg-[#CCFF00]"
+                            ? "border-black bg-black"
                             : "border-gray-300"
                         }`}
                       >
-                        {addressMode === "customer" && <Check className="w-3 h-3 text-black" />}
+                        {addressMode === "customer" && <Check className="w-3 h-3 text-[#CCFF00]" />}
                       </div>
                     </div>
                   </div>
@@ -2958,10 +3677,10 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                       <div className="rounded-xl border border-gray-200 bg-gray-50 p-2.5">
                         <div className="mb-2 flex items-center justify-between gap-2">
                           <label className="flex min-w-0 items-center gap-1.5">
-                            <Search className="w-3.5 h-3.5 text-[#8AA800]" />
+                            <Search className="w-3.5 h-3.5 text-black" />
                             <span className="text-[11px] font-black text-gray-900">客户信息或收货地址</span>
                           </label>
-                          <span className="shrink-0 text-[9px] px-1.5 py-0.5 bg-lime-100 text-[#668000] rounded font-bold">
+                          <span className="shrink-0 text-[9px] px-1.5 py-0.5 bg-black text-[#CCFF00] rounded font-bold border border-black shadow-sm">
                             {customerDatabase.length}位历史客户
                           </span>
                         </div>
@@ -2991,7 +3710,7 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                               onClick={() => {
                                 parseCustomerAddress(replenishAddress);
                               }}
-                              className="rounded-lg border border-lime-200 bg-lime-50 px-2.5 py-1.5 text-[10px] font-black text-[#668000] transition-all hover:bg-lime-100"
+                              className="rounded-lg border border-[#CCFF00]/60 bg-[#F6FFE3] px-2.5 py-1.5 text-[10px] font-black text-black transition-all hover:bg-[#CCFF00]/20"
                             >
                               识别
                             </button>
@@ -3023,7 +3742,7 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                                   onClick={() => handleSelectCustomer(customer)}
                                   className={`w-full p-2 rounded-lg text-left transition-all ${
                                     selectedCustomer === customer.id
-                                      ? 'bg-[#F7FFE8] border border-[#A6D900] shadow-sm'
+                                      ? 'bg-[#F6FFE3] border border-[#CCFF00] shadow-sm'
                                       : 'bg-white border border-gray-200 hover:bg-gray-50'
                                   }`}
                                 >
@@ -3165,6 +3884,7 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
                     </div>
                   )}
                 </div>
+                )}
               </div>
             </div>
 
@@ -3188,7 +3908,7 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
           {orderStep === 'confirm' && (
             <OrderConfirmView
               product={product}
-              quantity={quantity}
+              quantity={getTotalQuantity()}
               addressMode={addressMode}
               selectedWarehouse={selectedWarehouse}
               selectedPhysicalWarehouse={selectedPhysicalWarehouse}
@@ -3198,67 +3918,109 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
               mockAgents={mockAgents}
               onCancel={handleCancelOrder}
               onSubmit={handleSubmitOrder}
+              activeMode={activeMode}
+              autoShip={autoShip}
+              displayUnitPrice={getUnitPriceByMode() ?? undefined}
+              displayTotalAmount={getDisplayAmount()}
+              cpsCommissionRate={commissionRate ?? null}
+              cpsCommissionPerOrder={commission ?? null}
+              retailPrice={retailPrice ?? null}
+              shippingFee={activeMode === 'cps' ? 0 : (autoShip ? 0 : shippingFee)}
+              selectedSkuCount={getSelectedSkuCount()}
+              isConvertible={canPromote && !!(product as any).officialChannels && (product as any).officialChannels.length > 0}
             />
           )}
 
-          {/* 支付页面 */}
+          {/* 支付页面 - 金额对齐 SSOT 统一计算 */}
           {orderStep === 'payment' && (
             <PaymentView
               orderId={generatedOrderId}
               product={product}
-              quantity={quantity}
-              totalAmount={product.sourceOriginalPrice * quantity}
+              quantity={getTotalQuantity()}
+              totalAmount={getOrderAmountForErp()}
               onClose={handleCloseDialog}
             />
           )}
 
-          {/* Footer - 仅在选品阶段显示 */}
+          {/* Footer - 仅在选品阶段显示（两态模式 + autoShip 联动 · CPS/批发差异化） */}
           {orderStep === 'select' && (
-          <div className="border-t border-gray-100 bg-white">
-            {/* Action Buttons */}
-            <div className="flex items-center gap-3 px-5 py-3">
-              {/* 左侧：已选商品数量图标 */}
-              <div className="relative flex-shrink-0">
-                <div className="flex items-center justify-center">
-                  <ClipboardList className="w-6 h-6 text-gray-900" />
-                </div>
-                {/* 数量角标 */}
-                <div className="absolute -top-1.5 -right-1.5 bg-[#CCFF00] text-black text-[11px] font-black px-2 py-0.5 rounded-full shadow-lg min-w-[22px] text-center border-2 border-white">
-                  1
-                </div>
-              </div>
-              
-              {/* 中间：价格信息 + 明细按钮 */}
-              <div className="flex-1 min-w-0 flex items-center gap-2">
-                {/* 价格摘要 */}
-                <div className="flex-1 min-w-0">
-                  <div className="mb-1 flex items-baseline gap-2">
-                    <span className="text-[11px] text-gray-500">应付合计</span>
-                    <span className="text-gray-950 text-base font-bold font-mono">¥{totalCost.toLocaleString()}</span>
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-[11px] text-gray-500">含运费</span>
-                    <span className="text-green-600 text-sm font-bold">{shippingFee > 0 ? `¥${shippingFee}` : "免运费"}</span>
-                  </div>
-                </div>
-                
-                {/* 明细按钮 */}
-                <button
-                  onClick={() => setShowOrderDetail(true)}
-                  className="mx-1 flex shrink-0 items-center gap-1 px-2 py-1 text-xs font-bold text-gray-900 transition-all hover:opacity-80 active:scale-95"
-                >
-                  <span className="text-xs text-gray-900 font-bold">明细</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-gray-900" />
-                </button>
-              </div>
-              
-              {/* 右侧：立即进货按钮 */}
+          <div className="border-t border-gray-100 bg-white px-5 py-3">
+            <div className="flex items-stretch gap-3">
+              {/* ⬇ 左侧：明细卡（CPS/批发差异化） ⬇ */}
               <button
-                onClick={handleConfirm}
-                className="flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-black px-5 text-sm font-black text-[#CCFF00] shadow-sm transition-all active:scale-95"
+                type="button"
+                onClick={() => setShowOrderDetail(true)}
+                className="flex-1 min-w-0 flex items-center gap-2.5 bg-gray-50 rounded-[16px] px-3 py-2 border border-gray-100 text-left active:scale-[0.98] transition-all hover:bg-gray-100"
               >
-                <Zap className="w-4 h-4 fill-current" />
-                <span>立即进货</span>
+                <div className={`w-9 h-9 rounded-[12px] text-black flex items-center justify-center flex-shrink-0 shadow-[0_1px_0_#000] border border-black ${
+                  activeMode === 'cps' ? 'bg-white' : 'bg-[#CCFF00]'
+                }`}>
+                  <FileText className="w-4 h-4" strokeWidth={2.5} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  {activeMode === 'cps' ? (
+                    <>
+                      {/* CPS 模式：展示佣金率 + 预计总佣金（对齐文档 §10.6：commission × totalQty） */}
+                      <div className="text-[11px] text-gray-900 font-black leading-tight flex items-center gap-1.5 flex-wrap">
+                        <span>🎯 CPS 推广收益</span>
+                        {commissionRate != null && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-black text-[#CCFF00] text-[9px] font-black border border-black leading-none">
+                            {commissionRate}% 佣金率
+                          </span>
+                        )}
+                        {retailPrice != null && (
+                          <span className="text-[9px] font-bold text-gray-500">
+                            成交价 {formatDisplayPrice(retailPrice)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-gray-500 leading-tight mt-1 flex items-center gap-1.5 flex-wrap">
+                        <span className="font-black px-1.5 py-0.5 rounded-[4px] border leading-none bg-black text-[#CCFF00] border-black">
+                          CPS模式
+                        </span>
+                        <span>预计佣金/单</span>
+                        <span className="text-[#CCFF00] font-black text-[13px] bg-black px-1.5 py-0.5 rounded-[5px] border border-black shadow-[1px_1px_0_#000] leading-none">
+                          ¥{getDisplayAmount() > 0 ? Number(getDisplayAmount()).toFixed(2) : '--'}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {/* 批发模式：进货明细 */}
+                      <div className="text-[11px] text-gray-900 font-black leading-tight flex items-center gap-1.5 flex-wrap">
+                        <span>已选 <span className="text-gray-950 text-[13px]">{getSelectedSkuCount()}</span> 组</span>
+                        <span className="text-gray-300">·</span>
+                        <span>共 <span className="text-gray-950 text-[13px]">{getTotalQuantity()}</span> 件</span>
+                      </div>
+                      <div className="text-[10px] text-gray-500 leading-tight mt-1 flex items-center gap-1.5 flex-wrap">
+                        <span className="font-black px-1.5 py-0.5 rounded-[4px] border leading-none bg-black text-[#CCFF00] border-black">
+                          批发模式 · {autoShip ? '代发' : '囤货'}
+                        </span>
+                        <span>{autoShip ? '应付代发货款' : '应付货款'}</span>
+                        <span className="text-[#CCFF00] font-black text-[13px] bg-black px-1.5 py-0.5 rounded-[5px] border border-black shadow-[1px_1px_0_#000] leading-none">
+                          ¥{Number(getDisplayAmount()).toFixed(2)}
+                        </span>
+                      </div>
+                    </>
+                  )}
+                </div>
+                <ChevronRight className="w-4 h-4 text-gray-400 flex-shrink-0" strokeWidth={2.5} />
+              </button>
+              {/* ⬆ 明细卡结束 ⬆ */}
+
+              {/* 右侧：单主按钮（activeMode + autoShip 动态联动） */}
+              <button
+                type="button"
+                onClick={handleConfirm}
+                className={`flex h-12 items-center justify-center rounded-[16px] px-5 text-[14px] font-black transition-all active:scale-95 whitespace-nowrap shadow-[0_2px_0_#000] border border-black ${
+                  activeMode === 'cps'
+                    ? 'bg-white text-black min-w-[112px]'
+                    : autoShip
+                    ? 'bg-black text-[#CCFF00] min-w-[112px]'
+                    : 'bg-[#CCFF00] text-black min-w-[112px]'
+                }`}
+              >
+                {activeMode === 'cps' ? '生成推广链接' : autoShip ? '确认代发' : '确认囤货'}
               </button>
             </div>
           </div>
@@ -3318,8 +4080,8 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
         <OrderDetailDialog
           open={showOrderDetail}
           onClose={() => setShowOrderDetail(false)}
-          flow="purchase"
-          status="待确认"
+          flow={activeMode === 'cps' ? 'cps' : autoShip ? 'dropship' : 'stock'}
+          status={activeMode === 'cps' ? '待生成链接' : autoShip ? '待代发' : '待囤货'}
           orderId="提交后生成订单号"
           paymentMethod="账户余额"
           accountBalance={12800}
@@ -3327,6 +4089,22 @@ export function QuickSelectDialog({ open, onClose, product }: QuickSelectDialogP
           product={product}
           quantity={quantity}
           shippingFee={shippingFee}
+          items={(() => {
+            const list = Object.entries(skuQuantities).filter(([, q]) => q > 0);
+            if (list.length === 0) return undefined;
+            return list.map(([key, qty], idx) => {
+              const [color, size] = key.split('-');
+              const sku = SKU_OPTIONS.find(x => `${x.color}-${x.size}` === key);
+              return {
+                id: `sku-${idx}-${key}`,
+                name: product.name,
+                image: product.image,
+                price: sku?.price ?? currentSupplier.price,
+                quantity: qty,
+                sku: `${color} / ${size}${sku ? ` · ¥${sku.price}` : ''}`,
+              };
+            });
+          })()}
         />
         </div>
       )}

@@ -27,10 +27,11 @@ const phoneModels = [
   { name: 'Pixel 7', width: 412, height: 915, rounded: '2.5rem', scale: 1 },
 ];
 
-// 身份列表 (隐藏平台端)
+// 身份列表 (平台端=集合管理视图)
 const roles = [
   { id: 'agent', name: '经销商', icon: User },
   { id: 'supplier', name: '供应商', icon: Building2 },
+  { id: 'platform', name: '平台端', icon: Users },
 ];
 
 const readStoredMiniAppRole = () => {

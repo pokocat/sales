@@ -28,11 +28,14 @@ import {
   Gift,
   ClipboardList,
   Settings,
+  Megaphone,
 } from 'lucide-react';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { useState } from 'react';
 import { AddToListDialog } from './product/AddToListDialog';
 import { QuickSelectDialog } from './product/QuickSelectDialog';
+import { CpsPromotionDialog } from './product/CpsPromotionDialog';
+import { ProductRouteChoiceDialog } from './product/ProductRouteChoiceDialog';
 import { AddToCartDialog } from './product/AddToCartDialog';
 import { ProductShareDialog } from './product/ProductShareDialog';
 import { toast } from 'sonner';
@@ -120,6 +123,9 @@ interface ProductCardProps {
 
   // 价格行下方插槽
   belowPriceContent?: React.ReactNode;
+
+  /** 角色身份：平台端进货时隐藏 CPS + 只留 2 去向 + 批量阶梯价 */
+  role?: "agent" | "supplier" | "platform";
 }
 
 export function ProductCard({
@@ -139,13 +145,13 @@ export function ProductCard({
   workflowStage,
   isInList = false,
   initialFavorited = false,
-  
+
   // Cart 模式专属参数
   cartQuantity,
   onUpdateQuantity,
   onRemoveFromCart,
   promotionThreshold = 10,
-  
+
   // Order 模式专属参数
   orderStatus,
   orderTime,
@@ -167,6 +173,9 @@ export function ProductCard({
 
   // 价格行下方插槽
   belowPriceContent,
+
+  // 角色身份
+  role = "agent",
 }: ProductCardProps) {
   
   // 计算数据
@@ -294,7 +303,7 @@ export function ProductCard({
     }> = {
       authorized: {
         label: '可进货',
-        action: product.productType === 'cps' ? '推广' : '立即进货',
+        action: product.productType === 'cps' ? '推广赚佣' : '立即进货',
         badgeClass: 'bg-black text-[#CCFF00] border-black',
         icon: 'check',
         actionable: false
@@ -568,6 +577,24 @@ export function ProductCard({
 
   const stockData = getStockData();
   const priceData = getPriceData();
+  const hasCps = Boolean(
+    product.productType === 'cps' ||
+    product.supplyMethods?.cps?.enabled ||
+    product.cpsCommission != null ||
+    product.commission != null ||
+    product.commissionRate != null ||
+    (Array.isArray(product.cpsChannels) && product.cpsChannels.length > 0) ||
+    (typeof product.supplyMethod === 'string' && /CPS|联盟/i.test(product.supplyMethod)) ||
+    (Array.isArray(product.supplyMethods) && product.supplyMethods.some((method: string) => /CPS|联盟/i.test(method)))
+  );
+  const hasPurchasePath = Boolean(
+    product.productType !== 'cps' ||
+    product.supplyMethods?.wholesale?.enabled ||
+    product.supplyMethods?.dropship?.enabled ||
+    (Array.isArray(product.supplyMethods) && product.supplyMethods.some((method: string) => /批|代发|供货/.test(method)))
+  );
+  const isPureCps = hasCps && !hasPurchasePath;
+  const isHybridRoute = hasCps && hasPurchasePath;
   const metrics = getLeftMetrics();
   // 商品审核、供品中心和选品中心使用同一张信息密度卡，避免同一商品在相邻流程里反复改变主图和卡片高度。
   const usesCatalogCardDensity = mode === 'audit' || mode === 'supply' || mode === 'selection';
@@ -608,6 +635,22 @@ export function ProductCard({
   };
   const handleQuickSelectClose = () => {
     setIsQuickSelectDialogOpen(false);
+  };
+
+  // CPS 与进货是两条独立履约链路：混合商品可分别选择，纯 CPS 不进入进货付款流程。
+  const [isCpsPromotionDialogOpen, setIsCpsPromotionDialogOpen] = useState(false);
+  const handleCpsPromotion = () => setIsCpsPromotionDialogOpen(true);
+  const handleCpsPromotionClose = () => setIsCpsPromotionDialogOpen(false);
+
+  const [isProductRouteChoiceOpen, setIsProductRouteChoiceOpen] = useState(false);
+  const handleProductRouteChoiceClose = () => setIsProductRouteChoiceOpen(false);
+  const handleProductRouteChoicePurchase = () => {
+    setIsProductRouteChoiceOpen(false);
+    handleQuickSelect();
+  };
+  const handleProductRouteChoicePromotion = () => {
+    setIsProductRouteChoiceOpen(false);
+    handleCpsPromotion();
   };
 
   // Add to Cart Dialog State
@@ -2257,8 +2300,34 @@ export function ProductCard({
                       <ClipboardList className={`w-3.5 h-3.5 stroke-[1.5] ${isInList ? 'text-black fill-[#CCFF00]' : 'text-gray-400'}`} />
                     </button>
 
-	                    {/* 按钮组2+3：[+购物车 | 立即进货] 连体设计 */}
-	                    {!isAuthBlocked && (
+	                    {/* CPS-only products skip the cart and purchase flow. */}
+	                    {isPureCps && !isAuthBlocked && (
+	                      <button
+	                        onClick={(e) => {
+	                          e.stopPropagation();
+	                          handleCpsPromotion();
+	                        }}
+	                        className="flex-1 flex h-7 items-center justify-center gap-1 rounded-[4px] bg-black text-[11px] font-black text-[#CCFF00] shadow-sm active:scale-95"
+	                        title="推广赚佣"
+	                      >
+	                        <Megaphone className="h-3.5 w-3.5" />
+	                        推广赚佣
+	                      </button>
+	                    )}
+                    {isHybridRoute && !isAuthBlocked && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleQuickSelect();
+                        }}
+                        className="flex-1 flex h-7 items-center justify-center gap-1 rounded-[4px] bg-black text-[11px] font-black text-[#CCFF00] shadow-sm active:scale-95"
+                        title="立即进货"
+                      >
+                        <ShoppingCart className="h-3.5 w-3.5" />
+                        立即进货
+                      </button>
+                    )}
+	                    {!hasCps && !isAuthBlocked && (
 	                      <div className="flex-[2] flex h-7 rounded-[4px] overflow-hidden shadow-sm">
                         {/* +购物车 - 黄绿色 */}
                         <button
@@ -2273,25 +2342,26 @@ export function ProductCard({
                           <ShoppingCart className="w-3.5 h-3.5" />
                         </button>
 
-	                        {/* 立即进货 - 黑底黄绿字 */}
+	                        {/* 立即进货 - 只处理数量、库存和付款 */}
 	                        <button
 	                          onClick={(e) => {
 	                            e.stopPropagation();
 	                            handleQuickSelect();
 	                          }}
 	                          className="flex-[2] flex items-center justify-center hover:bg-gray-800 active:scale-95 transition-all bg-black text-[#CCFF00]"
-	                          title={product.productType === 'cps' ? '推广赚佣' : '立即进货'}
+	                          title="立即进货"
 	                        >
 	                          <span className="text-[11px] font-black">
                             {authStatus && authStatus.type === 'on_shelf'
                               ? '已上架'
                               : authStatus && authStatus.type === 'on_sale'
                               ? '已开卖'
-                              : (product.productType === 'cps' ? '推广' : '立即进货')
+                              : '立即进货'
                             }
                           </span>
-                        </button>
-	                      </div>
+	                        </button>
+
+                      </div>
 	                    )}
 	                    {isAuthBlocked && authUi && (
 	                      <button
@@ -2670,12 +2740,18 @@ export function ProductCard({
       <QuickSelectDialog
         open={isQuickSelectDialogOpen}
         onClose={handleQuickSelectClose}
+        onCpsPromotion={() => {
+          handleQuickSelectClose();
+          handleCpsPromotion();
+        }}
+        isPlatform={role === 'platform'}
         product={{
           id: product.id,
           name: product.name,
           image: product.image,
           stock: stockData.stock,
           sourceOriginalPrice: priceData.cost,
+          promotionPrice: priceData.retail,
           type: product.type || 'physical',
           // 添加完整的产品信息字段
           sku: product.sku,
@@ -2695,7 +2771,53 @@ export function ProductCard({
           marketStock: product.marketStock,
           presaleCount: product.presaleCount,
           category: product.category,
+          canPromote: isHybridRoute,
+          cpsCommission:
+            product.supplyMethods?.cps?.commission ??
+            product.cpsCommission ??
+            product.commission ??
+            priceData.commission,
+          cpsRate:
+            product.supplyMethods?.cps?.commissionRate ??
+            product.cpsCommissionRate ??
+            product.commissionRate ??
+            priceData.commissionRate,
         }}
+      />
+
+      {/* CPS 推广与进货分离：只处理渠道、素材和上架，不进入库存/付款流程 */}
+      <CpsPromotionDialog
+        open={isCpsPromotionDialogOpen}
+        onClose={handleCpsPromotionClose}
+        product={{
+          id: product.id,
+          name: product.name,
+          image: product.image,
+          sku: product.sku,
+          sourceOriginalPrice: priceData.cost,
+          promotionPrice: priceData.retail,
+          cpsCommission:
+            product.supplyMethods?.cps?.commission ??
+            product.cpsCommission ??
+            product.commission ??
+            priceData.commission,
+          cpsRate:
+            product.supplyMethods?.cps?.commissionRate ??
+            product.cpsCommissionRate ??
+            product.commissionRate ??
+            priceData.commissionRate,
+          cpsChannels:
+            product.cpsChannels ??
+            (product.supplyMethods?.cps?.platform ? [product.supplyMethods.cps.platform] : []),
+        }}
+      />
+
+      <ProductRouteChoiceDialog
+        open={isProductRouteChoiceOpen}
+        onClose={handleProductRouteChoiceClose}
+        onPurchase={handleProductRouteChoicePurchase}
+        onPromote={handleProductRouteChoicePromotion}
+        product={{ name: product.name, image: product.image }}
       />
 
       {/* Add to Cart Dialog */}
@@ -2707,6 +2829,7 @@ export function ProductCard({
           name: product.name,
           image: product.image,
           stock: stockData.stock,
+          presaleStock: stockData.presale,
           sourceOriginalPrice: priceData.cost,
           type: product.type || 'physical',
           sku: product.sku,
@@ -2716,16 +2839,38 @@ export function ProductCard({
           sourceMode: product.sourceMode,
           productCategory: product.productCategory,
           productType: product.productType,
+          productFormat: product.productFormat || product.productForm,
+          productPositioning: product.productPositioning || product.positioning || product.positioningType,
           category: product.category,
           orderChannel: product.orderChannel,
           tags: product.tags,
           inStock: product.inStock,
           outStock: product.outStock,
           supplyMethods: product.supplyMethods,
+          supplyMethod: product.supplyMethod,
           cpsChannels: product.cpsChannels,
           officialChannels: product.officialChannels,
           marketStock: product.marketStock,
           presaleCount: product.presaleCount,
+          // === 对齐 ProductCard 主卡参数（供 AddToCartDialog 显示 Top行/准入/资料/4指标/4价格列） ===
+          aiScore: product.aiScore,
+          completeness: product.completeness || product.completenessScore,
+          sales: typeof rawTotalSales === 'string' ? numericTotalSales : rawTotalSales,
+          salesLabel: totalSalesLabel,
+          monthlySales,
+          shareCount,
+          conversionRate: String(conversionRate).replace(/%$/, ''),
+          bulkPrice: priceData.bulkPrice,
+          dropshipPrice: priceData.dropshipPrice,
+          commission: priceData.commission,
+          commissionRate: priceData.commissionRate,
+          retailPrice: priceData.retail,
+          bulkMargin: priceData.bulkMargin,
+          dropshipMargin: priceData.dropshipMargin,
+          listNo: product.listNo ?? 1,
+          ecoTag: product.ecoTag ?? '生态',
+          shelfDate: product.submitDate ?? product.shelfDate ?? '24年01月15日',
+          statusBadge: product.statusBadge ?? product.operationalStatus ?? '',
         }}
       />
 

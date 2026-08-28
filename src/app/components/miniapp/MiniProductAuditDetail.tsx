@@ -378,7 +378,14 @@ const defaultProduct: AuditProduct = {
   price: 199,
   cost: 89,
   image: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=600',
-  mainImages: ['https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=1000'],
+  // Demo materials keep the preview state visible until real uploaded assets are connected.
+  mainImages: [
+    'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=1000&h=1000&fit=crop&crop=entropy',
+    'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=1000&h=1000&fit=crop&crop=top',
+    'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=1000&h=1000&fit=crop&crop=bottom',
+    'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=1000&h=1000&fit=crop&crop=left',
+    'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=1000&h=1000&fit=crop&crop=right',
+  ],
   description: '食品级不锈钢内胆，触控温度显示，支持一件代发并提供售后保障。',
   submitDate: '2024-01-15',
   status: 'pending',

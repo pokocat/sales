@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Check, Zap, Upload, Copy, QrCode, CreditCard, Smartphone, Wallet, DollarSign } from "lucide-react";
+import { notifyPaymentReceived } from "@aiopc/erp-sync";
 
 interface PaymentViewProps {
   orderId: string;
@@ -97,6 +98,12 @@ export function PaymentView({ orderId, product, quantity, totalAmount, onClose }
     setTimeout(() => {
       setPaying(false);
       setPaymentSuccess(true);
+      // ERP 双向同步 · A+方案：支付到账事件后台同步（direct 通道兜底，不阻塞 UI · 规则 ⑬⑭）
+      notifyPaymentReceived({
+        orderId,
+        amount: totalAmount,
+        method: selectedPaymentMethod,
+      });
       // 3秒后自动关闭
       setTimeout(() => {
         onClose();

@@ -104,6 +104,7 @@ export function MiniSelectionPage({
     { id: 'cross-border', name: '🌏 跨境电商' },
     { id: 'cps', name: '💰 CPS分销' },
     { id: 'knowledge', name: '📚 知识付费' },
+    { id: 'virtual', name: '🎫 虚拟权益' },
     { id: 'medicine', name: '💊 药品保健' },
     { id: 'normal', name: '📦 普通商品' },
     { id: 'local-life', name: '🏪 本地生活' },

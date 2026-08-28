@@ -1,29 +1,110 @@
 /* Semantic miniapp components. Use these classes for new or migrated screens. */
+.mini-order-status-nav {
+  display: block;
+  overflow-x: auto;
+  padding: 6px 16px 7px;
+  background: #f5f7f9;
+  scrollbar-width: none;
+}
+
+.mini-order-status-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.mini-order-status-nav__track {
+  display: flex;
+  min-width: max-content;
+  gap: 6px;
+}
+
+.mini-order-status-nav__item {
+  display: grid;
+  grid-template-columns: 15px auto;
+  grid-template-rows: 20px 16px;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  height: 48px;
+  padding: 4px 9px;
+  border: 1px solid #e5e7eb;
+  border-radius: 13px;
+  background: #fff;
+  color: #536174;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.mini-order-status-nav__item.is-active {
+  border-color: #000;
+  background: #000;
+  color: #ccff00;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+}
+
+.mini-order-status-nav__icon {
+  grid-row: 1;
+  width: 14px;
+  height: 14px;
+  color: currentColor;
+}
+
+.mini-order-status-nav__label {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mini-order-status-count {
+  grid-column: 1 / span 2;
+  grid-row: 2;
+  justify-self: center;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #f1f3f5;
+  color: #7b8798;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 14px;
+  text-align: center;
+}
+
+.mini-order-status-nav__item.is-active .mini-order-status-count {
+  background: rgba(204, 255, 0, 0.16);
+  color: #ccff00;
+}
+
 .mini-order-card {
   position: relative;
   display: flex;
   flex-direction: column;
   margin-bottom: 8px;
   overflow: hidden;
-  border: 1px solid var(--mini-brand);
-  border-radius: var(--mini-radius-card);
+  /* Align order cards with the purchase-list product cards. */
+  border: 1px solid #f0f1f3;
+  border-radius: 20px;
   background: var(--mini-surface);
-  box-shadow: var(--mini-shadow-card);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
   transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
 .mini-order-card:hover {
-  border-color: var(--mini-ink);
+  border-color: var(--mini-brand);
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.08);
 }
 
 .mini-order-card--urgent {
   border-left: 4px solid var(--mini-danger);
-  box-shadow: 0 8px 20px rgba(239, 68, 68, 0.14);
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.1);
 }
 
 .mini-order-card--high {
   border-left: 4px solid var(--mini-warning);
-  box-shadow: 0 8px 20px rgba(251, 146, 60, 0.12);
+  box-shadow: 0 4px 14px rgba(251, 146, 60, 0.1);
 }
 
 .mini-order-card__body {
@@ -39,15 +120,15 @@
   width: 64px;
   height: 64px;
   overflow: hidden;
-  border: 1px solid var(--mini-brand-line);
-  border-radius: var(--mini-radius-image);
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
   background: #f3f4f6;
   box-shadow: var(--mini-shadow-image);
   transition: border-color 150ms ease;
 }
 
 .mini-order-card:hover .mini-order-image {
-  border-color: var(--mini-ink);
+  border-color: var(--mini-brand);
 }
 
 .mini-order-status,
@@ -56,7 +137,7 @@
   flex-shrink: 0;
   align-items: center;
   border: 1px solid rgba(0, 0, 0, 0.05);
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
   line-height: 1rem;
 }
@@ -69,7 +150,7 @@
 }
 
 .mini-order-source {
-  max-width: 58px;
+  max-width: 72px;
   padding: 2px 6px;
   border-radius: var(--mini-radius-source);
   overflow: hidden;
@@ -79,6 +160,8 @@
 
 .mini-order-actions {
   display: flex;
+  align-items: stretch;
+  min-height: 28px;
   gap: var(--mini-control-gap);
 }
 
@@ -88,11 +171,11 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
-  height: var(--mini-control-height);
+  height: 28px;
   gap: 4px;
   padding: 0 8px;
-  border-radius: var(--mini-radius-control);
-  font-size: 9px;
+  border-radius: 6px;
+  font-size: 10px;
   font-weight: 700;
   line-height: 1;
   overflow: hidden;
@@ -104,18 +187,18 @@
 .mini-button--secondary {
   border: 1px solid var(--mini-line);
   background: var(--mini-surface);
-  color: #374151;
+  color: #4b5563;
   box-shadow: var(--mini-shadow-control);
 }
 
 .mini-button--secondary:hover {
-  border-color: var(--mini-ink);
+  border-color: #d1d5db;
   background: #f9fafb;
 }
 
 .mini-button--primary {
   flex-grow: 1.25;
-  border: 1px solid var(--mini-ink);
+  border: 1px solid transparent;
   background: var(--mini-ink);
   color: var(--mini-brand);
   box-shadow: var(--mini-shadow-primary);

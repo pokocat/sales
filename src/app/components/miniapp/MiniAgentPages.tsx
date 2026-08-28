@@ -465,9 +465,49 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
 }
 
 // 订单处理页面 - 赛博朋克风格
-export function MiniOrderProcessing({ onBack }: { onBack: () => void }) {
+export function MiniOrderProcessing({ onBack, onNavigateToPurchase }: {
+  onBack: () => void;
+  /** 跳转到进货采购页（CPS→囤货升级入口使用） */
+  onNavigateToPurchase?: (params?: { mode?: string; batchIds?: string[] }) => void;
+}) {
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [activePanel, setActivePanel] = useState<'detail' | 'fulfill' | null>(null);
+  const [dismissedCpsBanner, setDismissedCpsBanner] = useState(false);
+
+  // CPS 订单累积推荐升级（规则 ⑨⑩⑪⑫）- 平台端与代理端均可显示
+  const cpsUpgradeCandidates = [
+    {
+      id: 'S-2025-008',
+      name: '深睡护颈记忆棉枕头 P008',
+      image: 'https://picsum.photos/seed/p008/160/160',
+      cpsOrders: 47,
+      commissionPerOrder: 15,
+      selfFulfillUnitProfit: 30,
+      profitIncrease: 15,
+      recommendTier: 500,
+    },
+    {
+      id: 'S-2025-012',
+      name: '罗莱家纺 新疆长绒棉四件套',
+      image: 'https://picsum.photos/seed/luolai/160/160',
+      cpsOrders: 8,
+      commissionPerOrder: 33,
+      selfFulfillUnitProfit: 50,
+      profitIncrease: 17,
+      recommendTier: 100,
+    },
+    {
+      id: 'S-2025-021',
+      name: 'iPhone 15 Pro Max 钛金属壳',
+      image: 'https://picsum.photos/seed/iphone15promax/160/160',
+      cpsOrders: 5,
+      commissionPerOrder: 22,
+      selfFulfillUnitProfit: 48,
+      profitIncrease: 26,
+      recommendTier: 100,
+    },
+  ];
+
   return (
     <div className="h-full bg-white flex flex-col">
       {/* Header */}
@@ -484,7 +524,83 @@ export function MiniOrderProcessing({ onBack }: { onBack: () => void }) {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+
+        {/* CPS → 囤货 升级推荐浮层（核心调度入口，规则 ⑫） */}
+        {!dismissedCpsBanner && cpsUpgradeCandidates.length > 0 && (
+          <div className="rounded-2xl overflow-hidden border border-purple-200 shadow-[0_4px_0_#F5D9FF] bg-gradient-to-br from-purple-50 via-white to-[#CCFF00]/10">
+            <div className="px-4 py-3 bg-gradient-to-r from-purple-600 via-purple-500 to-purple-400 text-white flex items-center gap-2 relative overflow-hidden">
+              <div className="absolute inset-0 bg-[#CCFF00]/10"></div>
+              <Zap className="w-4 h-4 text-[#CCFF00] relative z-10" />
+              <div className="font-black text-[13px] relative z-10">
+                CPS 订单累积 → 升级囤货赚更高利润
+              </div>
+              <span className="ml-auto text-[9px] px-2 py-0.5 rounded-full bg-[#CCFF00] text-black font-black relative z-10">
+                共 {cpsUpgradeCandidates.length} 个 SKU 达标
+              </span>
+              <button
+                onClick={() => setDismissedCpsBanner(true)}
+                className="text-white/80 hover:text-white relative z-10"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="px-4 py-3 space-y-2">
+              <p className="text-[10px] text-purple-700 leading-relaxed">
+                <b>已推广有销量</b>的商品建议升级囤货/代发自履约 — 每单多赚的 = 总利润（¥30-50/单）− 已付佣金（¥15-33/单）
+              </p>
+
+              {cpsUpgradeCandidates.map((sku, i) => (
+                <div key={sku.id} className="flex items-center gap-3 rounded-xl border border-purple-100 bg-white p-2 shadow-sm">
+                  <img src={sku.image} alt="" className="w-11 h-11 rounded-lg object-cover shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1">
+                      <span className="text-[12px] font-black text-gray-900 truncate">{sku.name}</span>
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[8px] px-1 py-0.5 rounded bg-purple-100 text-purple-700 font-black">
+                        CPS {sku.cpsOrders} 单
+                      </span>
+                      <span className="text-[8px] px-1 py-0.5 rounded bg-green-100 text-green-700 font-black">
+                        每件多赚 +¥{sku.profitIncrease}
+                      </span>
+                      <span className="text-[8px] text-gray-400 font-bold">
+                        建议采 <b className="text-black">{sku.recommendTier}</b> 件
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      if (onNavigateToPurchase) {
+                        onNavigateToPurchase({ mode: 'wholesale_batch', batchIds: [sku.id] });
+                      }
+                    }}
+                    className="shrink-0 px-2.5 py-1.5 rounded-xl bg-black text-[#CCFF00] text-[10px] font-black shadow-[1px_1px_0_#CCFF00] active:scale-95 transition-all"
+                  >
+                    去囤货
+                  </button>
+                </div>
+              ))}
+
+              <button
+                onClick={() => {
+                  if (onNavigateToPurchase) {
+                    onNavigateToPurchase({
+                      mode: 'wholesale_batch',
+                      batchIds: cpsUpgradeCandidates.map(c => c.id),
+                    });
+                  }
+                }}
+                className="mt-2 w-full h-10 rounded-xl bg-[#CCFF00] text-black text-[12px] font-black shadow-[0_2px_0_#000] active:scale-[0.98] transition-all flex items-center justify-center gap-1.5"
+              >
+                <ShoppingCart className="w-4 h-4" />
+                批量去囤货（{cpsUpgradeCandidates.length} 个 SKU）
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* 待处理订单 */}
         {[
           { id: "2026030712345", status: "待发货", amount: "¥299.00", items: 2, statusColor: "#CCFF00" },

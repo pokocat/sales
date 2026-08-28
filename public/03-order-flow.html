@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>订单流转状态机 · CPS归因与分钱模型</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0f; color: #e5e5e5; font-family: -apple-system, "PingFang SC", system-ui, sans-serif; padding: 32px 16px; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  svg { width: 100%; height: auto; display: block; }
+  .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(229,229,229,0.08); }
+  .footer a { color: #6f6fff; text-decoration: none; font-size: 13px; }
+  .footer a:hover { color: #6054F1; }
+  .footer .rules { color: #a1a1aa; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 720 900" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#52525B"/>
+    </marker>
+    <marker id="arrBrand" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B3FE3"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="34" text-anchor="middle" fill="#e5e5e5" font-size="22" font-weight="600">订单流转状态机</text>
+  <text x="360" y="56" text-anchor="middle" fill="#a1a1aa" font-size="13">CPS归因与分钱模型</text>
+
+  <!-- ===== Two paths header ===== -->
+  <line x1="40" y1="78" x2="680" y2="78" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="98" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">两条链路 · 并行下单</text>
+
+  <!-- Column labels -->
+  <text x="190" y="120" text-anchor="middle" fill="#3C2ECA" font-size="12" font-weight="600">CPS链路</text>
+  <text x="530" y="120" text-anchor="middle" fill="#4B3FE3" font-size="12" font-weight="600">批发链路</text>
+
+  <!-- ===== CPS path (left col, center 190) ===== -->
+  <rect x="30" y="135" width="320" height="35" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
+  <text x="190" y="157" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">客户通过CPS链接下单</text>
+  <path d="M190 170 L190 185" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="30" y="185" width="320" height="35" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
+  <text x="190" y="207" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">¥100 进旗舰店</text>
+  <path d="M190 220 L190 235" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="30" y="235" width="320" height="35" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
+  <text x="190" y="257" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">CPS归因ID 记录</text>
+  <path d="M190 270 L190 285" fill="none" stroke="#52525B" stroke-width="1.5"/>
+  <path d="M190 285 L105 293" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M190 285 L275 293" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="30" y="295" width="150" height="45" rx="8" fill="#1a1a2e" stroke="#1DC981" stroke-width="1"/>
+  <text x="105" y="315" text-anchor="middle" fill="#1DC981" font-size="11" font-weight="600">旗舰店直发</text>
+  <text x="105" y="331" text-anchor="middle" fill="#a1a1aa" font-size="10">纯CPS 赚¥15</text>
+
+  <rect x="200" y="295" width="150" height="45" rx="8" fill="#1a1a2e" stroke="#EFAA17" stroke-width="1"/>
+  <text x="275" y="315" text-anchor="middle" fill="#EFAA17" font-size="11" font-weight="600">转自履约</text>
+  <text x="275" y="331" text-anchor="middle" fill="#a1a1aa" font-size="10">→ 见下方分支</text>
+
+  <!-- ===== 批发 path (right col, center 530) ===== -->
+  <rect x="370" y="135" width="320" height="35" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1"/>
+  <text x="530" y="157" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">客户在小B自己店下单</text>
+  <path d="M530 170 L530 185" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="370" y="185" width="320" height="35" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1"/>
+  <text x="530" y="207" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">¥100 直接归小B（不用归因）</text>
+  <path d="M530 220 L530 235" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="370" y="235" width="320" height="35" rx="8" fill="#1a1a2e" stroke="#4B3FE3" stroke-width="1"/>
+  <text x="530" y="257" text-anchor="middle" fill="#a1a1aa" font-size="11">无需CPS归因，直达小B账户</text>
+  <path d="M530 270 L530 285" fill="none" stroke="#52525B" stroke-width="1.5"/>
+  <path d="M530 285 L445 293" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M530 285 L615 293" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="370" y="295" width="150" height="45" rx="8" fill="#1a1a2e" stroke="#1DC981" stroke-width="1"/>
+  <text x="445" y="315" text-anchor="middle" fill="#1DC981" font-size="11" font-weight="600">autoShip ON</text>
+  <text x="445" y="331" text-anchor="middle" fill="#a1a1aa" font-size="10">自动进1件 赚&lt;¥30</text>
+
+  <rect x="540" y="295" width="150" height="45" rx="8" fill="#1a1a2e" stroke="#EFAA17" stroke-width="1"/>
+  <text x="615" y="315" text-anchor="middle" fill="#EFAA17" font-size="11" font-weight="600">autoShip OFF</text>
+  <text x="615" y="331" text-anchor="middle" fill="#a1a1aa" font-size="10">手动进货 赚&lt;¥50</text>
+
+  <!-- ===== CPS转自履约分支 ===== -->
+  <line x1="40" y1="355" x2="680" y2="355" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="375" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">CPS转自履约分支 · 归因ID保留</text>
+
+  <!-- connector from 转自履约 box (275,340) to flow -->
+  <path d="M275 340 L275 372 L360 372 L360 393" fill="none" stroke="#4B3FE3" stroke-width="1.5" marker-end="url(#arrBrand)"/>
+
+  <rect x="210" y="395" width="300" height="35" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
+  <text x="360" y="417" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">CPS归因ID 保留</text>
+  <path d="M360 430 L360 445" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="210" y="445" width="300" height="35" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
+  <text x="360" y="467" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">¥100 代收款 全归小B</text>
+  <path d="M360 480 L360 495" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="210" y="495" width="300" height="35" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
+  <text x="360" y="517" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">¥15 佣金已在CPS体系</text>
+  <path d="M360 530 L360 545" fill="none" stroke="#52525B" stroke-width="1.5"/>
+  <path d="M360 545 L250 555" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M360 545 L470 555" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="140" y="557" width="220" height="50" rx="8" fill="#1a1a2e" stroke="#1DC981" stroke-width="1"/>
+  <text x="250" y="577" text-anchor="middle" fill="#1DC981" font-size="13" font-weight="600">15 + 85 = 100</text>
+  <text x="250" y="596" text-anchor="middle" fill="#a1a1aa" font-size="10">佣金15 + 货款85</text>
+
+  <rect x="380" y="557" width="220" height="50" rx="8" fill="#1a1a2e" stroke="#EFAA17" stroke-width="1"/>
+  <text x="490" y="577" text-anchor="middle" fill="#EFAA17" font-size="13" font-weight="600">15作废 + 100</text>
+  <text x="490" y="596" text-anchor="middle" fill="#a1a1aa" font-size="10">佣金作废，全额归小B</text>
+
+  <!-- converge to final -->
+  <path d="M250 607 L250 624 L490 624 L490 607" fill="none" stroke="#52525B" stroke-width="1.5"/>
+  <path d="M360 624 L360 635" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="180" y="637" width="360" height="48" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1.5"/>
+  <text x="360" y="659" text-anchor="middle" fill="#e5e5e5" font-size="13" font-weight="600">前端只显示 ¥100 代收</text>
+  <text x="360" y="677" text-anchor="middle" fill="#a1a1aa" font-size="10">账务在后台处理，前端不暴露分账细节</text>
+
+  <!-- ===== Profit comparison ===== -->
+  <line x1="40" y1="705" x2="680" y2="705" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="725" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">利润阶梯对比（均扣运费）</text>
+
+  <rect x="40" y="740" width="200" height="60" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
+  <text x="140" y="763" text-anchor="middle" fill="#e5e5e5" font-size="13" font-weight="600">纯CPS</text>
+  <text x="140" y="785" text-anchor="middle" fill="#1DC981" font-size="14" font-weight="700">¥15</text>
+
+  <path d="M240 770 L250 770" fill="none" stroke="#4B3FE3" stroke-width="1.5" marker-end="url(#arrBrand)"/>
+
+  <rect x="250" y="740" width="200" height="60" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1"/>
+  <text x="350" y="763" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">代发（autoShip ON）</text>
+  <text x="350" y="785" text-anchor="middle" fill="#1DC981" font-size="14" font-weight="700">&lt; ¥30</text>
+
+  <path d="M450 770 L460 770" fill="none" stroke="#4B3FE3" stroke-width="1.5" marker-end="url(#arrBrand)"/>
+
+  <rect x="460" y="740" width="200" height="60" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1"/>
+  <text x="560" y="763" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">囤货（autoShip OFF）</text>
+  <text x="560" y="785" text-anchor="middle" fill="#1DC981" font-size="14" font-weight="700">&lt; ¥50</text>
+
+  <!-- ===== Key note ===== -->
+  <rect x="40" y="820" width="640" height="60" rx="10" fill="#1a1a2e" stroke="#EFAA17" stroke-width="1.5"/>
+  <text x="360" y="845" text-anchor="middle" fill="#EFAA17" font-size="13" font-weight="600">⚠ CPS链接是唯一归因工具</text>
+  <text x="360" y="865" text-anchor="middle" fill="#a1a1aa" font-size="11">没有CPS链接，就不知道¥100 该归谁 — 归因ID是分钱的唯一凭证</text>
+
+</svg>
+<div class="footer">
+  <a href="index.html">← 返回索引</a>
+  <span class="rules">关联规则：①②⑨⑩⑪</span>
+</div>
+</div>
+</body>
+</html>

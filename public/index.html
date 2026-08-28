@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>系统架构图解索引 · 14条规则</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0f; color: #e5e5e5; font-family: -apple-system, "PingFang SC", system-ui, sans-serif; padding: 32px; }
+  h1 { text-align: center; font-size: 22px; margin-bottom: 8px; }
+  .subtitle { text-align: center; color: #a1a1aa; font-size: 13px; margin-bottom: 32px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; max-width: 960px; margin: 0 auto; }
+  .card { background: #1a1a2e; border: 1px solid rgba(229,229,229,0.08); border-radius: 12px; padding: 20px; text-decoration: none; color: inherit; transition: all 0.2s; }
+  .card:hover { border-color: #6054F1; transform: translateY(-2px); }
+  .card .num { font-size: 12px; color: #6f6fff; font-weight: 500; margin-bottom: 4px; }
+  .card .title { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+  .card .desc { font-size: 12px; color: #a1a1aa; line-height: 1.6; }
+  .card .rules { font-size: 11px; color: #6f6fff; margin-top: 8px; opacity: 0.7; }
+  .section { font-size: 14px; color: #6f6fff; font-weight: 500; margin: 24px 0 12px; max-width: 960px; margin-left: auto; margin-right: auto; }
+</style>
+</head>
+<body>
+<h1>系统架构图解索引</h1>
+<p class="subtitle">14条业务规则完整映射 · 8张流程图 · 可在浏览器中直接打开</p>
+
+<div class="section">总览</div>
+<div class="grid">
+  <a class="card" href="01-system-overview.html">
+    <div class="num">01</div>
+    <div class="title">系统架构总览图</div>
+    <div class="desc">6个区域、14条规则完整映射：店铺矩阵、两大链路、利润阶梯、云仓货权、ERP双向同步、规则速查</div>
+    <div class="rules">①-⑭ 全部</div>
+  </a>
+</div>
+
+<div class="section">业务流程</div>
+<div class="grid">
+  <a class="card" href="02-product-lifecycle.html">
+    <div class="num">02</div>
+    <div class="title">产品生命周期</div>
+    <div class="desc">两阶段决策（上架+履约）→ 云仓货权双层状态 → 品类差异化倒逼 → 销售循环</div>
+    <div class="rules">①②④⑥⑦⑧⑩⑪</div>
+  </a>
+  <a class="card" href="03-order-flow.html">
+    <div class="num">03</div>
+    <div class="title">订单流转状态机</div>
+    <div class="desc">CPS归因必走入口 → 三条履约分支的分钱模型 → CPS转自履约保留归因ID</div>
+    <div class="rules">①②⑨⑩⑪</div>
+  </a>
+  <a class="card" href="04-procurement-comparison.html">
+    <div class="num">04</div>
+    <div class="title">进货方案对比</div>
+    <div class="desc">方案A统一入口 / 方案B场景拆分 / 方案C智能路由，含14条规则在三方案中的映射表</div>
+    <div class="rules">①-⑭ 全部</div>
+  </a>
+</div>
+
+<div class="section">模块详细流程</div>
+<div class="grid">
+  <a class="card" href="05-cps-module.html">
+    <div class="num">05</div>
+    <div class="title">CPS模块流程</div>
+    <div class="desc">CPS归因链路 → 可转品/纯佣金品分支 → ¥100代收分钱模型 → 转自履约记账规则</div>
+    <div class="rules">①②⑨⑩⑪⑫</div>
+  </a>
+  <a class="card" href="06-wholesale-module.html">
+    <div class="num">06</div>
+    <div class="title">批发模块流程</div>
+    <div class="desc">autoShip开关 → 代发体感/囤货体感 → 进货去向(云仓/实体) → 利润阶梯与成本结构</div>
+    <div class="rules">①②③④⑤⑩</div>
+  </a>
+  <a class="card" href="07-cloud-warehouse.html">
+    <div class="num">07</div>
+    <div class="title">云仓模块流程</div>
+    <div class="desc">货权双层状态 → 平台调度保障 → 仓储费计算 → 品类差异化倒逼机制</div>
+    <div class="rules">④⑤⑥⑦⑧</div>
+  </a>
+  <a class="card" href="08-erp-sync.html">
+    <div class="num">08</div>
+    <div class="title">ERP同步模块流程</div>
+    <div class="desc">direct SSOT → 双向Webhook → ERP可登录操作 → 关ERP零迁移兜底</div>
+    <div class="rules">⑬⑭</div>
+  </a>
+</div>
+
+<div class="section">技术文档</div>
+<div class="grid">
+  <a class="card" href="技术实现文档.md">
+    <div class="num">DOC</div>
+    <div class="title">技术实现文档</div>
+    <div class="desc">14条规则定义与代码映射 · 两态状态模型 · 数据结构定义 · 价格体系与利润阶梯 · UI组件映射</div>
+    <div class="rules">①-⑭ 全部</div>
+  </a>
+</div>
+
+</body>
+</html>

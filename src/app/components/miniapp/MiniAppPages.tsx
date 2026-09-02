@@ -663,6 +663,7 @@ export function MiniProductAudit({
                 product={p}
                 index={displayIndex}
                 mode="audit"
+                role="platform"
                 productTypes={productTypes}
                 isBatchMode={isBatchMode}
                 isSelected={isSelected}
@@ -1049,6 +1050,7 @@ export function MiniSupplyCenter({
                         product={mappedProduct}
                         index={index}
                         mode="supply"
+                        role="platform"
                         workflowStage="supply-preselection"
                         productTypes={productTypes}
                         isBatchMode={localBatchMode}

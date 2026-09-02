@@ -242,6 +242,7 @@ function AllListSubTab({ enrichedProducts, favoriteIds, handleQuickSelect, setAc
     <div className="flex-1 overflow-y-auto px-4 pb-20">
       {candidateProducts.map((product: any, index: number) => (
         <ProductCard
+          role={role}
           key={product.id}
           product={{
             ...product,
@@ -298,6 +299,7 @@ function AuthorizedSubTab({ enrichedProducts, favoriteIds, handleQuickSelect, se
     <div className="flex-1 overflow-y-auto px-4 pb-20">
       {authorizedProducts.map((product: any, index: number) => (
         <ProductCard
+          role={role}
           key={product.id}
           product={{
             ...product,
@@ -352,6 +354,7 @@ function UnauthorizedSubTab({ enrichedProducts, handleQuickSelect, setActiveTab 
     <div className="flex-1 overflow-y-auto px-4 pb-20">
       {unauthorizedProducts.map((product: any, index: number) => (
         <ProductCard
+          role={role}
           key={product.id}
           product={{
             ...product,
@@ -509,6 +512,7 @@ function FavoritedSubTab({
 
             return (
               <ProductCard
+                role={role}
                 key={product.id}
                 product={mappedProduct}
                 index={index}
@@ -598,6 +602,7 @@ function PurchasedSubTab({
 
             return (
               <ProductCard
+                role={role}
                 key={product.id}
                 product={mappedProduct}
                 index={index}
@@ -872,6 +877,7 @@ function CartSubTab({ enrichedProducts, favoriteIds, handleQuickSelect, setActiv
             <div className="space-y-3">
               {cartItems.map((item: any, index: number) => (
                 <ProductCard
+                  role={role}
                   key={item.id}
                   product={{
                     ...item,
@@ -1089,6 +1095,7 @@ function PendingSubTab({
             <div className="space-y-3">
               {filteredAndSortedProducts.map((product: any, index: number) => (
                 <ProductCard
+                  role={role}
                   key={product.id}
                   product={product}
                   index={index}

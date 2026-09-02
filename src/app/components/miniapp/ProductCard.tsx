@@ -35,12 +35,14 @@ import { useState } from 'react';
 import { AddToListDialog } from './product/AddToListDialog';
 import { QuickSelectDialog } from './product/QuickSelectDialog';
 import { CpsPromotionDialog } from './product/CpsPromotionDialog';
+import { ListingConfigPanel, type ListingProduct } from './product/ListingConfigPanel';
 import { ProductRouteChoiceDialog } from './product/ProductRouteChoiceDialog';
 import { AddToCartDialog } from './product/AddToCartDialog';
 import { ProductShareDialog } from './product/ProductShareDialog';
 import { toast } from 'sonner';
 import { useCartBadge } from './CartBadgeContext';
 import { getPlatformLogoStyle, getScaledSpriteLogoStyle } from '../../config/platformLogos';
+import { getInventoryStatus, getInventoryStatusLabel } from '@aiopc/business-rules';
 
 // ProductCard Component - Optimized for mobile cyberpunk design
 interface ProductCardProps {
@@ -57,6 +59,7 @@ interface ProductCardProps {
   onAddToList?: (productId: string) => void; // 加入清单回调
   onQuickSelect?: (productId: string) => void; // 立即选品回调
   onAuthAction?: (product: any, action: string) => void; // 授权/配置动作回调
+  onUpdateProduct?: (product: any) => void; // 上架配置保存后写回
   workflowStage?: 'supply-preselection' | 'platform-selection';
   isInList?: boolean; // 是否在清单中
   initialFavorited?: boolean; // 初始收藏状态（收藏夹使用）
@@ -577,6 +580,9 @@ export function ProductCard({
 
   const stockData = getStockData();
   const priceData = getPriceData();
+  // ====== 平台身份门禁：平台是「发布者/补货者」不是「推广赚佣者」 ======
+  // 所有代理专属 UI（CPS推广赚佣按钮、CpsPromotionDialog、入口路由选择）在这里统一判断
+  const isPlatformRole = role === 'platform';
   const hasCps = Boolean(
     product.productType === 'cps' ||
     product.supplyMethods?.cps?.enabled ||
@@ -630,11 +636,14 @@ export function ProductCard({
 
   // Quick Select Dialog State
   const [isQuickSelectDialogOpen, setIsQuickSelectDialogOpen] = useState(false);
-  const handleQuickSelect = () => {
+  const [purchaseIntent, setPurchaseIntent] = useState<'dropship' | 'stock' | undefined>();
+  const handleQuickSelect = (intent?: 'dropship' | 'stock') => {
+    setPurchaseIntent(intent);
     setIsQuickSelectDialogOpen(true);
   };
   const handleQuickSelectClose = () => {
     setIsQuickSelectDialogOpen(false);
+    setPurchaseIntent(undefined);
   };
 
   // CPS 与进货是两条独立履约链路：混合商品可分别选择，纯 CPS 不进入进货付款流程。
@@ -642,11 +651,32 @@ export function ProductCard({
   const handleCpsPromotion = () => setIsCpsPromotionDialogOpen(true);
   const handleCpsPromotionClose = () => setIsCpsPromotionDialogOpen(false);
 
+  // 上架配置面板：need_cps_config / need_channel / on_pending 动作统一打开这里
+  const [isListingPanelOpen, setIsListingPanelOpen] = useState(false);
+  const [listingFocusTab, setListingFocusTab] = useState<'basic' | 'supply' | 'cps' | 'channels'>('basic');
+  const openListingPanel = (focus?: 'basic' | 'supply' | 'cps' | 'channels') => {
+    setListingFocusTab(focus ?? 'basic');
+    setIsListingPanelOpen(true);
+  };
+  const handleListingSave = (next: ListingProduct) => {
+    // mock 写回：onSave 回调里外部组件通常会更新 product；
+    // 这里留 toast + 可选事件（onAuthAction/onUpdateProduct），避免改未实现的接口
+    onAuthAction?.(product, 'listing_saved');
+    onUpdateProduct?.({
+      ...product,
+      ...next,
+    } as any);
+  };
+
   const [isProductRouteChoiceOpen, setIsProductRouteChoiceOpen] = useState(false);
   const handleProductRouteChoiceClose = () => setIsProductRouteChoiceOpen(false);
   const handleProductRouteChoicePurchase = () => {
     setIsProductRouteChoiceOpen(false);
-    handleQuickSelect();
+    handleQuickSelect('stock');
+  };
+  const handleProductRouteChoiceDropship = () => {
+    setIsProductRouteChoiceOpen(false);
+    handleQuickSelect('dropship');
   };
   const handleProductRouteChoicePromotion = () => {
     setIsProductRouteChoiceOpen(false);
@@ -1065,38 +1095,27 @@ export function ProductCard({
             <div className={`${mediaFrameClass} bg-gray-100 rounded-lg overflow-hidden relative border border-gray-200 group-hover:border-[#CCFF00] transition-colors shadow-sm`}>
               <ImageWithFallback src={product.image} alt={product.name} className="w-full h-full object-cover" />
               
-              {/* AI 评分角标（非 purchased 模式） */}
+              {/* 采购准入分：在选品前即可判断该商品是否适合进入当前渠道。 */}
               {mode !== 'purchased' && (
                 <div className="absolute top-1 left-1 bg-black text-[#CCFF00] px-1 py-0.5 rounded-[3px] text-[8px] font-black shadow-sm leading-none z-10">
-                  准入 {product.aiScore}
+                  准入 {product.aiScore ?? 92}
                 </div>
               )}
-              
+
               {/* 库存状态角标（purchased 模式） */}
-              {mode === 'purchased' && purchasedProps && (
-                <>
-                  {/* 低库存预警 */}
-                  {purchasedProps.myStock <= purchasedProps.lowStockAlert && (
-                    <div className="absolute top-0 right-0 bg-red-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-bl shadow-[0_0_8px_rgba(239,68,68,0.4)]">
-                      ⚠️低库存
-                    </div>
-                  )}
-                  
-                  {/* 库存充足 */}
-                  {purchasedProps.myStock > purchasedProps.lowStockAlert && purchasedProps.myStock <= purchasedProps.lowStockAlert * 3 && (
-                    <div className="absolute top-0 right-0 bg-green-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-bl shadow-[0_0_8px_rgba(34,197,94,0.4)]">
-                      ✓库存充足
-                    </div>
-                  )}
-                  
-                  {/* 库存高 */}
-                  {purchasedProps.myStock > purchasedProps.lowStockAlert * 3 && (
-                    <div className="absolute top-0 right-0 bg-[#CCFF00] text-black text-[8px] font-black px-1.5 py-0.5 rounded-bl border border-black/10 shadow-[0_0_8px_rgba(204,255,0,0.4)]">
-                      📦库存高
-                    </div>
-                  )}
-                </>
-              )}
+              {mode === 'purchased' && purchasedProps && (() => {
+                const status = getInventoryStatus(purchasedProps.myStock);
+                const className = status === 'danger'
+                  ? 'bg-red-500 text-white'
+                  : status === 'warning'
+                    ? 'bg-amber-500 text-white'
+                    : status === 'abundant'
+                      ? 'bg-[#CCFF00] text-black border border-black/10'
+                      : 'bg-green-500 text-white';
+                return <div className={`absolute top-0 right-0 text-[8px] font-black px-1.5 py-0.5 rounded-bl ${className}`}>
+                  {status === 'danger' ? '⚠️ ' : status === 'abundant' ? '📦 ' : '✓ '}{getInventoryStatusLabel(status)}
+                </div>;
+              })()}
             </div>
 
             {/* 组合商品：子商品小图 */}
@@ -1120,90 +1139,27 @@ export function ProductCard({
               </div>
             )}
 
-            {getQualityBadge()}
-
-            {showBusinessMetrics && (
-              <div className="grid grid-cols-2 gap-x-1 gap-y-1 pt-0.5">
-                {[
-                  ['总销', totalSalesLabel],
-                  ['月销', String(monthlySales)],
-                  ['分享', String(shareCount)],
-                  ['转化', `${String(conversionRate).replace(/%$/, '')}%`],
-                ].map(([label, value]) => (
-                  <div key={label} className="flex items-baseline justify-center gap-0.5 whitespace-nowrap">
-                    <span className="text-[8px] font-medium leading-none text-gray-500">{label}</span>
-                    <span className="font-mono text-[11px] font-black leading-none text-gray-900">{value}</span>
+            {mode !== 'cart' && (
+              <>
+                {getQualityBadge()}
+                {showBusinessMetrics && (
+                  <div className="grid grid-cols-2 gap-x-1 gap-y-1 pt-0.5">
+                    {[
+                      ['总销', totalSalesLabel],
+                      ['月销', String(monthlySales)],
+                      ['分享', String(shareCount)],
+                      ['转化', `${String(conversionRate).replace(/%$/, '')}%`],
+                    ].map(([label, value]) => (
+                      <div key={label} className="flex items-baseline justify-center gap-0.5 whitespace-nowrap">
+                        <span className="text-[8px] font-medium leading-none text-gray-500">{label}</span>
+                        <span className="font-mono text-[11px] font-black leading-none text-gray-900">{value}</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
-
-            {/* 购物车模式：库存数据显示在左侧（一行两个框） */}
-            {mode === 'cart' && (
-              <div className="flex gap-1 mt-1">
-                {purchasedProps ? (
-                  <>
-                    <div className="flex-1 bg-gray-50 flex items-center justify-center rounded-[4px] border border-gray-100 p-1 shadow-sm">
-                      <div className="flex items-center gap-0.5">
-                        <span className="text-[9px] text-gray-500 font-medium">库存</span>
-                        <span className={`font-bold text-[10px] leading-none font-mono ${
-                          purchasedProps.myStock <= purchasedProps.lowStockAlert ? 'text-red-600' : 'text-black'
-                        }`}>{purchasedProps.myStock}</span>
-                      </div>
-                    </div>
-                    <div className="flex-1 bg-white flex items-center justify-center rounded-[4px] border border-dashed border-gray-300 p-1 shadow-sm">
-                      <div className="flex items-center gap-0.5">
-                        <span className="text-[9px] text-gray-500 font-medium">出/入库</span>
-                        <span className="font-bold text-black text-[9px] leading-none font-mono">↓{Math.floor(purchasedProps.myStock * 0.25)}/↑{Math.floor(purchasedProps.myStock * 0.4)}</span>
-                      </div>
-                    </div>
-                  </>
-                ) : product.productType === 'cps' ? (
-                  <>
-                    <div className="flex-1 bg-gray-50 flex items-center justify-center rounded-[4px] border border-gray-100 p-1 shadow-sm">
-                      <div className="flex items-center gap-0.5">
-                        <Sparkles className="w-2.5 h-2.5 text-gray-600" />
-                        <span className="text-[9px] text-gray-500 font-medium">库存</span>
-                        <span className="font-bold text-black text-[10px] leading-none">∞</span>
-                      </div>
-                    </div>
-                    <div className="flex-1 bg-white flex items-center justify-center rounded-[4px] border border-dashed border-gray-300 p-1 shadow-sm">
-                      <div className="flex items-center gap-0.5">
-                        <span className="text-[9px] text-gray-500 font-medium">成本</span>
-                        <span className="font-bold text-black text-[10px] leading-none font-mono">¥0</span>
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex-1 bg-gray-50 flex items-center justify-center rounded-[4px] border border-gray-100 p-1 shadow-sm">
-                      <div className="flex items-center gap-0.5">
-                        <span className="text-[9px] text-gray-500 font-medium">现货</span>
-                        <span className="font-bold text-black text-[10px] leading-none font-mono">{stockData.stock}</span>
-                      </div>
-                    </div>
-                    <div className="flex-1 bg-white flex items-center justify-center rounded-[4px] border border-dashed border-gray-300 p-1 shadow-sm">
-                      <div className="flex items-center gap-0.5">
-                        <span className="text-[9px] text-gray-500 font-medium">预售</span>
-                        <span className="font-bold text-black text-[10px] leading-none font-mono">{stockData.presale}</span>
-                      </div>
-                    </div>
-                  </>
                 )}
-              </div>
+              </>
             )}
 
-            {/* Metrics Grid - 审核卡主视图保持轻量，详细指标放到展开区 */}
-            {mode !== 'cart' && !usesCatalogCardDensity && !hideActions && (
-              <div className="grid grid-cols-2 gap-y-1.5 mt-1">
-                {metrics.map((metric, i) => (
-                  <div key={i} className="flex items-baseline justify-center gap-1">
-                    <span className="text-[8px] text-gray-500 scale-90">{metric.label}</span>
-                    <span className="font-bold text-gray-900 text-[12px] leading-none font-mono">{metric.value}</span>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Right: Info */}
@@ -1781,8 +1737,6 @@ export function ProductCard({
             </div>
 
             <div className="flex flex-col gap-1.5">
-
-              {/* 库存与履约能力：所有非购物车商品卡保持可见，便于在选品和采购前判断供货能力。 */}
               {mode !== 'cart' && (
                 <div className="grid grid-cols-2 gap-2 font-sans">
                   {mode === 'purchased' && purchasedProps ? (
@@ -1803,7 +1757,7 @@ export function ProductCard({
                         </div>
                       </div>
                     </>
-                  ) : product.productType === 'cps' ? (
+                  ) : isPureCps ? (
                     <>
                       <div className="flex items-center justify-between rounded-[4px] border border-gray-100 bg-gray-50 px-[6px] py-[3px] shadow-sm">
                         <div className="flex items-center gap-1">
@@ -2185,16 +2139,12 @@ export function ProductCard({
                               e.stopPropagation();
                               handleQuickSelect();
                             }}
-                            className={`flex-[2] flex items-center justify-center text-[#CCFF00] hover:bg-gray-800 active:scale-95 transition-all gap-1 ${
-                              purchasedProps.myStock <= purchasedProps.lowStockAlert
-                                ? 'bg-gradient-to-r from-red-500 to-red-600 text-white'
-                                : 'bg-black'
-                            }`}
+                            className="flex-[2] flex items-center justify-center text-[#CCFF00] bg-black hover:bg-gray-800 active:scale-95 transition-all gap-1"
                             title="立即补货"
                           >
                             <Zap className="w-3.5 h-3.5 fill-current stroke-[0.5]" />
                             <span className="text-[11px] font-black">
-                              {purchasedProps.myStock <= purchasedProps.lowStockAlert ? '⚠️ 立即补货' : '立即补货'}
+                              {getInventoryStatus(purchasedProps.myStock) === 'danger' ? '⚠️ 立即补货' : '立即补货'}
                             </span>
                           </button>
                         </div>
@@ -2300,31 +2250,72 @@ export function ProductCard({
                       <ClipboardList className={`w-3.5 h-3.5 stroke-[1.5] ${isInList ? 'text-black fill-[#CCFF00]' : 'text-gray-400'}`} />
                     </button>
 
-	                    {/* CPS-only products skip the cart and purchase flow. */}
-	                    {isPureCps && !isAuthBlocked && (
-	                      <button
-	                        onClick={(e) => {
-	                          e.stopPropagation();
-	                          handleCpsPromotion();
-	                        }}
-	                        className="flex-1 flex h-7 items-center justify-center gap-1 rounded-[4px] bg-black text-[11px] font-black text-[#CCFF00] shadow-sm active:scale-95"
-	                        title="推广赚佣"
-	                      >
-	                        <Megaphone className="h-3.5 w-3.5" />
-	                        推广赚佣
-	                      </button>
-	                    )}
+                    {/* CPS-only 商品：平台端 → 显示「上架配置」；代理端 → 显示「推广赚佣」 */}
+                    {isPureCps && !isAuthBlocked && (
+                      isPlatformRole ? (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openListingPanel(
+                              authStatus?.type === 'need_cps_config' ? 'cps'
+                                : authStatus?.type === 'need_channel' ? 'channels'
+                                : 'supply'
+                            );
+                          }}
+                          className="flex-1 flex h-7 items-center justify-center gap-1 rounded-[4px] bg-black text-[11px] font-black text-[#CCFF00] shadow-sm active:scale-95"
+                          title={authStatus?.type === 'on_sale' || authStatus?.type === 'on_shelf' ? '更新上架配置' : '配置上架信息'}
+                        >
+                          <Settings className="h-3.5 w-3.5" />
+                          {authStatus?.type === 'on_sale' || authStatus?.type === 'on_shelf' ? '更新上架' : '上架配置'}
+                        </button>
+                      ) : (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCpsPromotion();
+                          }}
+                          className="flex-1 flex h-7 items-center justify-center gap-1 rounded-[4px] bg-black text-[11px] font-black text-[#CCFF00] shadow-sm active:scale-95"
+                          title="推广赚佣"
+                        >
+                          <Megaphone className="h-3.5 w-3.5" />
+                          推广赚佣
+                        </button>
+                      )
+                    )}
                     {isHybridRoute && !isAuthBlocked && (
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleQuickSelect();
+                          if (isPlatformRole && authStatus && authStatus.actionable
+                            && (authStatus.type === 'need_cps_config' || authStatus.type === 'need_channel'
+                                || authStatus.type === 'need_auth' || authStatus.type === 'on_pending')) {
+                            openListingPanel(
+                              authStatus.type === 'need_cps_config' ? 'cps'
+                                : authStatus.type === 'need_channel' ? 'channels'
+                                : 'supply'
+                            );
+                          } else if (!isPlatformRole) {
+                            setIsProductRouteChoiceOpen(true);
+                          } else {
+                            handleQuickSelect('stock');
+                          }
                         }}
                         className="flex-1 flex h-7 items-center justify-center gap-1 rounded-[4px] bg-black text-[11px] font-black text-[#CCFF00] shadow-sm active:scale-95"
-                        title="立即进货"
+                        title={
+                          isPlatformRole
+                            ? (mode === 'purchased' || authStatus?.type === 'on_shelf' || authStatus?.type === 'on_sale'
+                                ? '继续补货（平台批发采购）'
+                                : authStatus?.actionable ? `${authStatus.action} / 立即经营` : '立即经营')
+                            : '立即经营'
+                        }
                       >
-                        <ShoppingCart className="h-3.5 w-3.5" />
-                        立即进货
+                        {isPlatformRole && (mode === 'purchased' || authStatus?.type === 'on_shelf' || authStatus?.type === 'on_sale') ? (
+                          <><Package className="h-3.5 w-3.5" />补货</>
+                        ) : isPlatformRole && authStatus?.actionable ? (
+                          <><Settings className="h-3.5 w-3.5" />{authStatus.action}</>
+                        ) : (
+                          <><Zap className="h-3.5 w-3.5" />立即经营</>
+                        )}
                       </button>
                     )}
 	                    {!hasCps && !isAuthBlocked && (
@@ -2342,23 +2333,23 @@ export function ProductCard({
                           <ShoppingCart className="w-3.5 h-3.5" />
                         </button>
 
-	                        {/* 立即进货 - 只处理数量、库存和付款 */}
+	                        {/* 立即经营 - 单一路径商品直接进入对应配置 */}
 	                        <button
 	                          onClick={(e) => {
 	                            e.stopPropagation();
-	                            handleQuickSelect();
+	                            handleQuickSelect('stock');
 	                          }}
 	                          className="flex-[2] flex items-center justify-center hover:bg-gray-800 active:scale-95 transition-all bg-black text-[#CCFF00]"
-	                          title="立即进货"
+	                          title="立即经营"
 	                        >
 	                          <span className="text-[11px] font-black">
                             {authStatus && authStatus.type === 'on_shelf'
                               ? '已上架'
                               : authStatus && authStatus.type === 'on_sale'
                               ? '已开卖'
-                              : '立即进货'
+                              : '立即经营'
                             }
-                          </span>
+	                          </span>
 	                        </button>
 
                       </div>
@@ -2367,6 +2358,20 @@ export function ProductCard({
 	                      <button
 	                        onClick={(e) => {
 	                          e.stopPropagation();
+	                          // 根据认证类型把焦点跳到对应用户最关心的区块
+	                          switch (authStatus?.type) {
+	                            case 'need_cps_config':
+	                              openListingPanel('cps');
+	                              break;
+	                            case 'need_channel':
+	                              openListingPanel('channels');
+	                              break;
+	                            case 'on_pending':
+	                            case 'need_auth':
+	                            default:
+	                              openListingPanel('supply');
+	                          }
+	                          // 保留回调让父级可以埋点
 	                          onAuthAction?.(product, authUi.action);
 	                        }}
 	                        className="flex-[2] h-7 rounded-[4px] bg-black text-[#CCFF00] text-[11px] font-black shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1"
@@ -2740,9 +2745,15 @@ export function ProductCard({
       <QuickSelectDialog
         open={isQuickSelectDialogOpen}
         onClose={handleQuickSelectClose}
+        initialIntent={purchaseIntent}
         onCpsPromotion={() => {
           handleQuickSelectClose();
-          handleCpsPromotion();
+          // 平台身份：平台不做 CPS 推广，QSD 里点击 推广 CPS → 直接打开上架配置面板 CPS 区
+          if (isPlatformRole) {
+            openListingPanel('cps');
+          } else {
+            handleCpsPromotion();
+          }
         }}
         isPlatform={role === 'platform'}
         product={{
@@ -2785,38 +2796,90 @@ export function ProductCard({
         }}
       />
 
-      {/* CPS 推广与进货分离：只处理渠道、素材和上架，不进入库存/付款流程 */}
-      <CpsPromotionDialog
-        open={isCpsPromotionDialogOpen}
-        onClose={handleCpsPromotionClose}
+      {/* CPS 推广 Dialog：平台身份是发布者不做代理推广 → 强制不挂载 */}
+      {!isPlatformRole && (
+        <CpsPromotionDialog
+          open={isCpsPromotionDialogOpen}
+          onClose={handleCpsPromotionClose}
+          product={{
+            id: product.id,
+            name: product.name,
+            image: product.image,
+            sku: product.sku,
+            sourceOriginalPrice: priceData.cost,
+            promotionPrice: priceData.retail,
+            cpsCommission:
+              product.supplyMethods?.cps?.commission ??
+              product.cpsCommission ??
+              product.commission ??
+              priceData.commission,
+            cpsRate:
+              product.supplyMethods?.cps?.commissionRate ??
+              product.cpsCommissionRate ??
+              product.commissionRate ??
+              priceData.commissionRate,
+            cpsChannels:
+              product.cpsChannels ??
+              (product.supplyMethods?.cps?.platform ? [product.supplyMethods.cps.platform] : []),
+          }}
+        />
+      )}
+
+      <ListingConfigPanel
+        open={isListingPanelOpen}
+        onClose={() => setIsListingPanelOpen(false)}
+        focusTab={listingFocusTab}
+        onSave={handleListingSave}
         product={{
           id: product.id,
           name: product.name,
           image: product.image,
           sku: product.sku,
           sourceOriginalPrice: priceData.cost,
+          dropshipPrice: priceData.dropshipPrice,
+          stockWholesalePrice: priceData.bulkPrice,
           promotionPrice: priceData.retail,
-          cpsCommission:
-            product.supplyMethods?.cps?.commission ??
-            product.cpsCommission ??
-            product.commission ??
-            priceData.commission,
           cpsRate:
             product.supplyMethods?.cps?.commissionRate ??
             product.cpsCommissionRate ??
             product.commissionRate ??
             priceData.commissionRate,
+          cpsCommission:
+            product.supplyMethods?.cps?.commission ??
+            product.cpsCommission ??
+            product.commission ??
+            priceData.commission,
+          supplyMethods: [
+            ...(priceData.bulkPrice != null ? ['stock' as const] : []),
+            ...(priceData.dropshipPrice != null ? ['dropship' as const] : []),
+            ...(hasCps ? ['cps' as const] : []),
+          ],
           cpsChannels:
             product.cpsChannels ??
             (product.supplyMethods?.cps?.platform ? [product.supplyMethods.cps.platform] : []),
+          officialChannels: product.officialChannels ?? product.orderChannel ? [product.orderChannel].filter(Boolean) : [],
+          onShelf:
+            authStatus?.type === 'on_shelf' || authStatus?.type === 'on_sale',
         }}
       />
 
       <ProductRouteChoiceDialog
         open={isProductRouteChoiceOpen}
         onClose={handleProductRouteChoiceClose}
-        onPurchase={handleProductRouteChoicePurchase}
+        onStock={handleProductRouteChoicePurchase}
+        onDropship={handleProductRouteChoiceDropship}
         onPromote={handleProductRouteChoicePromotion}
+        supportsCps={hasCps}
+        supportsDropship={Boolean(
+          product.supplyMethods?.dropship?.enabled ||
+          (Array.isArray(product.supplyMethods) && product.supplyMethods.some((method: string) => /代发|直发/.test(method))) ||
+          (typeof product.supplyMethod === 'string' && /代发|直发/.test(product.supplyMethod))
+        )}
+        supportsStock={Boolean(
+          product.supplyMethods?.wholesale?.enabled ||
+          (Array.isArray(product.supplyMethods) && product.supplyMethods.some((method: string) => /批|囤货|进货/.test(method))) ||
+          (typeof product.supplyMethod === 'string' && /批|囤货|进货/.test(product.supplyMethod))
+        )}
         product={{ name: product.name, image: product.image }}
       />
 

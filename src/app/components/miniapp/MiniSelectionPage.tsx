@@ -808,6 +808,7 @@ export function MiniSelectionPage({
                 product={product}
                 index={displayIndex}
                 mode="selection"
+                role="platform"
                 workflowStage="platform-selection"
                 productTypes={productTypes}
                 isBatchMode={isBatchMode}

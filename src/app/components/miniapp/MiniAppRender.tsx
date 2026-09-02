@@ -207,20 +207,102 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
   const [sourceFilter, setSourceFilter] = useState("全部来源");
   const [statusFilter, setStatusFilter] = useState("全部状态");
   const [cycleFilter, setCycleFilter] = useState("全部账期");
+  const [supplierFilter, setSupplierFilter] = useState("全部供应商");
+  const [timeFilter, setTimeFilter] = useState("本账期");
+  // 平台每天先处理采购单；按供应商/账期汇总只用于对账与打款。
+  const [paymentView, setPaymentView] = useState<"orders" | "suppliers">("orders");
   const [activeSheet, setActiveSheet] = useState<null | "overview" | "report" | "filter" | "reconcile" | "settle" | "withdrawal" | "detail">(null);
   const [selectedSettlement, setSelectedSettlement] = useState<any>(null);
   const queues = [
-    { id: "payment", label: "货款结算", value: "¥18.6万", count: "12", unit: "单", desc: "供应商应结货款", icon: FileText },
+    { id: "payment", label: "供应商账款", value: "¥18.6万", count: "12", unit: "笔", desc: "按账期核对与支付供应商货款", icon: FileText },
     { id: "commission", label: "佣金结算", value: "¥3.2万", count: "6", unit: "单", desc: "招商/服务佣金", icon: DollarSign },
     { id: "withdrawal", label: "提现审核", value: "9笔", count: "9", unit: "笔", desc: "供应商/代理提现", icon: CreditCard },
   ] as const;
   const settlements = [
-    { name: "王大山优质供应商", source: "供应商供货", amount: "¥42,800", cycle: "12月第2期", orders: "36单", status: "待平台复核", action: "去对账", type: "payment" },
-    { name: "李科技电子批发中心", source: "供应链平台", amount: "¥31,600", cycle: "12月第2期", orders: "28单", status: "待打款", action: "去结算", type: "payment" },
+    {
+      id: "S202608-001",
+      name: "王大山优质供应商",
+      source: "供应商供货",
+      supplierId: "wang",
+      cycleKey: "本账期",
+      timeKeys: ["本账期", "本周", "本月"],
+      billName: "8月下旬发货结算",
+      amount: "¥42,800",
+      cycle: "8/26–8/31",
+      orders: "36单 · 72件",
+      status: "待平台复核",
+      action: "去对账",
+      type: "payment",
+      reconciliationDue: "9/02 对账截止",
+      paymentDue: "9/05 应付款日",
+      orderAmount: "¥65,800",
+      purchaseCost: "¥44,200",
+      refundDeduction: "−¥2,100",
+      freight: "+¥700",
+      lossAmount: "¥1,260",
+      lossDetails: "售后补发 ¥860 · 物流差价 ¥400",
+    },
+    {
+      id: "S202608-002",
+      name: "李科技电子批发中心",
+      source: "供应链平台",
+      supplierId: "li",
+      cycleKey: "本账期",
+      timeKeys: ["本账期", "本周", "本月"],
+      billName: "8月第4周货款结算",
+      amount: "¥31,600",
+      cycle: "8/25–8/31",
+      orders: "28单 · 49件",
+      status: "待打款",
+      action: "确认打款",
+      type: "payment",
+      reconciliationDue: "已于 9/01 对账通过",
+      paymentDue: "9/03 应付款日 · 还有 2 天",
+      orderAmount: "¥48,600",
+      purchaseCost: "¥30,900",
+      refundDeduction: "−¥0",
+      freight: "+¥700",
+      lossAmount: "¥0",
+      lossDetails: "无退款、补发与价格调整",
+    },
     { name: "招商服务佣金池", source: "平台招商", amount: "¥12,400", cycle: "本周", orders: "8笔", status: "待确认", action: "看明细", type: "commission" },
     { name: "陈运动提现申请", source: "代理提现", amount: "¥8,600", cycle: "今日 14:30", orders: "风控通过", status: "待审核", action: "去审核", type: "withdrawal" },
   ];
-  const activeFilterCount = [sourceFilter !== "全部来源", statusFilter !== "全部状态", cycleFilter !== "全部账期"].filter(Boolean).length;
+  const supplierOrders = [
+    { id: "PO20260831001", settlementId: "S202608-001", supplierId: "wang", orderedAt: "8/31 09:18", shippedAt: "8/31 15:40", product: "万益蓝高纯 EPA 鱼油 60粒", sku: "60粒/盒 · 深海鱼油", quantity: "12件", orderAmount: "¥3,576", purchaseCost: "¥2,412", refund: "−¥0", freight: "+¥120", adjustment: "¥0", payable: "¥2,532", status: "已发货" },
+    { id: "PO20260830018", settlementId: "S202608-001", supplierId: "wang", orderedAt: "8/30 16:23", shippedAt: "8/30 20:05", product: "益生菌高端营养套装", sku: "30瓶/盒 · 组合装", quantity: "18件", orderAmount: "¥9,342", purchaseCost: "¥6,210", refund: "−¥1,080", freight: "+¥180", adjustment: "补发 ¥360", payable: "¥5,670", status: "部分退款" },
+    { id: "PO20260829007", settlementId: "S202608-001", supplierId: "wang", orderedAt: "8/29 11:45", shippedAt: "8/29 18:12", product: "维生素B族复合片", sku: "120片/瓶 · 蓝标", quantity: "20件", orderAmount: "¥6,960", purchaseCost: "¥4,860", refund: "−¥1,020", freight: "+¥140", adjustment: "物流差价 ¥400", payable: "¥4,380", status: "售后调整" },
+    { id: "PO20260828003", settlementId: "S202608-001", supplierId: "wang", orderedAt: "8/28 10:08", shippedAt: "8/28 14:30", product: "全能30瓶礼盒", sku: "30瓶/盒 · 礼赠装", quantity: "22件", orderAmount: "¥8,024", purchaseCost: "¥5,742", refund: "−¥0", freight: "+¥260", adjustment: "¥0", payable: "¥6,002", status: "已发货" },
+    { id: "PO20260831028", settlementId: "S202608-002", supplierId: "li", orderedAt: "8/31 13:26", shippedAt: "8/31 18:00", product: "智能温控保温杯", sku: "科技蓝 · 500ml", quantity: "16件", orderAmount: "¥3,184", purchaseCost: "¥1,856", refund: "−¥0", freight: "+¥160", adjustment: "¥0", payable: "¥2,016", status: "已发货" },
+    { id: "PO20260829015", settlementId: "S202608-002", supplierId: "li", orderedAt: "8/29 14:08", shippedAt: "8/29 19:20", product: "无线降噪耳机", sku: "曜石黑 · 标准版", quantity: "11件", orderAmount: "¥4,389", purchaseCost: "¥3,025", refund: "−¥0", freight: "+¥200", adjustment: "¥0", payable: "¥3,225", status: "已发货" },
+    { id: "PO20260827009", settlementId: "S202608-002", supplierId: "li", orderedAt: "8/27 10:52", shippedAt: "8/27 16:10", product: "办公效率设备套装", sku: "基础款 · 三件套", quantity: "22件", orderAmount: "¥9,768", purchaseCost: "¥6,912", refund: "−¥0", freight: "+¥340", adjustment: "¥0", payable: "¥7,252", status: "已发货" },
+  ];
+  const productImageByOrderId: Record<string, string> = {
+    PO20260831001: "https://images.unsplash.com/photo-1729708273852-b63222c8b35d?w=400",
+    PO20260830018: mockProducts.find((product) => product.id === "SAAS001")?.image || "",
+    PO20260829007: mockProducts.find((product) => product.id === "MEDICINE001")?.image || "",
+    PO20260828003: mockProducts.find((product) => product.id === "DEMO_006")?.image || "",
+    PO20260831028: mockProducts.find((product) => product.id === "P001")?.image || "",
+    PO20260829015: mockProducts.find((product) => product.id === "LOCAL003")?.image || "",
+    PO20260827009: mockProducts.find((product) => product.id === "BIZ001")?.image || "",
+  };
+  const activeFilterCount = [
+    sourceFilter !== "全部来源",
+    statusFilter !== "全部状态",
+    cycleFilter !== "全部账期",
+    supplierFilter !== "全部供应商",
+    timeFilter !== "本账期",
+  ].filter(Boolean).length;
+  const supplierFilterLabel = supplierFilter === "wang"
+    ? "王大山优质供应商"
+    : supplierFilter === "li"
+      ? "李科技电子批发中心"
+      : supplierFilter;
+  const supplierNameById: Record<string, string> = {
+    wang: "王大山优质供应商",
+    li: "李科技电子批发中心",
+  };
+  const settlementById = Object.fromEntries(settlements.filter((item) => item.type === "payment").map((item) => [item.id, item]));
   const getActionStatus = (item: typeof settlements[number]) => {
     if (item.type === "withdrawal") return "待审核";
     if (item.status.includes("打款")) return "待打款";
@@ -234,17 +316,33 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
     const matchedSource = sourceFilter === "全部来源" || item.source === sourceFilter;
     const matchedStatus = statusFilter === "全部状态" || item.status.includes(statusFilter);
     const matchedCycle = cycleFilter === "全部账期" || item.cycle.includes(cycleFilter);
+    const matchedSupplier = item.type !== "payment" || supplierFilter === "全部供应商" || ("supplierId" in item && item.supplierId === supplierFilter);
+    const matchedTime = item.type !== "payment" || timeFilter === "全部时间" || ("timeKeys" in item && item.timeKeys.includes(timeFilter));
     const keyword = query.trim();
-    const matchedKeyword = !keyword || [item.name, item.source, item.status, item.cycle].some((value) => value.includes(keyword));
-    return matchedQueue && matchedQueueStatus && matchedSource && matchedStatus && matchedCycle && matchedKeyword;
+    const matchedKeyword = !keyword || [item.name, item.source, item.status, item.cycle, "billName" in item ? item.billName : ""].some((value) => value.includes(keyword));
+    return matchedQueue && matchedQueueStatus && matchedSource && matchedStatus && matchedCycle && matchedSupplier && matchedTime && matchedKeyword;
+  });
+  const visibleSupplierOrders = supplierOrders.filter((order) => {
+    const settlement = settlementById[order.settlementId] as typeof settlements[number] | undefined;
+    const actionStatus = settlement ? getActionStatus(settlement) : "待对账";
+    const matchedSupplier = supplierFilter === "全部供应商" || order.supplierId === supplierFilter;
+    const matchedQueueStatus = queueStatus === "全部" || actionStatus === queueStatus;
+    const normalizedQuery = query.trim();
+    const matchedQuery = !normalizedQuery || [
+      order.id,
+      order.product,
+      order.sku,
+      supplierNameById[order.supplierId],
+    ].some((value) => value.includes(normalizedQuery));
+    return matchedSupplier && matchedQueueStatus && matchedQuery;
   });
   const activeMeta = queues.find((item) => item.id === activeQueue)!;
-  const processSteps = activeQueue === "withdrawal"
-    ? ["提交申请", "风控校验", "财务审核", "到账"]
-    : ["订单完成", "平台对账", "确认结算", "打款"];
-  const activeStepIndex = activeQueue === "payment" ? 1 : activeQueue === "commission" ? 2 : 1;
-  const currentStep = processSteps[activeStepIndex] || processSteps[0];
-  const nextStep = processSteps[Math.min(activeStepIndex + 1, processSteps.length - 1)] || processSteps[processSteps.length - 1];
+  const getProcessMeta = (item: typeof settlements[number]) => {
+    if (item.type === "withdrawal") return { current: "风控校验", next: "财务审核", urgency: "今日处理" };
+    if (item.type === "commission") return { current: "结算确认", next: "生成结算单", urgency: "本周处理" };
+    if (item.status.includes("打款")) return { current: "付款确认", next: "打款后归档", urgency: ("paymentDue" in item && item.paymentDue) || "待付款" };
+    return { current: "平台对账", next: "对账通过后待打款", urgency: ("reconciliationDue" in item && item.reconciliationDue) || "待核对" };
+  };
   const visibleTotalAmount = visibleSettlements.reduce((sum, item) => {
     const numeric = Number(item.amount.replace(/[^\d.]/g, ""));
     return sum + (Number.isFinite(numeric) ? numeric : 0);
@@ -258,9 +356,9 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
   };
   const queueMetrics = {
     payment: [
-      { label: "待对账", value: "¥18.6万", unit: "12单" },
-      { label: "待打款", value: "¥7.4万", unit: "2家" },
-      { label: "已结算", value: "¥26.4万", unit: "18单" },
+      { label: "本期订单", value: "¥40.8万", unit: "64单" },
+      { label: "待付供应商", value: "¥18.6万", unit: "12笔" },
+      { label: "本期损失", value: "¥1.26万", unit: "9笔" },
     ],
     commission: [
       { label: "待确认", value: "¥3.2万", unit: "6单" },
@@ -280,6 +378,9 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
     withdrawal: ["全部", "待审核", "风控中", "已通过"],
   } as const;
   const activeStatusTabs = queueStatusTabs[activeQueue];
+  const selectedSupplierOrders = selectedSettlement?.id
+    ? supplierOrders.filter((order) => order.settlementId === selectedSettlement.id)
+    : [];
   const openSettlementSheet = (item: typeof settlements[number]) => {
     setSelectedSettlement(item);
     if (item.type === "withdrawal") {
@@ -341,13 +442,41 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
           ))}
         </div>
 
+        {activeQueue === "payment" && (
+          <div className="mt-2 space-y-2">
+            <div className="grid grid-cols-2 rounded-[14px] bg-black/10 p-1">
+              {[
+                ["orders", "采购订单明细", "先看每一笔平台下单"],
+                ["suppliers", "按供应商对账", "归集账期后核对与打款"],
+              ].map(([id, label, desc]) => {
+                const active = paymentView === id;
+                return <button key={id} onClick={() => setPaymentView(id as "orders" | "suppliers")} className={`rounded-[10px] px-2 py-1.5 text-left transition-all ${active ? "bg-black text-[#CCFF00] shadow-sm" : "text-black/45"}`}>
+                  <span className="block text-[10px] font-black">{label}</span>
+                  <span className={`mt-0.5 block text-[8px] font-bold ${active ? "text-white/65" : "text-black/35"}`}>{desc}</span>
+                </button>;
+              })}
+            </div>
+            <div className="rounded-[14px] border border-black/10 bg-white/70 px-2.5 py-2 text-[10px] font-black text-gray-700">
+              <div className="flex items-center gap-1.5 text-gray-950">
+                <Calendar className="h-3.5 w-3.5 text-[#5B8700]" />
+                当前账期 <span>8/26–8/31</span>
+                <span className="ml-auto rounded-full bg-black px-2 py-0.5 text-[8px] text-[#CCFF00]">按发货时间归集</span>
+              </div>
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-[9px] text-gray-500">
+                <span>对账截止 9/02</span>
+                <span>未来 7 天待付款 ¥74,400</span>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="mt-2 flex items-center gap-2 rounded-[18px] bg-white/50 p-1.5">
           <div className="flex h-9 flex-1 items-center gap-2 rounded-[12px] bg-white px-3 shadow-sm">
             <Search className="h-4 w-4 shrink-0 text-gray-400" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜索结算对象、来源、状态..."
+              placeholder={activeQueue === "payment" && paymentView === "orders" ? "搜索采购单、商品、SKU或供应商..." : activeQueue === "payment" ? "搜索供应商或账单..." : "搜索结算对象、来源、状态..."}
               className="min-w-0 flex-1 bg-transparent text-[12px] font-bold text-gray-900 outline-none placeholder:text-gray-400"
             />
           </div>
@@ -381,7 +510,7 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
 
         {activeFilterCount > 0 && (
           <div className="mt-2 flex gap-1 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden">
-            {[sourceFilter, statusFilter, cycleFilter].filter((item) => !item.startsWith("全部")).map((item) => (
+            {[sourceFilter, statusFilter, cycleFilter, supplierFilterLabel, timeFilter].filter((item) => !item.startsWith("全部") && item !== "本账期").map((item) => (
               <span key={item} className="h-6 shrink-0 rounded-full bg-black/10 px-2.5 text-[9px] font-black leading-6 text-black/55">
                 {item}
               </span>
@@ -395,9 +524,16 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
           <div className="flex gap-1 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden">
             {activeStatusTabs.map((status) => {
               const active = queueStatus === status;
-              const count = status === "全部"
-                ? settlements.filter((item) => item.type === activeQueue).length
-                : settlements.filter((item) => item.type === activeQueue && getActionStatus(item) === status).length;
+              const count = activeQueue === "payment" && paymentView === "orders"
+                ? (status === "全部"
+                    ? visibleSupplierOrders.length
+                    : supplierOrders.filter((order) => {
+                        const settlement = settlementById[order.settlementId] as typeof settlements[number] | undefined;
+                        return settlement && getActionStatus(settlement) === status;
+                      }).length)
+                : (status === "全部"
+                    ? settlements.filter((item) => item.type === activeQueue).length
+                    : settlements.filter((item) => item.type === activeQueue && getActionStatus(item) === status).length);
               return (
                 <button
                   key={status}
@@ -412,9 +548,55 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
             })}
           </div>
         </div>
-        {visibleSettlements.map((item) => {
+        {activeQueue === "payment" && paymentView === "orders" ? (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-1 text-[10px] font-black text-gray-500">
+              <span>平台下单给供应商 · {visibleSupplierOrders.length} 笔</span>
+              <span className="text-[#557400]">按发货时间倒序</span>
+            </div>
+            {visibleSupplierOrders.map((order) => {
+              const settlement = settlementById[order.settlementId] as typeof settlements[number] | undefined;
+              const actionStatus = settlement ? getActionStatus(settlement) : "待对账";
+              return (
+                <button key={order.id} onClick={() => settlement && openSettlementSheet(settlement)} className="w-full rounded-[16px] border border-gray-100 bg-white p-3 text-left shadow-[0_4px_14px_rgba(0,0,0,0.05)] transition-transform active:scale-[0.99]">
+                  {/* 订单归属优先于商品：先确认供应商与时间，再看采购了什么。 */}
+                  <div className="border-b border-gray-100 pb-2 text-[9px] font-bold text-gray-500">
+                    <div className="flex items-center gap-1.5">
+                      <span className="shrink-0 font-mono font-black text-gray-950">{order.id}</span>
+                      <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-black ${actionStatus === "待打款" ? "bg-[#FFF5E8] text-[#B45309]" : "bg-[#F1FFD0] text-[#557400]"}`}>{actionStatus}</span>
+                      <span className="min-w-0 flex-1 truncate text-right font-black text-gray-800">{supplierNameById[order.supplierId]}</span>
+                    </div>
+                    <div className="mt-1 text-[8px] text-gray-400">
+                      下单 {order.orderedAt}<span className="mx-1 text-gray-300">·</span>发货 {order.shippedAt}
+                    </div>
+                  </div>
+                  <div className="mt-2 flex items-start gap-2.5">
+                    <ImageWithFallback src={productImageByOrderId[order.id]} alt={order.product} className="h-14 w-14 shrink-0 rounded-xl border border-gray-100 bg-gray-50 object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[13px] font-black text-gray-950">{order.product}</div>
+                      <div className="mt-0.5 truncate text-[9px] font-bold text-gray-400">{order.sku}</div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="text-[9px] font-black text-gray-400">本单应付</div>
+                      <div className="mt-0.5 text-[16px] font-black text-gray-950">{order.payable}</div>
+                    </div>
+                  </div>
+                  <div className="mt-2 grid grid-cols-4 gap-1 text-[8px] font-bold text-gray-400">
+                    <span>数量 <b className="mt-0.5 block text-[10px] text-gray-900">{order.quantity}</b></span>
+                    <span>采购成本 <b className="mt-0.5 block text-[10px] text-gray-900">{order.purchaseCost}</b></span>
+                    <span>退款 <b className="mt-0.5 block text-[10px] text-gray-900">{order.refund}</b></span>
+                    <span>运费/调整 <b className="mt-0.5 block text-[10px] text-[#B45309]">{order.freight} / {order.adjustment}</b></span>
+                  </div>
+                </button>
+              );
+            })}
+            {visibleSupplierOrders.length === 0 && <div className="rounded-[20px] bg-white p-6 text-center text-[12px] font-black text-gray-500">暂无匹配采购订单</div>}
+          </div>
+        ) : visibleSettlements.map((item) => {
           const actionStatus = getActionStatus(item);
           const actionLabel = getActionLabel(item);
+          const processMeta = getProcessMeta(item);
+          const isSupplierPayment = item.type === "payment";
           return (
           <div key={item.name} className="rounded-[18px] border border-gray-100 bg-white p-3 shadow-[0_5px_16px_rgba(0,0,0,0.06)]">
             <div className="flex items-start justify-between gap-3">
@@ -425,12 +607,13 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-black text-gray-400">
                       <span>{item.source}</span>
                       <span className="text-gray-300">·</span>
-                      <span>{item.cycle}</span>
+                      <span>{isSupplierPayment && "billName" in item ? item.billName : item.cycle}</span>
                       <span className="text-gray-300">·</span>
                       <span>{item.orders}</span>
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
+                    {isSupplierPayment && <div className="mb-1 text-[8px] font-black text-gray-400">应付供应商</div>}
                     <div className="text-[18px] font-black leading-none text-gray-950">{item.amount}</div>
                     <span className="mt-1 inline-flex rounded-full bg-[#FFF5E8] px-2 py-0.5 text-[9px] font-black text-[#D96B00]">
                       {actionStatus}
@@ -438,11 +621,38 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                   </div>
                 </div>
 
+                {isSupplierPayment && "orderAmount" in item && (
+                  <>
+                    <div className="mt-2 flex items-center justify-between rounded-[10px] border border-gray-100 bg-[#FBFCFD] px-2.5 py-1.5 text-[9px] font-black">
+                      <span className="text-gray-500">账期 {item.cycle}</span>
+                      <span className={item.status.includes("打款") ? "text-[#B45309]" : "text-[#557400]"}>{processMeta.urgency}</span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-4 gap-1 rounded-[12px] bg-[#F7F9FB] p-2">
+                      {[
+                        ["订单金额", item.orderAmount],
+                        ["采购成本", item.purchaseCost],
+                        ["退款抵扣", item.refundDeduction],
+                        ["运费", item.freight],
+                      ].map(([label, value]) => (
+                        <div key={label} className="min-w-0 border-r border-gray-200 last:border-r-0">
+                          <div className="truncate text-[8px] font-bold text-gray-400">{label}</div>
+                          <div className="mt-1 truncate text-[10px] font-black text-gray-900">{value}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-1.5 text-[9px] font-bold text-gray-500">
+                      <AlertCircle className="h-3 w-3 shrink-0 text-[#D96B00]" />
+                      <span className="shrink-0">损失与调整 {item.lossAmount}</span>
+                      <span className="truncate text-gray-400">{item.lossDetails}</span>
+                    </div>
+                  </>
+                )}
+
                 <div className="mt-2 flex items-center justify-between gap-2 rounded-[12px] bg-[#F7F9FB] px-2.5 py-2">
                   <div className="min-w-0 flex-1 truncate text-[10px] font-black text-gray-500">
-                    当前：<span className="text-gray-950">{currentStep}</span>
+                    当前：<span className="text-gray-950">{processMeta.current}</span>
                     <span className="mx-1 text-gray-300">·</span>
-                    下一步：{nextStep}
+                    下一步：{processMeta.next}
                   </div>
                   <button
                     onClick={() => openSettlementSheet(item)}
@@ -455,9 +665,9 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
             </div>
           </div>
         )})}
-        {visibleSettlements.length === 0 && (
+        {((activeQueue === "payment" && paymentView === "orders" && visibleSupplierOrders.length === 0) || ((activeQueue !== "payment" || paymentView !== "orders") && visibleSettlements.length === 0)) && (
           <div className="rounded-[20px] bg-white p-6 text-center shadow-sm">
-            <div className="text-[14px] font-black text-gray-900">暂无匹配结算单</div>
+            <div className="text-[14px] font-black text-gray-900">{activeQueue === "payment" && paymentView === "orders" ? "暂无匹配采购订单" : "暂无匹配结算单"}</div>
             <div className="mt-1 text-[11px] font-bold text-gray-400">换个关键词或切换队列看看</div>
           </div>
         )}
@@ -486,10 +696,10 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                     {activeSheet === "overview" && "供应财务总览"}
                     {activeSheet === "report" && "结算报表"}
                     {activeSheet === "filter" && "筛选结算单"}
-                    {activeSheet === "reconcile" && "货款对账"}
-                    {activeSheet === "settle" && "确认结算打款"}
+                    {activeSheet === "reconcile" && "供应商货款对账"}
+                    {activeSheet === "settle" && "确认供应商打款"}
                     {activeSheet === "withdrawal" && "提现审核"}
-                    {activeSheet === "detail" && "结算明细"}
+                    {activeSheet === "detail" && "供应商账单明细"}
                   </div>
                   <div className="mt-1 text-[11px] font-bold text-gray-400">
                     {activeSheet === "filter" ? "来源、状态和账期用于缩小待处理范围" : selectedSettlement?.name || "供应链财务队列"}
@@ -556,6 +766,33 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
 
               {activeSheet === "filter" && (
                 <div className="space-y-4">
+                  {activeQueue === "payment" && (
+                    <>
+                      <div>
+                        <div className="mb-2 text-[12px] font-black text-gray-900">供应商</div>
+                        <div className="flex flex-wrap gap-2">
+                          {[
+                            ["全部供应商", "全部供应商"],
+                            ["王大山优质供应商", "wang"],
+                            ["李科技电子批发中心", "li"],
+                          ].map(([label, value]) => {
+                            const active = supplierFilter === value;
+                            return <button key={value} onClick={() => setSupplierFilter(value)} className={`h-9 rounded-full px-3 text-[11px] font-black ${active ? "bg-black text-[#CCFF00]" : "bg-[#F7F9FB] text-gray-500"}`}>{label}</button>;
+                          })}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="mb-2 text-[12px] font-black text-gray-900">发货时间</div>
+                        <div className="flex flex-wrap gap-2">
+                          {["本账期", "本周", "本月", "全部时间"].map((option) => {
+                            const active = timeFilter === option;
+                            return <button key={option} onClick={() => setTimeFilter(option)} className={`h-9 rounded-full px-3 text-[11px] font-black ${active ? "bg-black text-[#CCFF00]" : "bg-[#F7F9FB] text-gray-500"}`}>{option}</button>;
+                          })}
+                        </div>
+                        <div className="mt-1.5 text-[10px] font-bold text-gray-400">结算以平台向供应商下单后的发货时间归集。</div>
+                      </div>
+                    </>
+                  )}
                   {[
                     {
                       title: "来源类型",
@@ -602,6 +839,8 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                         setSourceFilter("全部来源");
                         setStatusFilter("全部状态");
                         setCycleFilter("全部账期");
+                        setSupplierFilter("全部供应商");
+                        setTimeFilter("本账期");
                       }}
                       className="h-12 rounded-2xl bg-gray-100 text-[13px] font-black text-gray-600"
                     >
@@ -622,10 +861,13 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                   <div className="rounded-2xl bg-[#F7F9FB] p-3">
                     {[
                       ["结算对象", selectedSettlement.name],
-                      ["货源来源", selectedSettlement.source],
-                      ["账期", selectedSettlement.cycle],
+                      ["结算单号", selectedSettlement.id || "系统生成中"],
+                      ["账单名称", selectedSettlement.billName || "供应商账期结算"],
+                      ["订单范围", selectedSettlement.cycle],
+                      ["对账截止", selectedSettlement.reconciliationDue || "待确认"],
+                      ["付款时间", selectedSettlement.paymentDue || "对账后生成"],
                       ["订单数", selectedSettlement.orders],
-                      ["本次金额", selectedSettlement.amount],
+                      ["订单金额", selectedSettlement.orderAmount || "—"],
                     ].map(([label, value]) => (
                       <div key={label} className="flex items-center justify-between border-b border-gray-200 py-2 last:border-b-0">
                         <span className="text-[11px] font-bold text-gray-400">{label}</span>
@@ -633,8 +875,72 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                       </div>
                     ))}
                   </div>
+
+                  <div className="rounded-2xl border border-gray-100 bg-white p-3">
+                    <div className="mb-2 text-[12px] font-black text-gray-950">应付金额构成</div>
+                    {[
+                      ["采购成本", selectedSettlement.purchaseCost || "—"],
+                      ["退款抵扣", selectedSettlement.refundDeduction || "—"],
+                      ["运费", selectedSettlement.freight || "—"],
+                      ["其他费用", selectedSettlement.otherFees || "¥0"],
+                    ].map(([label, value]) => (
+                      <div key={label} className="flex items-center justify-between border-b border-gray-100 py-2 last:border-b-0">
+                        <span className="text-[11px] font-bold text-gray-500">{label}</span>
+                        <span className="text-[12px] font-black text-gray-950">{value}</span>
+                      </div>
+                    ))}
+                    <div className="mt-2 flex items-center justify-between border-t border-gray-200 pt-2.5">
+                      <span className="text-[11px] font-black text-gray-950">应付供应商金额</span>
+                      <span className="text-[18px] font-black text-[#557400]">{selectedSettlement.amount}</span>
+                    </div>
+                  </div>
+
+                  {selectedSettlement.type === "payment" && (
+                    <div className="rounded-2xl border border-gray-100 bg-white p-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="text-[12px] font-black text-gray-950">平台下单给供应商的订单明细</div>
+                          <div className="mt-1 text-[10px] font-bold text-gray-400">按供应商与发货时间归集 · 每一单均可核对</div>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-[#F1FFD0] px-2 py-1 text-[9px] font-black text-[#557400]">{selectedSettlement.orders}</span>
+                      </div>
+                      <div className="mt-3 space-y-2">
+                        {selectedSupplierOrders.map((order) => (
+                          <div key={order.id} className="rounded-xl border border-gray-100 bg-[#FBFCFD] p-2.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="font-mono text-[10px] font-black text-gray-950">{order.id}</div>
+                                <div className="mt-1 truncate text-[11px] font-black text-gray-800">{order.product}</div>
+                                <div className="mt-0.5 truncate text-[9px] font-bold text-gray-400">{order.sku}</div>
+                              </div>
+                              <div className="shrink-0 text-right">
+                                <div className="text-[12px] font-black text-gray-950">{order.payable}</div>
+                                <span className="mt-1 inline-block rounded-full bg-white px-1.5 py-0.5 text-[8px] font-black text-gray-500">{order.status}</span>
+                              </div>
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1 border-t border-gray-100 pt-2 text-[9px] font-bold text-gray-500">
+                              <span>下单 {order.orderedAt}</span><span>发货 {order.shippedAt}</span><span>{order.quantity}</span>
+                            </div>
+                            <div className="mt-1.5 grid grid-cols-4 gap-1 text-[8px] font-bold text-gray-400">
+                              <span>成本 <b className="block text-[10px] text-gray-900">{order.purchaseCost}</b></span>
+                              <span>退款 <b className="block text-[10px] text-gray-900">{order.refund}</b></span>
+                              <span>运费 <b className="block text-[10px] text-gray-900">{order.freight}</b></span>
+                              <span>调整 <b className="block text-[10px] text-[#B45309]">{order.adjustment}</b></span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <button onClick={() => onNavigate("order_processing")} className="mt-3 h-10 w-full rounded-xl bg-[#F7F9FB] text-[11px] font-black text-gray-700">
+                        查看全部平台采购订单
+                      </button>
+                    </div>
+                  )}
+                  <div className="rounded-2xl border border-[#F7DDB8] bg-[#FFF9F0] p-3 text-[11px] font-bold leading-5 text-[#9A5A00]">
+                    <div className="mb-1 flex items-center gap-1.5 text-[12px] font-black"><AlertCircle className="h-3.5 w-3.5" />本期损失与调整 {selectedSettlement.lossAmount || "¥0"}</div>
+                    {selectedSettlement.lossDetails || "暂无退款、售后、补发或价格调整。"}
+                  </div>
                   <div className="rounded-2xl border border-[#D7FF4A] bg-[#FAFFF0] p-3 text-[11px] font-bold leading-5 text-[#557400]">
-                    系统已完成订单、售后和退货抵扣校验。确认后将同步到供应商账单，并生成平台财务流水。
+                    订单、退款与售后已按发货时间归入本账期；确认后同步供应商账单与平台财务流水。佣金不计入本账单，在“佣金结算”中独立处理。
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button onClick={() => setActiveSheet(null)} className="h-12 rounded-2xl bg-gray-100 text-[13px] font-black text-gray-600">

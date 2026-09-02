@@ -60,6 +60,7 @@ export default defineConfig({
       '@aiopc/supply-domain': path.resolve(__dirname, '../aiopc-shared/supply-domain.ts'),
       '@aiopc/supply-workflow': path.resolve(__dirname, '../aiopc-shared/supply-workflow-client.ts'),
       '@aiopc/erp-sync': path.resolve(__dirname, '../aiopc-shared/erp-sync-client.ts'),
+      '@aiopc/business-rules': path.resolve(__dirname, '../aiopc-shared/business-rules.ts'),
     },
   },
 })

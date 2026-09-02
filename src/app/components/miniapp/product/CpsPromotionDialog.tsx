@@ -18,6 +18,8 @@ interface CpsPromotionDialogProps {
     cpsRate?: number;
     cpsChannels?: string[];
   };
+  /** 代理ID —— 嵌入推广链接做归因追踪（mock：自动从 localStorage 读 agentId） */
+  promoterId?: string;
 }
 
 const channelNames: Record<string, string> = {
@@ -36,18 +38,46 @@ const channelNames: Record<string, string> = {
   xiaohongshu_union: '小红书CPS',
 };
 
-export function CpsPromotionDialog({ open, onClose, product }: CpsPromotionDialogProps) {
+// 渠道展示名反查 key（用于链接里用 key，不暴露中文）
+function findChannelKey(label: string): string {
+  for (const [k, v] of Object.entries(channelNames)) {
+    if (v === label) return k;
+  }
+  return label;
+}
+
+// 模拟获取当前登录代理/用户ID（真实环境换 context / api / token decode）
+function resolvePromoterId(explicit?: string): string {
+  if (explicit) return explicit;
+  try {
+    const fromStorage =
+      typeof localStorage !== 'undefined'
+        ? localStorage.getItem('agentId') || localStorage.getItem('promoterId')
+        : null;
+    if (fromStorage) return fromStorage;
+  } catch {}
+  return 'agent_default';
+}
+
+export function CpsPromotionDialog({ open, onClose, product, promoterId }: CpsPromotionDialogProps) {
   const channels = useMemo(() => {
     const values = product.cpsChannels?.length ? product.cpsChannels : ['wechat_shop', 'taobao_union'];
     return values.map((channel) => channelNames[channel] || channel).filter(Boolean);
   }, [product.cpsChannels]);
   const [selectedChannel, setSelectedChannel] = useState(channels[0] || '微信CPS');
   const [published, setPublished] = useState(false);
+  /** 佣金快照：发布当时锁定的佣金参数，不随平台改佣金率而变 */
+  const [commissionSnapshot, setCommissionSnapshot] = useState<{
+    rate: number | null;
+    amount: number | null;
+    retail: number | null;
+  } | null>(null);
 
   useEffect(() => {
     if (open) {
       setSelectedChannel(channels[0] || '微信CPS');
       setPublished(false);
+      setCommissionSnapshot(null);
     }
   }, [open, channels]);
 
@@ -62,11 +92,41 @@ export function CpsPromotionDialog({ open, onClose, product }: CpsPromotionDialo
     if (value === null || value === undefined || !Number.isFinite(Number(value)) || Number(value) <= 0) return '待配置';
     return `¥${Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`;
   };
-  const link = `https://cps.platform.com/${product.id}?channel=${encodeURIComponent(selectedChannel)}`;
+
+  // 链接带归因 + 快照：
+  // promoter=...   → 代理归因
+  // cps_rate_snap=  → 当时佣金率快照（防止平台改比例导致佣金纠纷）
+  // cps_amt_snap=   → 当时绝对佣金快照（若按绝对金额配置）
+  // retail_snap=    → 当时成交价快照
+  // click_ref=      → 点击来源（默认 dialog 生成的链接）
+  const resolvedPromoter = resolvePromoterId(promoterId);
+  const link = useMemo(() => {
+    const retailSnap = Number(product.promotionPrice) || 0;
+    const snap = commissionSnapshot ?? {
+      rate: rate,
+      amount: commission,
+      retail: retailSnap > 0 ? retailSnap : null,
+    };
+    const params = new URLSearchParams({
+      channel: findChannelKey(selectedChannel),
+      promoter: resolvedPromoter,
+    });
+    if (snap.rate != null) params.set('cps_rate_snap', String(snap.rate));
+    if (snap.amount != null) params.set('cps_amt_snap', String(snap.amount));
+    if (snap.retail != null) params.set('retail_snap', String(snap.retail));
+    params.set('click_ref', 'promo_dialog');
+    return `https://cps.platform.com/${product.id}?${params.toString()}`;
+  }, [selectedChannel, resolvedPromoter, commissionSnapshot, rate, commission, product.promotionPrice, product.id]);
 
   const handlePublish = () => {
+    const retailSnap = Number(product.promotionPrice) || 0;
+    setCommissionSnapshot({
+      rate: rate,
+      amount: commission,
+      retail: retailSnap > 0 ? retailSnap : null,
+    });
     setPublished(true);
-    toast.success('已上架 CPS 推广');
+    toast.success('已上架 CPS 推广 · 佣金已快照锁定 🔒');
   };
 
   const handleCopy = async () => {
@@ -107,6 +167,38 @@ export function CpsPromotionDialog({ open, onClose, product }: CpsPromotionDialo
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            {/* ====== Z 方案 · 规则⑨ 固定成交价 banner（附录 B 快照锁定提示 + 规则⑨代收款全归小B） ====== */}
+            {(() => {
+              const retailSnapValue = Number(product.promotionPrice) || 0;
+              const fixedRetail = retailSnapValue > 0 ? retailSnapValue : 100;
+              return (
+                <div className="relative bg-black px-5 py-3 text-[#CCFF00]">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="shrink-0 text-base">💰</span>
+                      <div className="min-w-0 text-xs leading-snug">
+                        <span className="font-black">成交价固定 {formatPrice(fixedRetail)}</span>
+                        <span className="mx-1.5 text-[#CCFF00]/40">·</span>
+                        <span className="text-[#CCFF00]/90">代收款全归您</span>
+                        <span className="block mt-0.5 text-[11px] text-[#CCFF00]/70">
+                          平台通过「佣金快照」与供应商月结 · 您发布的推广链不受后续调价影响
+                        </span>
+                      </div>
+                    </div>
+                    {published ? (
+                      <span className="shrink-0 rounded-full bg-[#CCFF00] px-2.5 py-1 text-[10px] font-black text-black">
+                        ✅ 已锁定
+                      </span>
+                    ) : (
+                      <span className="shrink-0 rounded-full border border-[#CCFF00]/30 px-2.5 py-1 text-[10px] font-bold text-[#CCFF00]/80">
+                        未发布
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="max-h-[72vh] space-y-4 overflow-y-auto bg-gray-50 p-4">
               <div className="rounded-2xl border border-gray-100 bg-white p-3">
@@ -185,10 +277,20 @@ export function CpsPromotionDialog({ open, onClose, product }: CpsPromotionDialo
                 </div>
               </div>
 
-              {published && (
-                <div className="flex items-center justify-between rounded-2xl border border-green-200 bg-green-50 p-3 text-xs text-green-700">
-                  <span><Check className="mr-1 inline h-4 w-4" />已上架到 {selectedChannel}</span>
-                  <button onClick={handleCopy} className="font-bold"><Copy className="mr-1 inline h-3.5 w-3.5" />复制链接</button>
+              {published && commissionSnapshot && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between rounded-2xl border border-green-200 bg-green-50 p-3 text-xs text-green-700">
+                    <span><Check className="mr-1 inline h-4 w-4" />已上架到 {selectedChannel}</span>
+                    <button onClick={handleCopy} className="font-bold"><Copy className="mr-1 inline h-3.5 w-3.5" />复制链接</button>
+                  </div>
+                  <div className="rounded-2xl border border-[#D8F39A] bg-[#F7FFE8] p-3 text-[11px] text-[#507300] leading-relaxed">
+                    <div className="flex items-center gap-1.5 font-bold mb-1.5"><Sparkles className="h-3.5 w-3.5" />佣金快照已锁定（后续平台调价不影响本笔）</div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div><span className="text-[#507300]/70">当时成交价：</span><b>{commissionSnapshot.retail != null ? `¥${commissionSnapshot.retail}` : '—'}</b></div>
+                      <div><span className="text-[#507300]/70">佣金率：</span><b>{commissionSnapshot.rate != null ? `${commissionSnapshot.rate}%` : '—'}</b></div>
+                      <div><span className="text-[#507300]/70">单佣金额：</span><b>{commissionSnapshot.amount != null ? `¥${commissionSnapshot.amount}` : '—'}</b></div>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

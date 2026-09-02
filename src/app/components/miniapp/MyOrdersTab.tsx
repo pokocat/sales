@@ -2084,7 +2084,8 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 </div>
               </div>
 
-              <div className="p-4 space-y-3 bg-gray-50">
+              {/* FUL 吸底占位：决策按钮 sticky bottom-0，底部需要留出 96px 空间避免遮挡最后一条操作历史 */}
+              <div className="p-4 pb-24 space-y-3 bg-gray-50">
                 {/* 订单基本信息 */}
                 <div className="bg-white rounded-xl p-4 border border-gray-200">
                   <div className="flex items-center justify-between mb-3">
@@ -2215,56 +2216,29 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   </div>
 
                   {selectedOrder.type === "sales" && selectedOrder.status === "awaiting-decision" && (
-                    <div className="grid grid-cols-3 gap-2">
-                      {["从库存发货", "一件代发", "汇总上级"].map(label => (
-                        <button
-                          key={label}
-                          onClick={() => {
-                            setConfirmAction({
-                              title: label,
-                              message: `确认执行${label}？`,
-                              onConfirm: () => toast.success(`已选择${label}`)
-                            });
-                          }}
-                          className="h-9 rounded-lg border border-gray-200 text-[10px] font-bold text-gray-700 hover:bg-gray-50"
-                        >
-                          {label}
-                        </button>
-                      ))}
+                    <div className="mb-1 rounded-lg bg-[#FFF8D6] border border-[#CCFF00]/30 px-3 py-2">
+                      <div className="flex items-center gap-1.5 text-[10px] font-bold text-gray-700">
+                        <Truck className="w-3.5 h-3.5 text-[#78A900]" />
+                        请在页面底部选择履约方式（从库存发货 / 一件代发 / 汇总上级）
+                      </div>
                     </div>
                   )}
 
                   {selectedOrder.type === "procurement" && (selectedOrder.status === "confirmed" || selectedOrder.status === "in_transit" || selectedOrder.status === "arrived") && (
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={() => {
-                          setLogisticsOrderId(selectedOrder.id);
-                          setShowLogistics(true);
-                        }}
-                        className="h-9 rounded-lg border border-gray-200 text-[10px] font-bold text-gray-700 hover:bg-gray-50"
-                      >
-                        查看物流
-                      </button>
-                      <button
-                        onClick={() => toast.success(selectedOrder.status === "arrived" ? "已确认入库" : "已提醒供应商发货")}
-                        className="h-9 rounded-lg bg-black text-[#CCFF00] text-[10px] font-bold"
-                      >
-                        {selectedOrder.status === "arrived" ? "确认入库" : "催发货"}
-                      </button>
+                    <div className="mb-1 rounded-lg bg-[#FFF8D6] border border-[#CCFF00]/30 px-3 py-2">
+                      <div className="flex items-center gap-1.5 text-[10px] font-bold text-gray-700">
+                        <Truck className="w-3.5 h-3.5 text-[#78A900]" />
+                        请在页面底部选择：{selectedOrder.status === "arrived" ? "查看物流 / 确认入库" : "查看物流 / 催发货"}
+                      </div>
                     </div>
                   )}
 
                   {selectedOrder.type === "subordinate" && selectedOrder.status === "confirmed" && (
-                    <div className="grid grid-cols-2 gap-2">
-                      {["云仓发货", "实体仓发货", "一件代发", "递交上级"].map(label => (
-                        <button
-                          key={label}
-                          onClick={() => toast.success(`已选择${label}`)}
-                          className="h-9 rounded-lg border border-gray-200 text-[10px] font-bold text-gray-700 hover:bg-gray-50"
-                        >
-                          {label}
-                        </button>
-                      ))}
+                    <div className="mb-1 rounded-lg bg-[#FFF8D6] border border-[#CCFF00]/30 px-3 py-2">
+                      <div className="flex items-center gap-1.5 text-[10px] font-bold text-gray-700">
+                        <Truck className="w-3.5 h-3.5 text-[#78A900]" />
+                        请在页面底部选择履约方式（云仓 / 实体仓 / 代发 / 递交上级）
+                      </div>
                     </div>
                   )}
                 </div>
@@ -2410,6 +2384,81 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   </div>
                 )}
               </div>
+
+              {/* ========== FUL 履约吸底操作栏（sticky bottom-0 滚动常驻） ==========
+                   3 类订单决策按钮：sales awaiting-decision / procurement confirmed/in_transit/arrived / subordinate confirmed
+                   原按钮组已从「履约处理」卡片移除，并在原位加了"请在页面底部操作"引导提示
+                   - safe area: pb-[env(safe-area-inset-bottom)] 适配刘海屏
+                   - z-20: 比内容区高，不被赛博朋克卡的绝对定位背景遮住
+                   - top border + shadow: 视觉分割明确
+              */}
+              {(
+                (selectedOrder.type === "sales" && selectedOrder.status === "awaiting-decision") ||
+                (selectedOrder.type === "procurement" && (selectedOrder.status === "confirmed" || selectedOrder.status === "in_transit" || selectedOrder.status === "arrived")) ||
+                (selectedOrder.type === "subordinate" && selectedOrder.status === "confirmed")
+              ) && (
+                <div className="sticky bottom-0 z-20 border-t border-gray-100 bg-white/95 backdrop-blur-sm px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-4px_14px_rgba(0,0,0,0.06)]">
+                  {/* 小把手：提示这是吸底操作条 */}
+                  <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-gray-200"></div>
+
+                  {/* sales 待决策：3 列主按钮 */}
+                  {selectedOrder.type === "sales" && selectedOrder.status === "awaiting-decision" && (
+                    <div className="grid grid-cols-3 gap-2">
+                      {["从库存发货", "一件代发", "汇总上级"].map(label => (
+                        <button
+                          key={label}
+                          onClick={() => {
+                            setConfirmAction({
+                              title: label,
+                              message: `确认执行${label}？`,
+                              onConfirm: () => toast.success(`已选择${label}`)
+                            });
+                          }}
+                          className="h-11 rounded-xl border border-gray-200 text-[11px] font-bold text-gray-700 hover:bg-gray-50 active:scale-[0.98] transition-transform"
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* procurement 状态：2 列（左看物流 = 边框；右主操作 = 黑色霓虹） */}
+                  {selectedOrder.type === "procurement" && (selectedOrder.status === "confirmed" || selectedOrder.status === "in_transit" || selectedOrder.status === "arrived") && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => {
+                          setLogisticsOrderId(selectedOrder.id);
+                          setShowLogistics(true);
+                        }}
+                        className="h-11 rounded-xl border border-gray-200 text-[11px] font-bold text-gray-700 hover:bg-gray-50 active:scale-[0.98] transition-transform"
+                      >
+                        查看物流
+                      </button>
+                      <button
+                        onClick={() => toast.success(selectedOrder.status === "arrived" ? "已确认入库" : "已提醒供应商发货")}
+                        className="h-11 rounded-xl bg-black text-[#CCFF00] text-[11px] font-bold active:scale-[0.98] transition-transform"
+                      >
+                        {selectedOrder.status === "arrived" ? "确认入库" : "催发货"}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* subordinate 已确认：4 列 2×2 */}
+                  {selectedOrder.type === "subordinate" && selectedOrder.status === "confirmed" && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {["云仓发货", "实体仓发货", "一件代发", "递交上级"].map(label => (
+                        <button
+                          key={label}
+                          onClick={() => toast.success(`已选择${label}`)}
+                          className="h-11 rounded-xl border border-gray-200 text-[11px] font-bold text-gray-700 hover:bg-gray-50 active:scale-[0.98] transition-transform"
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </motion.div>
           </motion.div>
         )}

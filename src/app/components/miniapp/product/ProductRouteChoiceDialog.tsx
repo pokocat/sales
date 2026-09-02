@@ -1,13 +1,17 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Megaphone, ShoppingCart, X } from 'lucide-react';
+import { Check, Megaphone, Package, Truck, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ImageWithFallback } from '../../figma/ImageWithFallback';
 
 interface ProductRouteChoiceDialogProps {
   open: boolean;
   onClose: () => void;
-  onPurchase: () => void;
+  onDropship: () => void;
+  onStock: () => void;
   onPromote: () => void;
+  supportsDropship?: boolean;
+  supportsStock?: boolean;
+  supportsCps?: boolean;
   product: {
     name: string;
     image: string;
@@ -17,20 +21,54 @@ interface ProductRouteChoiceDialogProps {
 export function ProductRouteChoiceDialog({
   open,
   onClose,
-  onPurchase,
+  onDropship,
+  onStock,
   onPromote,
+  supportsDropship = true,
+  supportsStock = true,
+  supportsCps = true,
   product,
 }: ProductRouteChoiceDialogProps) {
-  const [route, setRoute] = useState<'purchase' | 'promote'>('purchase');
+  const availableRoutes = [
+    supportsCps ? 'cps' : null,
+    supportsDropship ? 'dropship' : null,
+    supportsStock ? 'stock' : null,
+  ].filter(Boolean) as Array<'cps' | 'dropship' | 'stock'>;
+  const [route, setRoute] = useState<'cps' | 'dropship' | 'stock'>(availableRoutes[0] || 'stock');
 
   useEffect(() => {
-    if (open) setRoute('purchase');
-  }, [open]);
+    if (open) setRoute(availableRoutes[0] || 'stock');
+  }, [open, supportsCps, supportsDropship, supportsStock]);
 
   const continueToRoute = () => {
     onClose();
-    (route === 'purchase' ? onPurchase : onPromote)();
+    if (route === 'cps') onPromote();
+    else if (route === 'dropship') onDropship();
+    else onStock();
   };
+
+  const routeCopy = {
+    cps: {
+      title: 'CPS 推广',
+      subtitle: '零库存赚佣金',
+      detail: '选择推广渠道和素材，发布后按有效订单结佣',
+      icon: Megaphone,
+    },
+    dropship: {
+      title: '一件代发',
+      subtitle: '先卖后采，不占库存',
+      detail: '设置售价和销售渠道，由供货方直接发给客户',
+      icon: Truck,
+    },
+    stock: {
+      title: '囤货采购',
+      subtitle: '入库后自主履约',
+      detail: '选择 SKU、数量和收货去向；系统后台自动识别首次采购或补货',
+      icon: Package,
+    },
+  } as const;
+  const selectedCopy = routeCopy[route];
+  const SelectedIcon = selectedCopy.icon;
 
   return (
     <AnimatePresence>
@@ -53,8 +91,8 @@ export function ProductRouteChoiceDialog({
           >
             <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
               <div>
-                <h2 className="text-lg font-black text-gray-950">开始经营</h2>
-                <p className="mt-1 text-xs text-gray-500">选择进货经营或推广赚佣</p>
+                <h2 className="text-lg font-black text-gray-950">立即经营</h2>
+                <p className="mt-1 text-xs text-gray-500">先选经营方式；选择不等于上架</p>
               </div>
               <button aria-label="关闭经营方式选择" onClick={onClose} className="rounded-full bg-gray-100 p-2.5 text-gray-600">
                 <X className="h-5 w-5" />
@@ -67,38 +105,37 @@ export function ProductRouteChoiceDialog({
                 <p className="min-w-0 truncate text-sm font-black text-gray-950">{product.name}</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 rounded-2xl bg-white p-1.5 shadow-sm">
-                <button
-                  onClick={() => setRoute('purchase')}
-                  className={`flex min-h-20 flex-col items-start justify-center rounded-xl px-3 text-left transition-colors ${route === 'purchase' ? 'bg-black text-[#CCFF00]' : 'text-gray-700 hover:bg-gray-50'}`}
-                >
-                  <span className="flex items-center gap-2 text-sm font-black">
-                    <ShoppingCart className="h-4 w-4" />立即进货
-                    {route === 'purchase' && <Check className="ml-auto h-4 w-4" />}
-                  </span>
-                  <span className={`mt-1 text-[11px] ${route === 'purchase' ? 'text-white/70' : 'text-gray-400'}`}>有库存再下单</span>
-                </button>
-                <button
-                  onClick={() => setRoute('promote')}
-                  className={`flex min-h-20 flex-col items-start justify-center rounded-xl px-3 text-left transition-colors ${route === 'promote' ? 'bg-black text-[#CCFF00]' : 'text-gray-700 hover:bg-gray-50'}`}
-                >
-                  <span className="flex items-center gap-2 text-sm font-black">
-                    <Megaphone className="h-4 w-4" />推广赚佣
-                    {route === 'promote' && <Check className="ml-auto h-4 w-4" />}
-                  </span>
-                  <span className={`mt-1 text-[11px] ${route === 'promote' ? 'text-white/70' : 'text-gray-400'}`}>无需进货即可上架</span>
-                </button>
+              <div className="grid gap-2 rounded-2xl bg-white p-1.5 shadow-sm">
+                {availableRoutes.map((option) => {
+                  const copy = routeCopy[option];
+                  const Icon = copy.icon;
+                  const selected = route === option;
+                  return (
+                    <button
+                      key={option}
+                      onClick={() => setRoute(option)}
+                      className={`flex min-h-[72px] items-center gap-3 rounded-xl px-3 text-left transition-colors ${selected ? 'bg-black text-[#CCFF00]' : 'text-gray-700 hover:bg-gray-50'}`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-black">{copy.title}</span>
+                        <span className={`mt-0.5 block text-[11px] ${selected ? 'text-white/70' : 'text-gray-400'}`}>{copy.subtitle}</span>
+                      </span>
+                      {selected && <Check className="h-4 w-4 shrink-0" />}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="rounded-2xl border border-gray-100 bg-white px-4 py-3 text-xs text-gray-500">
-                {route === 'purchase' ? '下一步填写规格、数量、库存和收货方式' : '下一步选择推广渠道和素材，发布后按有效订单结佣'}
+                {selectedCopy.detail}
               </div>
             </div>
 
             <div className="border-t border-gray-100 bg-white p-4">
               <button onClick={continueToRoute} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-black text-sm font-black text-[#CCFF00]">
-                {route === 'purchase' ? <ShoppingCart className="h-4 w-4" /> : <Megaphone className="h-4 w-4" />}
-                {route === 'purchase' ? '继续进货' : '继续推广赚佣'}
+                <SelectedIcon className="h-4 w-4" />
+                继续{selectedCopy.title}
               </button>
             </div>
           </motion.div>

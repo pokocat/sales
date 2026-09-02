@@ -280,36 +280,10 @@ export function AddToCartDialog({ open, onClose, product }: AddToCartDialogProps
 
                   {/* Basic Card Content (Image + Info) */}
                   <div className="flex gap-2">
-                    {/* Left: Image + 准入角标 + 资料徽章 + 4指标（总销/月销/分享/转化）*/}
+                    {/* Left: Image */}
                     <div className="w-32 shrink-0 flex flex-col gap-1">
-                      <div className="aspect-[4/3] bg-gray-100 rounded-lg overflow-hidden relative border border-gray-200 shadow-sm">
+                      <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden relative border border-gray-200 shadow-sm">
                         <ImageWithFallback src={product.image} alt={product.name} className="w-full h-full object-cover" />
-                        {/* 准入评分角标 */}
-                        <div className="absolute top-1 left-1 bg-black text-[#CCFF00] px-1 py-0.5 rounded-[3px] text-[8px] font-black shadow-sm leading-none z-10">
-                          准入 {product.aiScore ?? 99}
-                        </div>
-                      </div>
-                      {/* 资料完整度徽章 */}
-                      <div className="bg-[#CCFF00] text-black px-1 py-0.5 rounded-[4px] text-[9px] font-bold flex items-center justify-center gap-1 w-full text-center leading-tight border border-black/5">
-                        资料 {product.completeness ?? 98}%
-                      </div>
-                      {/* 底部 4 指标：总销/月销/分享/转化 */}
-                      <div className="grid grid-cols-2 gap-x-1 gap-y-1 pt-0.5">
-                        {[
-                          ['总销', (() => {
-                            if (product.salesLabel) return product.salesLabel;
-                            const s = product.sales ?? 15000;
-                            return s > 10000 ? (s / 10000).toFixed(1) + 'w+' : String(s);
-                          })()],
-                          ['月销', String(product.monthlySales ?? Math.round(((product.sales ?? 15000) / 12)))],
-                          ['分享', String(product.shareCount ?? Math.round(((product.sales ?? 15000) * 0.08)))],
-                          ['转化', `${String(product.conversionRate ?? (((product.sales ?? 15000) % 50) / 10 + 2).toFixed(1)).replace(/%$/, '')}%`],
-                        ].map(([label, value]) => (
-                          <div key={label} className="flex items-baseline justify-center gap-0.5 whitespace-nowrap">
-                            <span className="text-[8px] font-medium leading-none text-gray-500">{label}</span>
-                            <span className="font-mono text-[11px] font-black leading-none text-gray-900">{value}</span>
-                          </div>
-                        ))}
                       </div>
                     </div>
 
@@ -494,83 +468,64 @@ export function AddToCartDialog({ open, onClose, product }: AddToCartDialogProps
                             </div>
                           );
                         })()}
-                      </div>
 
-                      {/* 库存与履约能力行 —— 现货/预售 双列 */}
-                      <div className="grid grid-cols-2 gap-2 font-sans mt-1">
-                        {(() => {
-                          const stockVal = product.stock ?? Math.round(((product.sales ?? 15000) * 0.15));
-                          const presaleVal = product.presaleStock ?? product.presaleCount ?? Math.round(((product.sales ?? 15000) * 0.05));
-                          return (
-                            <>
-                              <div className="flex items-center justify-between rounded-[4px] border border-gray-100 bg-gray-50 px-[6px] py-[3px] shadow-sm">
-                                <div className="flex items-center gap-1">
-                                  <span className="text-[10px] font-medium text-gray-500">现货</span>
-                                  <span className="font-mono text-[11px] font-bold leading-none text-black">{stockVal}</span>
+                      {/* ===== Price Section 4列对比 移入右列 · 与图片同一水平条带 ===== */}
+                      {(() => {
+                        const bulkPrice = product.bulkPrice ?? product.sourceOriginalPrice;
+                        const dropshipPrice = product.dropshipPrice;
+                        const commissionVal = product.commission ?? 0;
+                        const commRate = product.commissionRate;
+                        const retailVal = product.retailPrice;
+                        const bulkMarginRaw = product.bulkMargin;
+                        const dropshipMarginRaw = product.dropshipMargin;
+                        const bulkMargin = bulkMarginRaw != null ? Math.max(0, bulkMarginRaw) : (retailVal && bulkPrice && retailVal > 0 ? Math.max(0, Math.round(((retailVal - bulkPrice) / retailVal) * 100)) : null);
+                        const dropshipMargin = dropshipMarginRaw != null ? Math.max(0, dropshipMarginRaw) : (retailVal && dropshipPrice && retailVal > 0 ? Math.max(0, Math.round(((retailVal - dropshipPrice) / retailVal) * 100)) : null);
+                        const commRateSafe = commRate != null ? Math.max(0, commRate) : null;
+                        const priceCells: Array<{ key: string; active: boolean; label: string; price: number | undefined; margin?: number | null; align?: 'start' | 'center' | 'end' }> = [
+                          { key: 'bulk', active: true, label: '进货价', price: bulkPrice, margin: bulkMargin, align: 'start' },
+                          { key: 'drop', active: false, label: '代发价', price: dropshipPrice, margin: dropshipMargin, align: 'center' },
+                          { key: 'cps', active: false, label: 'CPS佣金', price: commissionVal, margin: commRateSafe, align: 'center' },
+                          { key: 'retail', active: false, label: '成交价', price: retailVal, align: 'end' },
+                        ].filter((c) => c.price != null && c.price !== 0 || c.key === 'retail' && c.price != null) as any;
+                        const visibleCnt = priceCells.length || 1;
+                        return (
+                          <div className="grid w-full items-end gap-1 px-0 pt-1"
+                            style={{ gridTemplateColumns: `repeat(${visibleCnt}, minmax(0, 1fr))` }}>
+                            {priceCells.map((cell) => {
+                              const alignClass = cell.align === 'end' ? 'items-end' : cell.align === 'start' ? 'items-start' : 'items-center';
+                              const active = cell.active;
+                              const isRetail = cell.key === 'retail';
+                              return (
+                                <div key={cell.key}
+                                  className={`flex min-w-0 flex-col ${alignClass} gap-0.5 ${
+                                    isRetail ? 'opacity-60' : active ? '' : 'opacity-55'
+                                  }`}>
+                                  <div className={`flex items-center gap-1 mb-0.5 ${cell.align === 'end' ? 'justify-end w-full' : ''}`}>
+                                    {isRetail ? (
+                                      <span className="text-[9px] text-gray-600 leading-none scale-90 mx-[0px] my-[4px] font-bold whitespace-nowrap">{cell.label}</span>
+                                    ) : (
+                                      <>
+                                        <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black] whitespace-nowrap">
+                                          {cell.label}
+                                        </span>
+                                        {cell.margin != null && (
+                                          <span className="text-[7px] font-black bg-black text-[#CCFF00] px-0.5 py-0.5 rounded-[2px] leading-none tracking-tighter">
+                                            {cell.margin}%
+                                          </span>
+                                        )}
+                                      </>
+                                    )}
+                                  </div>
+                                  <span className={`${isRetail ? 'text-[12px] font-bold text-gray-600' : active ? 'font-black text-[15px] text-black' : 'font-bold text-[14px] text-black'} leading-none font-mono ${!isRetail && cell.align === 'start' ? 'tracking-tight' : ''}`}>¥{cell.price}</span>
                                 </div>
-                                <span className="rounded-[2px] bg-[#CCFF00] px-1 py-0.5 text-[8px] font-bold leading-none text-black">24H发货</span>
-                              </div>
-                              <div className="flex items-center justify-between rounded-[4px] border border-dashed border-gray-300 bg-white px-[6px] py-[3px] shadow-sm">
-                                <div className="flex items-center gap-1">
-                                  <span className="text-[10px] font-medium text-gray-500">预售</span>
-                                  <span className="font-mono text-[11px] font-bold leading-none text-black">{presaleVal}</span>
-                                </div>
-                                <span className="rounded-[2px] bg-gray-100 px-1 py-0.5 text-[8px] font-medium leading-none text-gray-500">3-7天发货</span>
-                              </div>
-                            </>
-                          );
-                        })()}
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
                       </div>
                     </div>
                   </div>
-
-                  {/* ===== Price Section 4列对比 对齐ProductCard：进货价/代发价/CPS佣金/成交价 =====
-                       · 标签一律：黄底(#CCFF00)黑字 + 黑边 + shadow-[1px_1px_0_black]
-                       · 利润率徽章：黑底荧光绿%
-                       · 成交价：items-end 右对齐；非激活列 opacity-55 · 激活列（默认激活：进货价·囤货）bg-[#CCFF00]/15 + border + scale */}
-                  {(() => {
-                    const bulkPrice = product.bulkPrice ?? product.sourceOriginalPrice;
-                    const dropshipPrice = product.dropshipPrice;
-                    const commissionVal = product.commission ?? 0;
-                    const commRate = product.commissionRate;
-                    const retailVal = product.retailPrice;
-                    const bulkMargin = product.bulkMargin;
-                    const dropshipMargin = product.dropshipMargin;
-                    const priceCells: Array<{ key: string; active: boolean; label: string; price: number | undefined; margin?: number; align?: 'start' | 'center' | 'end' }> = [
-                      { key: 'bulk', active: true, label: '进货价', price: bulkPrice, margin: bulkMargin, align: 'start' },
-                      { key: 'drop', active: false, label: '代发价', price: dropshipPrice, margin: dropshipMargin, align: 'center' },
-                      { key: 'cps', active: false, label: 'CPS佣金', price: commissionVal, margin: commRate, align: 'center' },
-                      { key: 'retail', active: false, label: '成交价', price: retailVal, align: 'end' },
-                    ].filter((c) => c.price != null && c.price !== 0 || c.key === 'retail' && c.price != null) as any;
-                    const visibleCnt = priceCells.length || 1;
-                    return (
-                      <div className="mt-2 grid w-full items-end gap-1 border-t border-gray-100 pt-2 px-0.5"
-                        style={{ gridTemplateColumns: `repeat(${visibleCnt}, minmax(0, 1fr))` }}>
-                        {priceCells.map((cell) => {
-                          const alignClass = cell.align === 'end' ? 'items-end' : cell.align === 'start' ? 'items-start' : 'items-center';
-                          const active = cell.active;
-                          return (
-                            <div key={cell.key}
-                              className={`flex min-w-0 flex-col ${alignClass} gap-0.5 rounded-xl p-1.5 transition-all ${
-                                active ? 'bg-[#CCFF00]/15 border border-[#CCFF00] shadow-[0_0_0_2px_#CCFF00]/20 scale-[1.02]' : 'opacity-55 hover:opacity-90'
-                              }`}>
-                              <div className={`flex items-center gap-1 mb-0.5 ${cell.align === 'end' ? 'justify-end w-full' : ''}`}>
-                                <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black] whitespace-nowrap">
-                                  {cell.label}
-                                </span>
-                                {cell.margin != null && (
-                                  <span className="text-[7px] font-black bg-black text-[#CCFF00] px-1 py-0.5 rounded-[2px] leading-none">
-                                    {cell.margin}%
-                                  </span>
-                                )}
-                              </div>
-                              <span className="font-black text-black leading-none font-mono text-[14px] tracking-tight">¥{cell.price}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })()}
                 </div>
 
                 {/* SKU选择区域 */}

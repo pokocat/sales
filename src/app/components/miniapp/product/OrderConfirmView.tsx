@@ -248,32 +248,10 @@ export function OrderConfirmView({
 
           {/* Basic Card Content (Image + Info) */}
           <div className="flex gap-2">
-            {/* Left: Image + 准入角标 + 资料徽章 + 4指标 */}
+            {/* Left: Image */}
             <div className="w-32 shrink-0 flex flex-col gap-1">
-              <div className="aspect-[4/3] bg-gray-100 rounded-lg overflow-hidden relative border border-gray-200 shadow-sm">
+              <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden relative border border-gray-200 shadow-sm">
                 <ImageWithFallback src={p.image} alt={p.name} className="w-full h-full object-cover" />
-                {/* 准入评分角标 */}
-                <div className="absolute top-1 left-1 bg-black text-[#CCFF00] px-1 py-0.5 rounded-[3px] text-[8px] font-black shadow-sm leading-none z-10">
-                  准入 {p.aiScore || 99}
-                </div>
-              </div>
-              {/* 资料完整度徽章 */}
-              <div className="bg-[#CCFF00] text-black px-1 py-0.5 rounded-[4px] text-[9px] font-bold flex items-center justify-center gap-1 w-full text-center leading-tight border border-black/5">
-                资料 {p.completeness || p.completenessScore || 98}%
-              </div>
-              {/* 底部 4 指标：总销/月销/分享/转化 */}
-              <div className="grid grid-cols-2 gap-x-1 gap-y-1 pt-0.5">
-                {[
-                  ['总销', totalSalesLabel],
-                  ['月销', String(monthlySales)],
-                  ['分享', String(shareCount)],
-                  ['转化', conversionRate],
-                ].map(([label, value]) => (
-                  <div key={label} className="flex items-baseline justify-center gap-0.5 whitespace-nowrap">
-                    <span className="text-[8px] font-medium leading-none text-gray-500">{label}</span>
-                    <span className="font-mono text-[11px] font-black leading-none text-gray-900">{value}</span>
-                  </div>
-                ))}
               </div>
             </div>
 
@@ -427,67 +405,47 @@ export function OrderConfirmView({
                     </div>
                   );
                 })()}
-              </div>
 
-              {/* 库存与履约能力行 —— 现货/预售 双列 */}
-              <div className="grid grid-cols-2 gap-2 font-sans mt-1">
-                <div className="flex items-center justify-between rounded-[4px] border border-gray-100 bg-gray-50 px-[6px] py-[3px] shadow-sm">
-                  <div className="flex items-center gap-1">
-                    <span className="text-[10px] font-medium text-gray-500">现货</span>
-                    <span className="font-mono text-[11px] font-bold leading-none text-black">{stockVal}</span>
-                  </div>
-                  <span className="rounded-[2px] bg-[#CCFF00] px-1 py-0.5 text-[8px] font-bold leading-none text-black">24H发货</span>
-                </div>
-                <div className="flex items-center justify-between rounded-[4px] border border-dashed border-gray-300 bg-white px-[6px] py-[3px] shadow-sm">
-                  <div className="flex items-center gap-1">
-                    <span className="text-[10px] font-medium text-gray-500">预售</span>
-                    <span className="font-mono text-[11px] font-bold leading-none text-black">{presaleVal}</span>
-                  </div>
-                  <span className="rounded-[2px] bg-gray-100 px-1 py-0.5 text-[8px] font-medium leading-none text-gray-500">3-7天发货</span>
-                </div>
+              {/* ===== Price Section 移入右列 · 与图片同一水平条带 ===== */}
+              <div
+                className="grid w-full items-end gap-1 px-0 pt-1"
+                style={{ gridTemplateColumns: `repeat(${Math.max(visiblePriceCount, 1)}, minmax(0, 1fr))` }}
+              >
+                {visiblePrices.map(([key, price, margin, label, isActive]) => {
+                  const isRetail = key === 'retail';
+                  const marginSafe = margin != null ? Math.max(0, margin) : null;
+                  if (isRetail) {
+                    return (
+                      <div key={key} className="flex min-w-0 flex-col items-end gap-0.5 opacity-60">
+                        <span className="text-[9px] text-gray-600 leading-none scale-90 mx-[0px] my-[4px] font-bold whitespace-nowrap">{label}</span>
+                        <span className="text-[12px] font-bold text-gray-600 leading-none font-mono">¥{price}</span>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div
+                      key={key}
+                      className={`flex min-w-0 flex-col ${key === 'bulk' ? 'items-start' : 'items-center'} gap-0.5 ${
+                        isActive ? '' : 'opacity-55'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1 mb-0.5">
+                        <span
+                          className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black] whitespace-nowrap"
+                        >{label}</span>
+                        {marginSafe != null && (
+                          <span className="text-[7px] font-bold bg-black text-[#CCFF00] px-0.5 py-0.5 rounded-[2px] leading-none tracking-tighter">
+                            {marginSafe}%
+                          </span>
+                        )}
+                      </div>
+                      <span className={`leading-none font-mono ${key === 'bulk' ? 'tracking-tight' : ''} ${isActive ? 'font-black text-[15px] text-black' : 'font-bold text-[14px] text-black'}`}>¥{price}</span>
+                    </div>
+                  );
+                })}
+              </div>
               </div>
             </div>
-          </div>
-
-          {/* ===== Price Section - 4列对比 · 严格对齐 ProductCard supply 主卡 + QSD：=====
-             · 统一：标签一律黄底黑字 + 黑边 + 1px黑阴影；激活列bg+scale+border
-             · 成交价：items-end 右对齐；移除CPS项下多余的"可转品/纯佣金"角标
-          ==================================================================== */}
-          <div
-            className="mt-2 grid w-full items-end gap-1 border-t border-gray-100 pt-2 px-0.5"
-            style={{ gridTemplateColumns: `repeat(${Math.max(visiblePriceCount, 1)}, minmax(0, 1fr))` }}
-          >
-            {visiblePrices.map(([key, price, margin, label, isActive]) => {
-              const isRetail = key === 'retail';
-              if (isRetail) {
-                return (
-                  <div key={key} className="flex min-w-0 flex-col items-end gap-0.5 opacity-60">
-                    <span className="text-[9px] text-gray-600 leading-none scale-90 mx-[0px] my-[4px] font-bold whitespace-nowrap">{label}</span>
-                    <span className="text-[12px] font-bold text-gray-600 leading-none font-mono">¥{price}</span>
-                  </div>
-                );
-              }
-              return (
-                <div
-                  key={key}
-                  className={`flex min-w-0 flex-col ${key === 'bulk' ? 'items-start' : 'items-center'} ${key === 'bulk' && isActive ? '-mx-1.5' : ''} gap-0.5 rounded-xl p-1.5 transition-all ${
-                    isActive ? 'bg-[#CCFF00]/15 border border-[#CCFF00] shadow-[0_0_0_2px_#CCFF00]/20 scale-[1.02]' : 'opacity-55 hover:opacity-90'
-                  }`}
-                >
-                  <div className="flex items-center gap-1 mb-0.5">
-                    <span
-                      className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[1px_1px_0_black] whitespace-nowrap"
-                    >{label}</span>
-                    {margin != null && (
-                      <span className="text-[7px] font-bold bg-black text-[#CCFF00] px-0.5 py-0.5 rounded-[2px] leading-none tracking-tighter">
-                        {margin}%
-                      </span>
-                    )}
-                  </div>
-                  <span className={`font-black leading-none font-mono ${isActive ? 'text-[15px] text-black' : 'text-[14px] text-black'}`}>¥{price}</span>
-                </div>
-              );
-            })}
           </div>
 
           {/* 订单模式摘要：当前结算方式 & 数量（SSOT 金额展示） — 追加在商品卡尾部 */}

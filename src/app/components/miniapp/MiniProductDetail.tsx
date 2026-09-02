@@ -622,10 +622,6 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
           {isAuthBlocked && (
             <div className="absolute inset-0 bg-gray-100/45 backdrop-grayscale-[0.2]" />
           )}
-          <div className="absolute bottom-3 left-4 bg-black/80 backdrop-blur-md text-[#CCFF00] px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg border border-[#CCFF00]/20">
-            <Zap className="w-3.5 h-3.5 fill-current" />
-            <span className="text-xs font-black italic">{auditMode ? `准入 ${auditMode.score}` : `AI 严选指数 ${product.aiAnalysis.score}`}</span>
-          </div>
           {activeMediaGroup && activeMediaGroup.items.length > 1 && (
             <div className="absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-176px)] -translate-x-1/2 items-center gap-1.5 overflow-x-auto rounded-xl border border-white/30 bg-black/75 p-1.5 shadow-lg backdrop-blur-md no-scrollbar">
               {activeMediaGroup.items.map((item, index) => (
@@ -961,64 +957,8 @@ export function MiniProductDetail({ productId, productData, onBack, onAuthAction
            </div>
 
            <div className="flex flex-col gap-2">
-              <div className="grid grid-cols-2 gap-2">
-                 <div className="bg-gray-50 flex items-center justify-between rounded-[6px] border border-gray-100 p-2 shadow-sm">
-                     <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] text-gray-500 font-medium">现货库存</span>
-                        <span className="font-bold text-black text-[14px] leading-none font-mono">
-                           {product.stats.stock || (product.stats.salesNumber * 0.15).toFixed(0)}
-                        </span>
-                     </div>
-                     <span className="text-[10px] text-black bg-[#CCFF00] px-1.5 py-0.5 rounded-[4px] font-bold border border-black/5 shadow-sm">
-                        24H发货
-                     </span>
-                 </div>
-                 <div className="bg-white flex items-center justify-between rounded-[6px] border border-dashed border-gray-300 p-2 shadow-sm">
-                     <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] text-gray-500 font-medium">预售库存</span>
-                        <span className="font-bold text-gray-900 text-[14px] leading-none font-mono">
-                           {product.stats.presale || (product.stats.salesNumber * 0.05).toFixed(0)}
-                        </span>
-                     </div>
-                     <span className="text-[10px] text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded-[4px] font-medium">
-                        3-7天发货
-                     </span>
-                 </div>
-              </div>
 
-              <div className="bg-gray-50/50 rounded-lg p-3 border border-gray-100/50">
-                 <div className="flex items-center gap-1.5 mb-2">
-                    <BarChart3 className="w-3.5 h-3.5 text-gray-400" />
-                    <span className="text-[11px] font-bold text-gray-900">全网数据分析</span>
-                 </div>
-                 
-                 <div className="grid grid-cols-4 divide-x divide-gray-200/50">
-                     <div className="flex flex-col items-center gap-1 px-1">
-                         <span className="text-[10px] text-gray-400">总销量</span>
-                         <span className="font-bold text-gray-900 text-[13px] font-mono leading-none">
-                            {product.stats.sales}
-                         </span>
-                     </div>
-                     <div className="flex flex-col items-center gap-1 px-1">
-                         <span className="text-[10px] text-gray-400">月销量</span>
-                         <span className="font-bold text-gray-900 text-[13px] font-mono leading-none">
-                            {(product.stats.salesNumber / 12).toFixed(0)}
-                         </span>
-                     </div>
-                     <div className="flex flex-col items-center gap-1 px-1">
-                         <span className="text-[10px] text-gray-400">分享数</span>
-                         <span className="font-bold text-gray-900 text-[13px] font-mono leading-none">
-                            {(product.stats.salesNumber * 0.08).toFixed(0)}
-                         </span>
-                     </div>
-                     <div className="flex flex-col items-center gap-1 px-1">
-                         <span className="text-[10px] text-gray-400">转化率</span>
-                         <span className="font-bold text-[#CCFF00] bg-black px-1 rounded-[2px] text-[12px] font-mono leading-tight">
-                            {((product.stats.salesNumber % 50) / 10 + 2).toFixed(1)}%
-                         </span>
-                     </div>
-                 </div>
-              </div>
+
            </div>
         </div>
 

@@ -305,7 +305,7 @@ export function ListingConfigPanel({ open, onClose, product, focusTab, onSave }:
                             onClick={() => setCpsClassify('convertible')}
                             className={`rounded-xl border px-3 py-2.5 text-left transition-all ${
                               cpsClassify === 'convertible'
-                                ? 'border-black bg-[#F7FFE8] shadow-[0_1px_0_#000]'
+                                ? 'border-black bg-[#F7FFE8]'
                                 : 'border-gray-200 bg-white text-gray-500'
                             }`}
                           >
@@ -324,7 +324,7 @@ export function ListingConfigPanel({ open, onClose, product, focusTab, onSave }:
                             onClick={() => setCpsClassify('pure_external')}
                             className={`rounded-xl border px-3 py-2.5 text-left transition-all ${
                               cpsClassify === 'pure_external'
-                                ? 'border-black bg-[#F3F0FF] shadow-[0_1px_0_#000]'
+                                ? 'border-black bg-[#F3F0FF]'
                                 : 'border-gray-200 bg-white text-gray-500'
                             }`}
                           >

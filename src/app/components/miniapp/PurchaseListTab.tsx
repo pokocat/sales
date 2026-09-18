@@ -87,6 +87,7 @@ export function PurchaseListTab({
           setActiveTab={setActiveTab}
           handleAuthAction={handleAuthAction}
           hasBoundChannels={hasBoundChannels}
+          role={role}
         />
       )}
 
@@ -96,6 +97,7 @@ export function PurchaseListTab({
           enrichedProducts={enrichedProducts}
           handleQuickSelect={handleQuickSelect}
           setActiveTab={setActiveTab}
+          role={role}
         />
       )}
 
@@ -106,6 +108,7 @@ export function PurchaseListTab({
           favoriteIds={favoriteIds}
           handleQuickSelect={handleQuickSelect}
           setActiveTab={setActiveTab}
+          role={role}
         />
       )}
 
@@ -117,6 +120,7 @@ export function PurchaseListTab({
           setFavoriteIds={setFavoriteIds}
           handleQuickSelect={handleQuickSelect}
           setActiveTab={setActiveTab}
+          role={role}
         />
       )}
 
@@ -129,6 +133,7 @@ export function PurchaseListTab({
           setActiveTab={setActiveTab}
           handleAuthAction={handleAuthAction}
           hasBoundChannels={hasBoundChannels}
+          role={role}
         />
       )}
 
@@ -148,6 +153,7 @@ export function PurchaseListTab({
           favoriteIds={favoriteIds}
           handleQuickSelect={handleQuickSelect}
           setActiveTab={setActiveTab}
+          role={role}
         />
       )}
 
@@ -162,6 +168,7 @@ export function PurchaseListTab({
           procurementOrdersList={procurementOrdersList}
           handleViewOrderDetail={handleViewOrderDetail}
           onNavigate={onNavigate}
+          role={role}
         />
       )}
     </div>
@@ -215,7 +222,7 @@ function ListedSubTab({ enrichedProducts, setActiveTab, onNavigate }: any) {
   );
 }
 
-function AllListSubTab({ enrichedProducts, favoriteIds, handleQuickSelect, setActiveTab }: any) {
+function AllListSubTab({ enrichedProducts, favoriteIds, handleQuickSelect, setActiveTab, role }: any) {
   const candidateProducts = enrichedProducts.filter((p: any) =>
     favoriteIds.includes(p.id) || p.isPending || p.myStock > 0 || p.needsAuth || p.authStatus === "authorized"
   );
@@ -274,7 +281,7 @@ function AllListSubTab({ enrichedProducts, favoriteIds, handleQuickSelect, setAc
   );
 }
 
-function AuthorizedSubTab({ enrichedProducts, favoriteIds, handleQuickSelect, setActiveTab }: any) {
+function AuthorizedSubTab({ enrichedProducts, favoriteIds, handleQuickSelect, setActiveTab, role }: any) {
   const authorizedProducts = enrichedProducts.filter((p: any) => p.needsAuth && p.authStatus === "authorized");
 
   if (authorizedProducts.length === 0) {
@@ -329,7 +336,7 @@ function AuthorizedSubTab({ enrichedProducts, favoriteIds, handleQuickSelect, se
   );
 }
 
-function UnauthorizedSubTab({ enrichedProducts, handleQuickSelect, setActiveTab }: any) {
+function UnauthorizedSubTab({ enrichedProducts, handleQuickSelect, setActiveTab, role }: any) {
   const unauthorizedProducts = enrichedProducts.filter((p: any) => p.needsAuth && p.authStatus !== "authorized");
 
   if (unauthorizedProducts.length === 0) {
@@ -392,6 +399,7 @@ function FavoritedSubTab({
   setFavoriteIds,
   handleQuickSelect,
   setActiveTab,
+  role,
 }: any) {
   const favoritedProducts = enrichedProducts.filter((p: any) =>
     favoriteIds.includes(p.id)
@@ -558,6 +566,7 @@ function PurchasedSubTab({
   procurementOrdersList,
   handleViewOrderDetail,
   onNavigate,
+  role,
 }: any) {
   const purchasedProducts = enrichedProducts.filter((p: any) => p.myStock > 0);
   const { incrementCartCount } = useCartBadge();
@@ -741,7 +750,7 @@ function PurchasedSubTab({
 }
 
 // 购物车子Tab组件
-function CartSubTab({ enrichedProducts, favoriteIds, handleQuickSelect, setActiveTab }: any) {
+function CartSubTab({ enrichedProducts, favoriteIds, handleQuickSelect, setActiveTab, role }: any) {
   const [selectedItems, setSelectedItems] = React.useState<string[]>([]);
   const [cartItems, setCartItems] = React.useState<any[]>([]);
   
@@ -993,6 +1002,7 @@ function PendingSubTab({
   setActiveTab,
   handleAuthAction,
   hasBoundChannels,
+  role,
 }: any) {
   // 待上架商品列表（这里暂时使用示例数据，实际应该从状态管理获取）
   const pendingProducts = enrichedProducts.filter((p: any) => p.isPending);

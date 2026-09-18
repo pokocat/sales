@@ -1,8 +1,15 @@
 import { type ReactNode, useState } from "react";
-import { ArrowLeft, TrendingUp, Users, Package, DollarSign, BarChart3, Calendar, Trophy, Target, ChevronRight, Globe, ShoppingCart, Plus, Layout, Box, Layers, User, Zap, ImageIcon, Clock, FileText, AlertCircle, Database, Sparkles, Wallet, Check, TrendingDown, Activity, Share2, Copy, Download, Eye, MessageCircle, Play, Search, Filter, X, Send, Wand2 } from "lucide-react";
+import { ArrowLeft, TrendingUp, Users, Package, DollarSign, BarChart3, Calendar, Trophy, Target, ChevronRight, Globe, ShoppingCart, Plus, Layout, Box, Layers, User, Zap, ImageIcon, Clock, FileText, AlertCircle, Database, Sparkles, Wallet, Check, TrendingDown, Activity, Share2, Copy, Download, Eye, MessageCircle, Play, Search, Filter, X, Send, Wand2, Monitor } from "lucide-react";
 import { toast } from "sonner";
 import { TemplateManager, SystemTemplate } from "./TemplateManager";
 import { AIConfigCenterModal } from "./AIConfigCenterModal";
+import {
+  CPS_CHANNEL_LABELS,
+  readCpsChannelAccounts,
+  saveCpsChannelAccounts,
+  type CpsChannelAccount,
+  type CpsIdentityType,
+} from "./cpsAccountBinding";
 
 // 代理管理页面 - 优化版赛博朋克风格
 export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
@@ -592,7 +599,7 @@ export function MiniOrderProcessing({ onBack, onNavigateToPurchase }: {
                     });
                   }
                 }}
-                className="mt-2 w-full h-10 rounded-xl bg-[#CCFF00] text-black text-[12px] font-black shadow-[0_2px_0_#000] active:scale-[0.98] transition-all flex items-center justify-center gap-1.5"
+                className="mt-2 w-full h-10 rounded-xl bg-black text-[#CCFF00] text-[12px] font-black shadow-[0_2px_0_#000] active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 border border-black hover:bg-gray-900"
               >
                 <ShoppingCart className="w-4 h-4" />
                 批量去囤货（{cpsUpgradeCandidates.length} 个 SKU）
@@ -1901,7 +1908,7 @@ export function MiniMarketingMaterials({ onBack }: { onBack: () => void }) {
 }
 
 export function MiniPlatformConfig({ onBack }: { onBack: () => void }) {
-  const [activeTab, setActiveTab] = useState<'home' | 'theme' | 'modules'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'theme' | 'modules' | 'cps'>('home');
   const [activeTheme, setActiveTheme] = useState('赛博荧光');
   const [showLayoutPanel, setShowLayoutPanel] = useState(false);
   const [selectedLayoutBlock, setSelectedLayoutBlock] = useState('品牌与搜索');
@@ -1911,25 +1918,42 @@ export function MiniPlatformConfig({ onBack }: { onBack: () => void }) {
     { name: "招商入口", desc: "代理申请、邀请码和规则说明", enabled: true },
     { name: "内容素材区", desc: "推广素材、课程和公告", enabled: false },
   ]);
+  const [cpsAccounts, setCpsAccounts] = useState<CpsChannelAccount[]>(() => readCpsChannelAccounts());
+  const [bindingIdentity, setBindingIdentity] = useState<CpsIdentityType | null>(null);
+  const [bindingName, setBindingName] = useState("");
+  const [bindingId, setBindingId] = useState("");
+
+  const bindWechatAccount = () => {
+    if (!bindingIdentity || !bindingName.trim() || !bindingId.trim()) {
+      toast.error("请填写身份、账号名称和账号 ID");
+      return;
+    }
+    const account: CpsChannelAccount = {
+      id: `wechat-${Date.now()}`,
+      channel: "wechat_shop",
+      identityType: bindingIdentity,
+      accountName: bindingName.trim(),
+      accountId: bindingId.trim(),
+      authorizationStatus: "active",
+      relationChainStatus: "valid",
+      permissionScopes: ["relation_chain:create", "commission:write", "order:read"],
+      expiresAt: "2027-09-03",
+      isDefault: !cpsAccounts.some((item) => item.channel === "wechat_shop" && item.isDefault),
+    };
+    const next = [...cpsAccounts, account];
+    setCpsAccounts(next);
+    saveCpsChannelAccounts(next);
+    setBindingIdentity(null);
+    setBindingName("");
+    setBindingId("");
+    toast.success("微信小店 CPS 账号已绑定，关系链与佣金权限已生效");
+  };
 
   return (
     <div className="h-full bg-[#F5F7F9] flex flex-col">
       <div className="bg-[#CCFF00] relative overflow-hidden rounded-b-[28px] px-4 pt-4 pb-5">
         <div className="absolute right-[-30px] top-[-40px] h-28 w-28 rounded-full bg-white/50 blur-3xl" />
-        <div className="relative z-10 flex items-center gap-3">
-          <button onClick={onBack} className="flex h-10 w-10 items-center justify-center rounded-2xl bg-black text-[#CCFF00] active:bg-gray-900">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div>
-            <h1 className="text-[20px] font-black leading-none text-black">平台装修</h1>
-            <p className="mt-1 text-[10px] font-black uppercase tracking-[0.12em] text-black/45">Storefront Decoration</p>
-          </div>
-          <button onClick={() => toast.success("装修配置已保存")} className="ml-auto rounded-full bg-black px-3 py-2 text-[10px] font-black text-[#CCFF00]">
-            保存
-          </button>
-        </div>
-
-        <div className="relative z-10 mt-4 rounded-[22px] bg-black p-4 text-white">
+        <div className="relative z-10 rounded-[22px] bg-black p-4 text-white">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-[10px] font-black text-white/45">当前装修方案</div>
@@ -1961,6 +1985,7 @@ export function MiniPlatformConfig({ onBack }: { onBack: () => void }) {
             { id: "home", label: "首页" },
             { id: "theme", label: "主题" },
             { id: "modules", label: "模块" },
+            { id: "cps", label: "CPS账号" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1990,6 +2015,14 @@ export function MiniPlatformConfig({ onBack }: { onBack: () => void }) {
                   </div>
                 ))}
               </div>
+            </div>
+            <div className={`flex items-center gap-3 rounded-[22px] border p-3 shadow-sm ${cpsAccounts.some((item) => item.channel === "wechat_shop" && item.authorizationStatus === "active" && item.relationChainStatus === "valid") ? "border-[#CCFF00] bg-[#F7FFE8]" : "border-orange-200 bg-white"}`}>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-black text-[10px] font-black text-[#CCFF00]">CPS</div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px] font-black text-gray-950">微信小店 CPS 账号</div>
+                <div className="mt-1 text-[10px] font-bold text-gray-500">{cpsAccounts.some((item) => item.channel === "wechat_shop" && item.authorizationStatus === "active" && item.relationChainStatus === "valid") ? "关系链有效 · 可配置佣金与发布" : "未绑定 MCN / 团长账号 · 暂不能发布微信 CPS"}</div>
+              </div>
+              <button onClick={() => setActiveTab("cps")} className="shrink-0 rounded-full bg-black px-3 py-2 text-[10px] font-black text-[#CCFF00]">{cpsAccounts.some((item) => item.channel === "wechat_shop") ? "管理" : "去绑定"}</button>
             </div>
             <button onClick={() => setShowLayoutPanel(true)} className="h-12 w-full rounded-2xl bg-black text-[13px] font-black text-[#CCFF00]">
               调整首页布局
@@ -2032,6 +2065,58 @@ export function MiniPlatformConfig({ onBack }: { onBack: () => void }) {
                 </button>
               </div>
             ))}
+          </div>
+        )}
+
+        {activeTab === "cps" && (
+          <div className="space-y-3">
+            <div className="rounded-[22px] bg-black p-4 text-white shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[15px] font-black">渠道账号与关系链</div>
+                  <div className="mt-1 text-[10px] font-bold text-white/55">平台 CPS 发布前必须绑定有效 MCN 或团长账号</div>
+                </div>
+                <div className={`rounded-full px-2 py-1 text-[9px] font-black ${cpsAccounts.some((item) => item.channel === "wechat_shop" && item.authorizationStatus === "active" && item.relationChainStatus === "valid") ? "bg-[#CCFF00] text-black" : "bg-white/10 text-white/60"}`}>
+                  {cpsAccounts.filter((item) => item.channel === "wechat_shop").length ? "微信已绑定" : "微信未绑定"}
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-white/10 p-2"><div className="text-[9px] text-white/45">已绑定账号</div><div className="mt-1 text-[16px] font-black">{cpsAccounts.length}</div></div>
+                <div className="rounded-xl bg-white/10 p-2"><div className="text-[9px] text-white/45">有效关系链</div><div className="mt-1 text-[16px] font-black">{cpsAccounts.filter((item) => item.relationChainStatus === "valid").length}</div></div>
+                <div className="rounded-xl bg-white/10 p-2"><div className="text-[9px] text-white/45">可配佣金</div><div className="mt-1 text-[16px] font-black">{cpsAccounts.filter((item) => item.permissionScopes.includes("commission:write")).length}</div></div>
+              </div>
+            </div>
+
+            {cpsAccounts.map((account) => (
+              <div key={account.id} className="rounded-[22px] bg-white p-4 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2"><div className="text-[14px] font-black text-gray-950">{account.accountName}</div><span className="rounded-full bg-[#F1FFD0] px-2 py-0.5 text-[9px] font-black text-[#557400]">{account.identityType === "mcn" ? "MCN" : "团长"}</span></div>
+                    <div className="mt-1 text-[10px] font-bold text-gray-400">{CPS_CHANNEL_LABELS[account.channel]} · {account.accountId}</div>
+                  </div>
+                  <span className="rounded-full bg-[#CCFF00] px-2 py-1 text-[9px] font-black text-black">关系链有效</span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 text-[10px] font-bold">
+                  <div className="rounded-xl bg-[#F7F9FB] p-2"><div className="text-gray-400">账号权限</div><div className="mt-1 text-gray-900">可生成关系链 · 可配佣金</div></div>
+                  <div className="rounded-xl bg-[#F7F9FB] p-2"><div className="text-gray-400">授权有效期</div><div className="mt-1 text-gray-900">至 {account.expiresAt}</div></div>
+                </div>
+              </div>
+            ))}
+
+            {bindingIdentity ? (
+              <div className="rounded-[22px] border border-[#CCFF00] bg-[#F7FFE8] p-4">
+                <div className="text-[13px] font-black text-gray-950">绑定微信小店 CPS 账号</div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  {[{ id: "mcn" as const, label: "MCN 身份" }, { id: "leader" as const, label: "团长身份" }].map((identity) => <button key={identity.id} onClick={() => setBindingIdentity(identity.id)} className={`h-10 rounded-xl text-[11px] font-black ${bindingIdentity === identity.id ? "bg-black text-[#CCFF00]" : "bg-white text-gray-500 border border-gray-200"}`}>{identity.label}</button>)}
+                </div>
+                <input value={bindingName} onChange={(event) => setBindingName(event.target.value)} placeholder="账号名称" className="mt-3 h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-[11px] font-bold outline-none" />
+                <input value={bindingId} onChange={(event) => setBindingId(event.target.value)} placeholder="MCN/团长账号 ID" className="mt-2 h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-[11px] font-bold outline-none" />
+                <div className="mt-2 rounded-xl bg-white px-3 py-2 text-[10px] font-bold text-gray-500">模拟授权校验：将开通关系链创建、佣金配置和订单归因权限。</div>
+                <button onClick={bindWechatAccount} className="mt-3 h-11 w-full rounded-xl bg-black text-[12px] font-black text-[#CCFF00]">完成授权并绑定</button>
+              </div>
+            ) : (
+              <button onClick={() => setBindingIdentity("mcn")} className="h-12 w-full rounded-2xl bg-black text-[13px] font-black text-[#CCFF00]">绑定微信小店 CPS 账号</button>
+            )}
           </div>
         )}
       </div>

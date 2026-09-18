@@ -24,6 +24,8 @@ import {
   MoreVertical,
   Printer,
   Share2,
+  LayoutGrid,
+  Layers,
 } from "lucide-react";
 import { toast } from 'sonner';
 
@@ -137,9 +139,51 @@ interface MyOrdersTabProps {
     selectedOrders: string[];
     setSelectedOrders: React.Dispatch<React.SetStateAction<string[]>>;
   };
+  onGoToProducts?: () => void;
 }
 
-export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders, controls }: MyOrdersTabProps) {
+/* ── 订单详情弹窗共用子组件：金额明细行（白卡风格，对齐QSD Footer数字规格） ───────── */
+function Row({ label, value, highlight }: { label: string; value: string; highlight?: "white" | "neon" }) {
+  const rawNumber = value.replace(/^¥/, "");
+  if (highlight === "neon") {
+    return (
+      <div className="flex items-center justify-between">
+        {/* 标签：截图同款 inline pill tag bg-[#F6FFE3] text-[#507300] rounded-[4px] px-1 */}
+        <span className="inline-flex items-center rounded-[4px] bg-[#F6FFE3] px-1.5 py-0.5 text-[10px] font-black text-[#507300] leading-none border border-[#CCFF00]/40">{label}</span>
+        {/* 核心高亮胶囊：黑底霓虹绿字+硬投影（截图ProductCard同款规格，主UI保留） */}
+        <span className="inline-flex items-baseline gap-1 rounded-[6px] bg-black px-2 py-0.5 border border-[#CCFF00]/60 shadow-[0_2px_0_#000]">
+          <span className="text-[10px] font-bold text-[#CCFF00] leading-none">¥</span>
+          <span className="text-[15px] font-black text-[#CCFF00] font-mono leading-none tracking-tight">{rawNumber}</span>
+        </span>
+      </div>
+    );
+  }
+  if (highlight === "white") {
+    return (
+      <div className="flex items-center justify-between">
+        {/* 标签：gray inline pill tag */}
+        <span className="inline-flex items-center rounded-[4px] bg-gray-100 px-1.5 py-0.5 text-[10px] font-black text-gray-700 leading-none border border-gray-200">{label}</span>
+        {/* 白→黑数字：bg-gray-50浅灰实底盒 + 纯黑字（对齐QSD Footer L3345数字规格） */}
+        <span className="inline-flex items-baseline gap-1 rounded-[6px] bg-gray-50 border border-gray-200 px-2.5 py-1">
+          <span className="text-[10px] font-bold text-gray-500 leading-none">¥</span>
+          <span className="text-[15px] font-black text-gray-950 font-mono leading-none tracking-tight">{rawNumber}</span>
+        </span>
+      </div>
+    );
+  }
+  /* 默认行：浅灰底纯文字（QSK汇总信息 L3342 bg-gray-50 同款节奏） */
+  return (
+    <div className="flex items-center justify-between rounded-xl bg-gray-50 px-2.5 py-1.5 border border-gray-100">
+      <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide leading-none">{label}</span>
+      <span className="inline-flex items-baseline gap-0.5 text-[12px] font-black text-gray-800">
+        <span className="text-[10px] text-gray-500">¥</span>
+        <span className="font-mono leading-none">{rawNumber}</span>
+      </span>
+    </div>
+  );
+}
+
+export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders, controls, onGoToProducts }: MyOrdersTabProps) {
   const [localOrderType, setLocalOrderType] = useState<"todo" | "all" | "procurement" | "sales" | "subordinate">("all");
   const [localFilterStatus, setLocalFilterStatus] = useState<string>("all");
   const [localFilterTags, setLocalFilterTags] = useState<string[]>([]);
@@ -444,32 +488,32 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
             ? "待处理"
             : "全部订单";
 
-  // 进货订单状态配置
+  // 进货订单状态配置 —— 黑白绿3档：黑=待行动 / 浅绿=推进中 / 实心绿=就绪完成 / 灰=关闭
   const procurementStatusConfig: Record<string, { text: string; color: string; icon: any }> = {
-    pending: { text: "待确认", color: "text-orange-600 bg-orange-50", icon: Clock },
-    confirmed: { text: "已确认", color: "text-blue-600 bg-blue-50", icon: CheckCircle2 },
-    in_transit: { text: "运输中", color: "text-purple-600 bg-purple-50", icon: Truck },
-    arrived: { text: "已到货", color: "text-green-600 bg-green-50", icon: Package },
-    cancelled: { text: "已取消", color: "text-gray-600 bg-gray-50", icon: XCircle },
+    pending: { text: "待确认", color: "bg-black text-[#CCFF00]", icon: Clock },
+    confirmed: { text: "已确认", color: "bg-[#F1FFD1] text-[#507300]", icon: CheckCircle2 },
+    in_transit: { text: "运输中", color: "bg-[#F1FFD1] text-[#507300]", icon: Truck },
+    arrived: { text: "已到货", color: "bg-[#CCFF00] text-black", icon: Package },
+    cancelled: { text: "已取消", color: "bg-gray-100 text-gray-500", icon: XCircle },
   };
 
-  // 销售订单状态配置
+  // 销售订单状态配置 —— 黑白绿3档
   const salesStatusConfig: Record<string, { text: string; color: string; icon: any }> = {
-    pending: { text: "待发货", color: "text-orange-600 bg-orange-50", icon: Clock },
-    "awaiting-decision": { text: "待发货决策", color: "text-yellow-600 bg-yellow-50", icon: AlertCircle },
-    "awaiting-stock": { text: "待补货", color: "text-red-600 bg-red-50", icon: Box },
-    shipped: { text: "已发货", color: "text-blue-600 bg-blue-50", icon: Truck },
-    delivered: { text: "已送达", color: "text-purple-600 bg-purple-50", icon: Package },
-    completed: { text: "已完成", color: "text-green-600 bg-green-50", icon: CheckCircle2 },
+    pending: { text: "待发货", color: "bg-black text-[#CCFF00]", icon: Clock },
+    "awaiting-decision": { text: "待发货决策", color: "bg-black text-[#CCFF00]", icon: AlertCircle },
+    "awaiting-stock": { text: "待补货", color: "bg-black text-[#CCFF00]", icon: Box },
+    shipped: { text: "已发货", color: "bg-[#F1FFD1] text-[#507300]", icon: Truck },
+    delivered: { text: "已送达", color: "bg-[#F1FFD1] text-[#507300]", icon: Package },
+    completed: { text: "已完成", color: "bg-[#CCFF00] text-black", icon: CheckCircle2 },
   };
 
-  // 下级订单状态配置
+  // 下级订单状态配置 —— 黑白绿3档
   const subordinateStatusConfig: Record<string, { text: string; color: string; icon: any }> = {
-    pending: { text: "待确认", color: "text-orange-600 bg-orange-50", icon: Clock },
-    confirmed: { text: "已确认", color: "text-blue-600 bg-blue-50", icon: CheckCircle2 },
-    "forwarded-to-superior": { text: "已递交上级", color: "text-purple-600 bg-purple-50", icon: TrendingUp },
-    completed: { text: "已完成", color: "text-green-600 bg-green-50", icon: CheckCircle2 },
-    rejected: { text: "已拒绝", color: "text-red-600 bg-red-50", icon: XCircle },
+    pending: { text: "待确认", color: "bg-black text-[#CCFF00]", icon: Clock },
+    confirmed: { text: "已确认", color: "bg-[#F1FFD1] text-[#507300]", icon: CheckCircle2 },
+    "forwarded-to-superior": { text: "已递交上级", color: "bg-[#F1FFD1] text-[#507300]", icon: TrendingUp },
+    completed: { text: "已完成", color: "bg-[#CCFF00] text-black", icon: CheckCircle2 },
+    rejected: { text: "已拒绝", color: "bg-gray-100 text-gray-500", icon: XCircle },
   };
 
   // 订单标签配置
@@ -589,7 +633,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           <div className="flex gap-2">
             <div className="w-16 shrink-0">
               <div className="mini-order-image">
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400">
+                <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400">
                   <Package className="w-4 h-4 mb-0.5" />
                   <span className="text-[9px] font-bold leading-tight">暂无商品图</span>
                 </div>
@@ -738,7 +782,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
     const statusInfo = salesStatusConfig[order.status];
     const StatusIcon = statusInfo.icon;
     const priorityInfo = getPriorityConfig(order.priority);
-    const sourceInfo = { text: "自销订单", color: "bg-green-50 text-green-700" };
+    const sourceInfo = { text: "销售订单", color: "bg-green-50 text-green-700" };
 
     return (
       <motion.div
@@ -805,7 +849,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           <div className="flex gap-2">
             <div className="w-16 shrink-0">
               <div className="mini-order-image">
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400">
+                <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400">
                   <Package className="w-4 h-4 mb-0.5" />
                   <span className="text-[9px] font-bold leading-tight">暂无商品图</span>
                 </div>
@@ -1059,7 +1103,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           <div className="flex gap-2">
             <div className="w-16 shrink-0">
               <div className="mini-order-image">
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400">
+                <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400">
                   <Package className="w-4 h-4 mb-0.5" />
                   <span className="text-[9px] font-bold leading-tight">暂无商品图</span>
                 </div>
@@ -1436,7 +1480,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
             onClick={() => toast.info("当前为卡片视图")}
             className="h-6 px-1.5 rounded-[8px] text-[8px] font-black transition-all flex items-center gap-0.5 bg-white text-black shadow-sm border border-black"
           >
-            <BarChart3 className="w-2.5 h-2.5" />
+            <LayoutGrid className="w-2.5 h-2.5" />
             卡片
           </button>
         </div>
@@ -1486,7 +1530,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 : "bg-white text-gray-600 border border-gray-200"
             }`}
           >
-            <CheckCircle2 className="w-3.5 h-3.5" />
+            <Layers className="w-3.5 h-3.5" />
             {batchMode ? `${selectedOrders.length}单` : "批量"}
           </button>
         </div>
@@ -1624,7 +1668,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
       </AnimatePresence>
 
       {/* 订单列表 */}
-      <div className="flex-1 overflow-y-auto px-4 pb-20 space-y-3 bg-gray-50">
+      <div className="flex-1 overflow-y-auto px-4 pb-6 space-y-3 bg-gray-50">
         {/* 加载骨架屏 */}
         {isRefreshing && (
           <div className="space-y-3 py-3">
@@ -1797,16 +1841,24 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 scale: [1, 1.05, 1]
               }}
               transition={{ duration: 3, repeat: Infinity }}
-              className="w-24 h-24 bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-blue-200"
+              className="w-24 h-24 bg-[#CCFF00] rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-black/10"
             >
-              <ShoppingCart className="w-12 h-12 text-blue-500" />
+              <ShoppingCart className="w-12 h-12 text-black" />
             </motion.div>
             <p className="text-gray-700 font-bold mb-2 text-base">
               {procurementOrders.length === 0 ? "还没有进货订单" : "暂无符合条件的订单"}
             </p>
             <p className="text-gray-400 text-sm mb-4">
-              {procurementOrders.length === 0 ? "快去下单进货吧" : "调整筛选条件试试"}
+              {procurementOrders.length === 0 ? "先去选品进货，订单会显示在这里" : "调整筛选条件试试"}
             </p>
+            {procurementOrders.length === 0 && onGoToProducts && (
+              <button
+                onClick={onGoToProducts}
+                className="px-5 py-2 bg-black text-[#CCFF00] rounded-lg text-xs font-black hover:bg-gray-800 transition-all shadow-[0_2px_0_#000]"
+              >
+                去选品进货 →
+              </button>
+            )}
             {(filterStatus !== "all" || filterTags.length > 0 || filterPriority !== "all" || dateRange !== "all") && (
               <button
                 onClick={() => {
@@ -1837,9 +1889,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 scale: [1, 1.05, 1]
               }}
               transition={{ duration: 3, repeat: Infinity }}
-              className="w-24 h-24 bg-gradient-to-br from-green-100 to-green-200 rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-green-200"
+              className="w-24 h-24 bg-[#CCFF00] rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-black/10"
             >
-              <DollarSign className="w-12 h-12 text-green-500" />
+              <DollarSign className="w-12 h-12 text-black" />
             </motion.div>
             <p className="text-gray-700 font-bold mb-2 text-base">
               {salesOrders.length === 0 ? "还没有销售订单" : "暂无符合条件的订单"}
@@ -1877,9 +1929,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 scale: [1, 1.05, 1]
               }}
               transition={{ duration: 3, repeat: Infinity }}
-              className="w-24 h-24 bg-gradient-to-br from-purple-100 to-purple-200 rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-purple-200"
+              className="w-24 h-24 bg-[#CCFF00] rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-black/10"
             >
-              <Users className="w-12 h-12 text-purple-500" />
+              <Users className="w-12 h-12 text-black" />
             </motion.div>
             <p className="text-gray-700 font-bold mb-2 text-base">
               {subordinateOrders.length === 0 ? "还没有下级订单" : "暂无符合条件的订单"}
@@ -2035,7 +2087,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 z-50 flex items-end"
+            className="fixed inset-0 bg-black/55 backdrop-blur-[2px] z-50 flex items-end"
             onClick={() => setShowOrderDetail(false)}
           >
             <motion.div
@@ -2044,297 +2096,437 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-t-3xl w-full max-h-[85vh] overflow-y-auto"
+              className="bg-[#F7F8FA] rounded-t-[28px] w-full max-h-[88vh] overflow-y-auto"
             >
-              <div className="sticky top-0 bg-white border-b border-gray-100 p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-base font-black text-gray-900">订单详情</h3>
-                  <button
-                    onClick={() => setShowOrderDetail(false)}
-                    className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"
-                  >
-                    <X className="w-4 h-4 text-gray-600" />
-                  </button>
-                </div>
+              {/* 抽屉小把手 */}
+              <div className="w-12 h-1.5 rounded-full bg-gray-300 mx-auto mt-2 mb-1 shrink-0"></div>
 
-                {/* 快捷操作按钮 */}
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => {
-                      toast.success("正在生成打印页面...");
-                      setTimeout(() => {
-                        toast.success("打印预览已打开");
-                      }, 800);
-                    }}
-                    className="flex-1 h-9 rounded-lg border-2 border-gray-200 text-gray-700 text-xs font-bold hover:bg-gray-50 flex items-center justify-center gap-1"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    打印
-                  </button>
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(`订单号：${selectedOrder.id}`);
-                      toast.success("订单信息已复制");
-                    }}
-                    className="flex-1 h-9 rounded-lg border-2 border-gray-200 text-gray-700 text-xs font-bold hover:bg-gray-50 flex items-center justify-center gap-1"
-                  >
-                    <Share2 className="w-3.5 h-3.5" />
-                    分享
-                  </button>
+              {/* ── 品牌化 Hero Header（对齐QSD顶部风格：黑底霓虹） ─────────────── */}
+              <div className="sticky top-0 z-30">
+                <div className="relative overflow-hidden bg-gradient-to-br from-black via-gray-900 to-black text-white px-4 pt-4 pb-4 shadow-[0_4px_18px_rgba(0,0,0,0.18)]">
+                  {/* 网格背景 + 光晕装饰（同QSD 金额卡/操作历史同款赛博底） */}
+                  <div className="absolute inset-0 opacity-10 pointer-events-none">
+                    <div className="absolute inset-0 bg-[linear-gradient(rgba(204,255,0,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(204,255,0,0.5)_1px,transparent_1px)] bg-[size:14px_14px]"></div>
+                  </div>
+                  <div className="absolute -top-4 -right-6 w-28 h-28 bg-[#CCFF00]/15 rounded-full blur-2xl pointer-events-none"></div>
+                  <div className="absolute -bottom-6 -left-8 w-32 h-32 bg-purple-600/20 rounded-full blur-2xl pointer-events-none"></div>
+
+                  <div className="relative z-10">
+                    {/* 首行：左标识badge + 右关闭钮 */}
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 px-2.5 py-0.5 text-[10px] font-black text-[#CCFF00]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#CCFF00] animate-pulse"></span>
+                          {selectedOrder.type === "sales" ? "销售订单" : selectedOrder.type === "procurement" ? "进货单" : "下级订单"}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => setShowOrderDetail(false)}
+                        className="w-8 h-8 shrink-0 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm flex items-center justify-center active:scale-95 transition-transform hover:bg-white/20"
+                        aria-label="关闭"
+                      >
+                        <X className="w-4 h-4 text-white/90" />
+                      </button>
+                    </div>
+
+                    {/* 标题行 */}
+                    <div className="flex items-end justify-between gap-3 mb-2.5">
+                      <div>
+                        <h3 className="text-[22px] font-black leading-tight text-white tracking-tight">订单详情</h3>
+                        <p className="text-[10px] font-medium text-[#CCFF00]/90 mt-0.5 tracking-wider uppercase">ORDER DETAIL · 经销商端履约工作台</p>
+                      </div>
+                      {/* 处理状态 badge（同QSD「待处理」款） */}
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-black leading-none border ${
+                        isActionableOrder(selectedOrder)
+                          ? "bg-[#CCFF00] text-black border-black shadow-[0_2px_0_#000]"
+                          : "bg-gray-700/60 text-gray-300 border-gray-600"
+                      }`}>
+                        {isActionableOrder(selectedOrder) ? "⚠️ 待处理" : "已流转"}
+                      </span>
+                    </div>
+
+                    {/* 单号胶囊条 + 快捷操作胶囊组 */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {/* 单号 + 时间 mini */}
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="inline-flex items-center gap-1.5 rounded-full bg-white/5 border border-white/15 px-2.5 py-1">
+                          <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">No.</span>
+                          <span className="font-mono text-[11px] font-black text-white/95 truncate max-w-[150px]">{selectedOrder.id}</span>
+                        </div>
+                        <span className="text-[10px] text-gray-400 whitespace-nowrap">{formatRelativeTime(selectedOrder.orderDate)}</span>
+                      </div>
+
+                      {/* 快捷操作胶囊组（对齐QSD按钮：白底黑边+霓虹投影，非空心大按钮） */}
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => {
+                            toast.success("正在生成打印页面...");
+                            setTimeout(() => toast.success("打印预览已打开"), 800);
+                          }}
+                          className="inline-flex items-center gap-1 h-8 rounded-xl bg-white border border-black text-[11px] font-bold text-black px-3 active:scale-[0.96] hover:bg-gray-50 shadow-[0_2px_0_#000] transition-transform"
+                        >
+                          <Printer className="w-3.5 h-3.5 text-black" strokeWidth={2.2} />
+                          打印
+                        </button>
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(`订单号：${selectedOrder.id}`);
+                            toast.success("订单信息已复制");
+                          }}
+                          className="inline-flex items-center gap-1 h-8 rounded-xl bg-[#CCFF00] border border-black text-[11px] font-black text-black px-3 active:scale-[0.96] hover:bg-[#b8e600] shadow-[0_2px_0_#000] transition-transform"
+                        >
+                          <Share2 className="w-3.5 h-3.5" strokeWidth={2.2} />
+                          分享
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
               {/* FUL 吸底占位：决策按钮 sticky bottom-0，底部需要留出 96px 空间避免遮挡最后一条操作历史 */}
-              <div className="p-4 pb-24 space-y-3 bg-gray-50">
-                {/* 订单基本信息 */}
-                <div className="bg-white rounded-xl p-4 border border-gray-200">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-bold text-gray-900">订单号</span>
-                    <span className="text-sm font-mono text-gray-700">{selectedOrder.id}</span>
-                  </div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-bold text-gray-900">下单时间</span>
-                    <div className="text-right">
-                      <div className="text-sm font-medium text-gray-900">{formatRelativeTime(selectedOrder.orderDate)}</div>
-                      <div className="text-[10px] text-gray-400">{selectedOrder.orderDate}</div>
+              {/* QSD对齐：卡之间 vertical rhythm 统一 space-y-4 (16px)，不是3(12px) */}
+              <div className="p-4 pb-24 space-y-4 bg-[#F7F8FA]">
+                {/* ── 订单基础信息卡（对齐金额卡白卡规格 L2444：rounded-2xl / p-4 / border-gray-100 / shadow-sm） ───── */}
+                <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+                  {/* 单号行 */}
+                  <div className="flex items-start justify-between gap-2 mb-2.5">
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-1">
+                        {/* Header icon方块 强制对齐QSD L2051规格：黄底黑字(#000 bg-[#CCFF00]) rounded-md，不是黑底霓虹绿 */}
+                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black font-black text-[10px]">#</span>
+                        <span className="text-[11px] font-bold text-gray-500 tracking-wide uppercase">订单号 · Order ID</span>
+                      </div>
+                      <div className="font-mono text-[14px] font-black text-gray-950 tracking-tight pl-[26px]">{selectedOrder.id}</div>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-gray-900">订单状态</span>
-                    <div className="flex items-center gap-2">
-                      {selectedOrder.tags && selectedOrder.tags.map((tag: string) => {
-                        const tagInfo = orderTagsConfig[tag];
-                        return (
-                          <span key={tag} className={`px-2 py-1 rounded text-[9px] font-bold ${tagInfo.color}`}>
-                            {tagInfo.text}
+                  {/* 时间 + 状态行（两端对齐） */}
+                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-dashed border-gray-200">
+                    <div className="flex items-start flex-col">
+                      <span className="text-[10px] font-bold text-gray-400 tracking-wide uppercase mb-0.5">下单时间</span>
+                      <div className="text-[13px] font-bold text-gray-900">{formatRelativeTime(selectedOrder.orderDate)}</div>
+                      <div className="text-[10px] text-gray-400 font-mono">{selectedOrder.orderDate}</div>
+                    </div>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <span className="text-[10px] font-bold text-gray-400 tracking-wide uppercase">订单状态</span>
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        {selectedOrder.tags && selectedOrder.tags.length > 0 ? selectedOrder.tags.map((tag: string) => {
+                          const tagInfo = orderTagsConfig[tag];
+                          return (
+                            <span
+                              key={tag}
+                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black border border-black/10 ${tagInfo?.color || "bg-gray-100 text-gray-600"}`}
+                            >
+                              {tagInfo?.text || tag}
+                            </span>
+                          );
+                        }) : (
+                          // 无 tag 时展示订单主状态作为 badge
+                          <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-black border border-black bg-[#CCFF00] text-black">
+                            {getStatusText(selectedOrder.status)}
                           </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 商品信息 */}
-                <div className="bg-white rounded-xl p-4 border border-gray-200">
-                  <h4 className="text-sm font-bold text-gray-900 mb-3">商品信息</h4>
-                  <div className="flex gap-3">
-                    <div className="w-20 h-20 bg-gray-50 rounded-lg overflow-hidden border border-gray-100">
-                      <img src={selectedOrder.productImage} alt={selectedOrder.productName} className="w-full h-full object-cover" />
-                    </div>
-                    <div className="flex-1">
-                      <h5 className="text-sm font-bold text-gray-900 mb-2">{selectedOrder.productName}</h5>
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-gray-500">数量</span>
-                          <span className="text-gray-900 font-medium">×{selectedOrder.quantity}</span>
-                        </div>
-                        {selectedOrder.unitPrice && (
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="text-gray-500">单价</span>
-                            <span className="text-gray-900 font-medium">¥{selectedOrder.unitPrice}</span>
-                          </div>
                         )}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* 项目和渠道信息 */}
+                {/* ── 商品信息卡（对齐金额卡白卡规格 L2444：rounded-2xl / p-4 / border-gray-100 / shadow-sm） ───── */}
+                <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-[13px] font-black text-gray-950 flex items-center gap-1.5">
+                      {/* Header icon方块规格对齐QSD L2051：bg-[#CCFF00] text-black 黄底黑字 */}
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">📦</span>
+                      商品信息
+                    </h4>
+                    <span className="text-[10px] font-bold text-gray-400">{selectedOrder.sku || "1 SKU"}</span>
+                  </div>
+
+                  <div className="flex gap-3">
+                    {/* 左：方图 rounded-xl 硬边（规格QSD L2065），图片尺寸 88px(订单卡) vs QSD商品卡的128px，取适中比例 */}
+                    <div className="shrink-0 w-[88px] h-[88px] rounded-xl overflow-hidden border border-gray-200 bg-gray-100 shadow-sm relative">
+                      <img src={selectedOrder.productImage} alt={selectedOrder.productName} className="w-full h-full object-cover" loading="lazy" />
+                      {/* 角标：数量小胶囊 */}
+                      <div className="absolute -right-1 -bottom-1 inline-flex items-center rounded-md bg-black border border-black text-[9px] font-black text-[#CCFF00] px-1.5 py-0.5 leading-none">
+                        ×{selectedOrder.quantity}
+                      </div>
+                    </div>
+
+                    {/* 右：标题 + 供货彩色胶囊 + 价格数量 */}
+                    <div className="flex-1 min-w-0">
+                      <h5 className="text-[13px] font-black text-gray-950 leading-snug line-clamp-2 mb-1.5">{selectedOrder.productName}</h5>
+
+                      {/* 供货方式胶囊 — 严格对齐QSD L2207规格：rounded-[3px] + borderWidth:1.5px + text-[8px] + 内联style颜色（不是Tailwind大圆角class） */}
+                      <div className="flex flex-wrap gap-1 mb-2">
+                        {(() => {
+                          const methods = [];
+                          const classMap: Record<string, string> = {
+                            "一件代发":  "bg-sky-50 border-sky-300 text-sky-700",
+                            "批采+囤货": "bg-violet-50 border-violet-300 text-violet-700",
+                            "递交上级":  "bg-orange-50 border-orange-300 text-orange-700",
+                            "微信":       "bg-emerald-50 border-emerald-300 text-emerald-700",
+                            "微信小店":   "bg-emerald-50 border-emerald-300 text-emerald-700",
+                            "抖音":       "bg-pink-50 border-pink-300 text-pink-700",
+                            "淘宝":       "bg-orange-50 border-orange-300 text-orange-700",
+                          };
+                          const defClass = "bg-gray-50 border-gray-300 text-gray-700";
+                          if (selectedOrder.fulfillmentType === "dropship") methods.push({ label: "一件代发", cls: classMap["一件代发"] });
+                          else if (selectedOrder.fulfillmentType === "from-stock") methods.push({ label: "批采+囤货", cls: classMap["批采+囤货"] });
+                          else if (selectedOrder.fulfillmentType === "escalate") methods.push({ label: "递交上级", cls: classMap["递交上级"] });
+                          if (selectedOrder.channel) {
+                            const channel = String(selectedOrder.channel);
+                            methods.push({ label: channel, cls: classMap[channel] || defClass });
+                          }
+                          if (methods.length === 0) methods.push({ label: "直售发货", cls: defClass });
+                          return methods.map((m) => (
+                            <span
+                              key={m.label}
+                              className={`px-1.5 py-0.5 rounded-[4px] border-[1.5px] font-bold leading-none text-[8px] ${m.cls}`}
+                            >
+                              {m.label}
+                            </span>
+                          ));
+                        })()}
+                      </div>
+
+                      {/* 价格+数量行 — 对齐QSD Footer L3345-3354纯文字规格（移除黑底霓虹盒子和黄底盒子）：
+                           标签用inline pill tag + 数量/价格纯文字font-black font-mono */}
+                      <div className="flex items-baseline flex-wrap gap-3">
+                        {selectedOrder.unitPrice && (
+                          <div className="inline-flex items-baseline gap-1">
+                            <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[0_2px_0_black] whitespace-nowrap">单价</span>
+                            <span className="text-[14px] font-black text-gray-950 font-mono leading-tight">¥{selectedOrder.unitPrice}</span>
+                          </div>
+                        )}
+                        <div className="inline-flex items-baseline gap-1">
+                          <span className="text-[9px] font-bold bg-gray-100 px-1 py-0.5 rounded-[4px] text-gray-700 leading-none border border-gray-200 whitespace-nowrap">数量</span>
+                          <span className="text-[14px] font-black text-gray-950 font-mono leading-tight">× {selectedOrder.quantity}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── 项目和渠道信息卡 — 对齐QSD收货方式卡 L3361：rounded-2xl/p-4/border-gray-100/shadow-sm ───── */}
                 {(selectedOrder.projectName || selectedOrder.channel || selectedOrder.destination) && (
-                  <div className="bg-white rounded-xl p-4 border border-gray-200">
-                    <h4 className="text-sm font-bold text-gray-900 mb-3">订单信息</h4>
-                    <div className="space-y-2">
+                  <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+                    <h4 className="text-[13px] font-black text-gray-950 flex items-center gap-1.5 mb-3">
+                      {/* icon方块规格：QSD L2051黄底黑字 */}
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">ℹ️</span>
+                      订单信息
+                    </h4>
+                    <div className="space-y-2.5">
+                      {/* 每项：彩色icon胶囊 + 值（高亮「待决策」） */}
                       {selectedOrder.projectName && (
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-gray-500">所属项目</span>
-                          <span className="text-gray-900 font-medium">{selectedOrder.projectName}</span>
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#F0F9FF] border border-blue-200 text-blue-700 text-[11px] shrink-0">🏢</span>
+                            <span className="text-[11px] font-bold text-gray-500">所属项目</span>
+                          </div>
+                          <span className="text-[12px] font-bold text-gray-900 truncate">{selectedOrder.projectName}</span>
                         </div>
                       )}
                       {selectedOrder.channel && (
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-gray-500">收单渠道</span>
-                          <span className="text-gray-900 font-medium">{selectedOrder.channel}</span>
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 text-[11px] shrink-0">🛒</span>
+                            <span className="text-[11px] font-bold text-gray-500">收单渠道</span>
+                          </div>
+                          <span className="inline-flex items-center rounded-full bg-gray-50 border border-gray-200 px-2 py-0.5 text-[11px] font-bold text-gray-800">
+                            {selectedOrder.channel}
+                          </span>
                         </div>
                       )}
                       {selectedOrder.destination && (
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-gray-500">发货去向</span>
-                          <span className="text-gray-900 font-medium">{selectedOrder.destination}</span>
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#F6FFE3] border border-[#CCFF00]/50 text-[#507300] text-[11px] shrink-0">🚚</span>
+                            <span className="text-[11px] font-bold text-gray-500">发货去向</span>
+                          </div>
+                          {(selectedOrder.destination === "待决策" || selectedOrder.status === "awaiting-decision") ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-yellow-50 border border-yellow-300 px-2 py-0.5 text-[11px] font-black text-amber-700 animate-pulse">
+                              ⚠️ {selectedOrder.destination}
+                            </span>
+                          ) : (
+                            <span className="text-[12px] font-bold text-gray-900 truncate">{selectedOrder.destination}</span>
+                          )}
                         </div>
                       )}
                     </div>
                   </div>
                 )}
 
-                {/* 履约处理 */}
-                <div className="bg-white rounded-xl p-4 border border-gray-200">
+                {/* ── 履约处理卡 — 对齐QSD普通卡规格：rounded-2xl/p-4/border-gray-100/shadow-sm ，移除顶部装饰小条 ── */}
+                <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
                   <div className="flex items-center justify-between mb-3">
-                    <h4 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                      <Truck className="w-4 h-4 text-gray-700" />
+                    <h4 className="text-[13px] font-black text-gray-950 flex items-center gap-1.5">
+                      <Truck className="w-4 h-4 text-black" strokeWidth={2.2} />
                       履约处理
                     </h4>
-                    <span className={`px-2 py-1 rounded-full text-[9px] font-black ${
-                      isActionableOrder(selectedOrder) ? "bg-[#CCFF00] text-black" : "bg-gray-100 text-gray-500"
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-black border ${
+                      isActionableOrder(selectedOrder)
+                        ? "bg-black text-[#CCFF00] border-black"
+                        : "bg-gray-100 text-gray-500 border-gray-200"
                     }`}>
-                      {isActionableOrder(selectedOrder) ? "待处理" : "已流转"}
+                      {isActionableOrder(selectedOrder) ? "ACTION · 待处理" : "DONE · 已流转"}
                     </span>
                   </div>
 
-                  <div className="rounded-lg bg-gray-50 border border-gray-100 p-3 mb-3">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs text-gray-500 font-bold">下一步</span>
-                      <span className="text-sm text-gray-900 font-black">{getNextStepText(selectedOrder)}</span>
+                  {/* 下一步 胶囊区 — 对齐 QSD 三选一平铺容器：大圆角统一外框 + 胶囊分组（而非各自独立卡片） */}
+                  <div className="rounded-2xl bg-gray-50 border border-gray-200 shadow-sm p-1.5 mb-3">
+                    {/* 顶部条：同 QSD Footer/3Tab 容器同款节奏：13px 黑体 + 右上小字 badge */}
+                    <div className="flex items-center justify-between px-1.5 pt-1 pb-1.5">
+                      <span className="text-[10px] font-black text-gray-500 tracking-wide uppercase">下一步 · NEXT STEP</span>
+                      <span className="inline-flex items-center rounded-full bg-black px-2 py-0.5 text-[9px] font-black text-[#CCFF00] leading-none">
+                        {getNextStepText(selectedOrder)}
+                      </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
+
+                    {/* 履约信息分组：QSD Tab容器同款 大圆角壳(p-1.5 gap-1)，每项为独立胶囊（不做各自独立带shadow小卡片） */}
+                    <div className="rounded-xl bg-white/80 border border-gray-100 p-1.5 space-y-1.5">
                       {selectedOrder.fulfillmentType && (
-                        <div className="bg-white rounded-lg p-2 border border-gray-100">
-                          <div className="text-[10px] text-gray-400 mb-1">履约方式</div>
-                          <div className="font-bold text-gray-800">
-                            {selectedOrder.fulfillmentType === "from-stock" ? "库存发货" : selectedOrder.fulfillmentType === "dropship" ? "一件代发" : "递交上级"}
-                          </div>
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-gray-50 border border-gray-200 px-2.5 py-1.5">
+                          <span className="text-[9px] font-bold text-gray-400 tracking-wide uppercase">履约方式</span>
+                          <span className={`text-[11px] font-black leading-tight ${isActionableOrder(selectedOrder) ? "text-black" : "text-gray-700"}`}>
+                            {selectedOrder.fulfillmentType === "from-stock" ? "📦 库存发货" : selectedOrder.fulfillmentType === "dropship" ? "🚚 一件代发" : "⬆️ 递交上级"}
+                          </span>
                         </div>
                       )}
                       {selectedOrder.destination && (
-                        <div className="bg-white rounded-lg p-2 border border-gray-100">
-                          <div className="text-[10px] text-gray-400 mb-1">发货去向</div>
-                          <div className="font-bold text-gray-800 line-clamp-1">{selectedOrder.destination}</div>
+                        <div className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 border ${selectedOrder.destination === '待决策' || selectedOrder.status === 'awaiting-decision' ? 'bg-[#FFFBEB] border-yellow-200' : 'bg-gray-50 border-gray-200'}`}>
+                          <span className="text-[9px] font-bold text-gray-400 tracking-wide uppercase">发货去向</span>
+                          {(selectedOrder.destination === "待决策" || selectedOrder.status === "awaiting-decision") ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-black leading-tight text-amber-700">
+                              ⚠️ {selectedOrder.destination}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-black leading-tight text-gray-800 truncate max-w-[55%] text-right">{selectedOrder.destination}</span>
+                          )}
                         </div>
                       )}
                       {selectedOrder.channel && (
-                        <div className="bg-white rounded-lg p-2 border border-gray-100">
-                          <div className="text-[10px] text-gray-400 mb-1">收单渠道</div>
-                          <div className="font-bold text-gray-800">{selectedOrder.channel}</div>
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-gray-50 border border-gray-200 px-2.5 py-1.5">
+                          <span className="text-[9px] font-bold text-gray-400 tracking-wide uppercase">收单渠道</span>
+                          <span className="text-[11px] font-black leading-tight text-gray-800">{selectedOrder.channel}</span>
                         </div>
                       )}
                       {selectedOrder.relatedOrderId && (
-                        <div className="bg-white rounded-lg p-2 border border-gray-100">
-                          <div className="text-[10px] text-gray-400 mb-1">关联订单</div>
-                          <div className="font-bold text-blue-700">{selectedOrder.relatedOrderId}</div>
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F6FFE3] border border-[#CCFF00]/40 px-2.5 py-1.5">
+                          <span className="text-[9px] font-bold text-[#507300] tracking-wide uppercase">关联订单</span>
+                          <span className="text-[11px] font-black font-mono leading-tight text-[#364e00]">{selectedOrder.relatedOrderId}</span>
                         </div>
                       )}
                     </div>
                   </div>
 
+                  {/* 履约提示条（黑底 + 霓虹黄字 + 下划线加深；对齐截图「从库存发货 / 一件代发 / 汇总上级」的下划线视觉） */}
                   {selectedOrder.type === "sales" && selectedOrder.status === "awaiting-decision" && (
-                    <div className="mb-1 rounded-lg bg-[#FFF8D6] border border-[#CCFF00]/30 px-3 py-2">
-                      <div className="flex items-center gap-1.5 text-[10px] font-bold text-gray-700">
-                        <Truck className="w-3.5 h-3.5 text-[#78A900]" />
-                        请在页面底部选择履约方式（从库存发货 / 一件代发 / 汇总上级）
+                    <div className="rounded-2xl bg-black text-[#CCFF00] px-3 py-2.5 border border-black shadow-[0_2px_0_#000]">
+                      <div className="flex items-center gap-1.5 text-[10.5px] font-black leading-snug">
+                        <Truck className="w-3.5 h-3.5 shrink-0 text-[#CCFF00]" strokeWidth={2.2} />
+                        <span>请在页面底部选择履约方式：</span>
+                        <span className="underline decoration-[#CCFF00] decoration-2 underline-offset-[3px]">从库存发货 / 一件代发 / 汇总上级</span>
                       </div>
                     </div>
                   )}
 
                   {selectedOrder.type === "procurement" && (selectedOrder.status === "confirmed" || selectedOrder.status === "in_transit" || selectedOrder.status === "arrived") && (
-                    <div className="mb-1 rounded-lg bg-[#FFF8D6] border border-[#CCFF00]/30 px-3 py-2">
-                      <div className="flex items-center gap-1.5 text-[10px] font-bold text-gray-700">
-                        <Truck className="w-3.5 h-3.5 text-[#78A900]" />
-                        请在页面底部选择：{selectedOrder.status === "arrived" ? "查看物流 / 确认入库" : "查看物流 / 催发货"}
+                    <div className="rounded-2xl bg-black text-[#CCFF00] px-3 py-2.5 border border-black shadow-[0_2px_0_#000]">
+                      <div className="flex items-center gap-1.5 text-[10.5px] font-black leading-snug">
+                        <Truck className="w-3.5 h-3.5 shrink-0 text-[#CCFF00]" strokeWidth={2.2} />
+                        <span>请在页面底部操作：</span>
+                        <span className="underline decoration-[#CCFF00] decoration-2 underline-offset-[3px]">{selectedOrder.status === "arrived" ? "查看物流 / 确认入库" : "查看物流 / 催发货"}</span>
                       </div>
                     </div>
                   )}
 
                   {selectedOrder.type === "subordinate" && selectedOrder.status === "confirmed" && (
-                    <div className="mb-1 rounded-lg bg-[#FFF8D6] border border-[#CCFF00]/30 px-3 py-2">
-                      <div className="flex items-center gap-1.5 text-[10px] font-bold text-gray-700">
-                        <Truck className="w-3.5 h-3.5 text-[#78A900]" />
-                        请在页面底部选择履约方式（云仓 / 实体仓 / 代发 / 递交上级）
+                    <div className="rounded-2xl bg-black text-[#CCFF00] px-3 py-2.5 border border-black shadow-[0_2px_0_#000]">
+                      <div className="flex items-center gap-1.5 text-[10.5px] font-black leading-snug">
+                        <Truck className="w-3.5 h-3.5 shrink-0 text-[#CCFF00]" strokeWidth={2.2} />
+                        <span>请在页面底部选择：</span>
+                        <span className="underline decoration-[#CCFF00] decoration-2 underline-offset-[3px]">云仓 / 实体仓 / 代发 / 递交上级</span>
                       </div>
                     </div>
                   )}
                 </div>
 
-                {/* 金额信息 - 赛博朋克风格 */}
-                <div className="bg-gradient-to-br from-black via-gray-900 to-black rounded-xl p-4 text-white relative overflow-hidden">
-                  {/* 网格背景 */}
-                  <div className="absolute inset-0 opacity-10">
-                    <div className="absolute inset-0 bg-[linear-gradient(rgba(204,255,0,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(204,255,0,0.5)_1px,transparent_1px)] bg-[size:12px_12px]"></div>
-                  </div>
-                  {/* 光晕装饰 */}
-                  <div className="absolute top-3 right-3 w-16 h-16 bg-[#CCFF00]/10 rounded-full blur-2xl"></div>
-
-                  <div className="relative z-10">
-                    <div className="flex items-center gap-2 mb-3">
-                      <DollarSign className="w-4 h-4 text-[#CCFF00]" />
-                      <h4 className="text-sm font-bold">💰 金额明细</h4>
+                {/* ── 金额卡（对齐QSD Footer L3342白卡规格：bg-white + rounded-2xl + p-4 + border-gray-100 + shadow-sm；移除赛博渐变/网格/光晕） */}
+                <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-1.5">
+                      {/* Header icon：统一黄底黑字规格（对齐QSD L2051） */}
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">💰</span>
+                      <h4 className="text-[13px] font-black text-gray-950">金额明细</h4>
                     </div>
+                    <span className="text-[10px] font-bold text-gray-400">总计 {selectedOrder.totalCost || selectedOrder.orderAmount || selectedOrder.customerPaid || "—"}</span>
+                  </div>
+
                   <div className="space-y-2">
                     {selectedOrder.totalCost && (
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-gray-300">订单总额</span>
-                        <span className="text-lg font-black">¥{selectedOrder.totalCost}</span>
-                      </div>
+                      <Row label="订单总额" value={`¥${selectedOrder.totalCost}`} highlight="white" />
                     )}
                     {selectedOrder.customerPaid && (
                       <>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-gray-300">客户支付</span>
-                          <span className="text-lg font-black">¥{selectedOrder.customerPaid}</span>
-                        </div>
-                        <div className="flex items-center justify-between text-sm pt-2 border-t border-gray-700">
-                          <span className="text-gray-300">我的成本</span>
-                          <span className="text-sm">¥{selectedOrder.cost}</span>
-                        </div>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-[#CCFF00]">我的利润</span>
-                          <span className="text-lg font-black text-[#CCFF00]">¥{selectedOrder.profit}</span>
-                        </div>
+                        <Row label="客户支付" value={`¥${selectedOrder.customerPaid}`} highlight="white" />
+                        <div className="border-t border-dashed border-gray-200 my-1"></div>
+                        <Row label="我的成本" value={`¥${selectedOrder.cost}`} />
+                        <Row label="我的利润" value={`¥${selectedOrder.profit}`} highlight="neon" />
                       </>
                     )}
                     {selectedOrder.orderAmount && (
                       <>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-gray-300">订单金额</span>
-                          <span className="text-lg font-black">¥{selectedOrder.orderAmount}</span>
-                        </div>
-                        <div className="flex items-center justify-between text-sm pt-2 border-t border-gray-700">
-                          <span className="text-[#CCFF00]">我的佣金</span>
-                          <span className="text-lg font-black text-[#CCFF00]">¥{selectedOrder.myCommission}</span>
-                        </div>
+                        <Row label="订单金额" value={`¥${selectedOrder.orderAmount}`} highlight="white" />
+                        <div className="border-t border-dashed border-gray-200 my-1"></div>
+                        {selectedOrder.myCommission && (
+                          <Row label="我的佣金" value={`¥${selectedOrder.myCommission}`} highlight="neon" />
+                        )}
                       </>
                     )}
                   </div>
-                  </div>
                 </div>
 
-                {/* 订单备注 */}
-                <div className="bg-white rounded-xl p-4 border border-gray-200">
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="text-sm font-bold text-gray-900">📝 订单备注</h4>
+                {/* ── 订单备注（对齐QSD备注卡统一规格：rounded-2xl/p-4/border-gray-100/shadow-sm 移除装饰左边条） ─────── */}
+                <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="text-[13px] font-black text-gray-950 flex items-center gap-1.5">
+                      {/* icon方块：黄底黑字规格 */}
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">📝</span>
+                      订单备注
+                    </h4>
                     <button
                       onClick={() => {
                         const note = prompt("添加备注：", selectedOrder.note || "");
-                        if (note !== null) {
-                          toast.success("备注已保存");
-                        }
+                        if (note !== null) toast.success("备注已保存");
                       }}
-                      className="text-xs text-blue-600 font-bold hover:underline"
+                      /* 编辑胶囊：对齐截图黑底白字 不是霓虹绿字（区别于主操作CTA） */
+                      className="inline-flex items-center h-7 rounded-xl bg-gray-900 text-white text-[10.5px] font-black px-2.5 active:scale-95 hover:bg-black transition-transform border border-black/50"
                     >
                       {selectedOrder.note ? "编辑" : "添加"}
                     </button>
                   </div>
                   {selectedOrder.note ? (
-                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
-                      <p className="text-sm text-gray-700">{selectedOrder.note}</p>
+                    <div className="rounded-xl bg-[#FFFBEB] border border-yellow-200 p-3">
+                      <p className="text-[12px] font-medium text-gray-800 leading-snug">{selectedOrder.note}</p>
                     </div>
                   ) : (
-                    <div className="text-center py-6">
-                      <p className="text-sm text-gray-400">暂无备注</p>
-                    </div>
+                    <p className="text-[11px] font-bold text-gray-400">暂无备注 · 点击右上角添加</p>
                   )}
                 </div>
 
-                {/* 操作历史 - 赛博朋克时间轴 */}
+                {/* ── 操作历史时间轴（白卡规格：bg-white rounded-2xl/p-4/border-gray-100/shadow-sm；保留时间轴/节点/motion，仅改颜色token） ─────── */}
                 {selectedOrder.operationHistory && selectedOrder.operationHistory.length > 0 && (
-                  <div className="bg-gradient-to-br from-black via-gray-900 to-black rounded-xl p-4 text-white relative overflow-hidden">
-                    {/* 网格背景 */}
-                    <div className="absolute inset-0 opacity-10">
-                      <div className="absolute inset-0 bg-[linear-gradient(rgba(204,255,0,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(204,255,0,0.5)_1px,transparent_1px)] bg-[size:12px_12px]"></div>
-                    </div>
-
-                    <div className="relative z-10">
-                      <div className="flex items-center gap-2 mb-4">
-                        <Clock className="w-4 h-4 text-[#CCFF00]" />
-                        <h4 className="text-sm font-bold">⏱️ 操作历史</h4>
+                  <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-1.5">
+                          {/* Header icon：统一黄底黑字规格 */}
+                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">⏱️</span>
+                          <h4 className="text-[13px] font-black text-gray-950">操作历史</h4>
+                        </div>
+                        <span className="inline-flex items-center rounded-full bg-[#CCFF00] border border-black px-2 py-0.5 text-[10px] font-black text-black leading-none">
+                          共 {selectedOrder.operationHistory.length} 条
+                        </span>
                       </div>
 
                       <div className="space-y-3">
@@ -2343,15 +2535,13 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                             key={index}
                             initial={{ opacity: 0, x: -20 }}
                             animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: index * 0.1 }}
+                            transition={{ delay: index * 0.08 }}
                             className="flex gap-3 relative"
                           >
-                            {/* 时间轴线 */}
+                            {/* 时间轴线 + 节点：dot保持霓虹色点缀，轴线变灰 */}
                             {index < selectedOrder.operationHistory!.length - 1 && (
-                              <div className="absolute left-[9px] top-6 w-[2px] h-full bg-gradient-to-b from-[#CCFF00]/50 to-transparent"></div>
+                              <div className="absolute left-[9px] top-6 w-[2px] h-full bg-gradient-to-b from-gray-200 to-transparent"></div>
                             )}
-
-                            {/* 时间点 */}
                             <div className="relative flex-shrink-0">
                               <div className="w-5 h-5 rounded-full bg-[#CCFF00] border-2 border-black flex items-center justify-center">
                                 <div className="w-2 h-2 rounded-full bg-black"></div>
@@ -2359,21 +2549,24 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                               {index === 0 && (
                                 <motion.div
                                   className="absolute inset-0 rounded-full bg-[#CCFF00]"
-                                  animate={{ scale: [1, 1.5, 1], opacity: [0.5, 0, 0.5] }}
-                                  transition={{ duration: 2, repeat: Infinity }}
-                                ></motion.div>
+                                  animate={{ scale: [1, 1.6, 1], opacity: [0.4, 0, 0.4] }}
+                                  transition={{ duration: 2.2, repeat: Infinity }}
+                                />
                               )}
                             </div>
 
-                            {/* 内容 */}
+                            {/* 内容卡：白灰底浅边（对齐截图小tag盒），保留硬投影阴影层 */}
                             <div className="flex-1 pb-3">
-                              <div className="bg-white/10 backdrop-blur-sm rounded-lg p-3 border border-white/20">
-                                <div className="flex items-start justify-between mb-1">
-                                  <span className="text-sm font-bold text-white">{record.action}</span>
-                                  <span className="text-[10px] text-gray-400 font-mono">{record.time}</span>
+                              <div className="rounded-xl bg-gray-50 border border-gray-200 p-2.5 shadow-sm">
+                                <div className="flex items-start justify-between gap-2 mb-1">
+                                  <span className="text-[12px] font-black text-gray-950 leading-tight">{record.action}</span>
+                                  <span className="text-[9px] text-gray-500 font-mono whitespace-nowrap shrink-0">{record.time}</span>
                                 </div>
-                                <div className="text-xs text-gray-300">
-                                  操作人：<span className="text-[#CCFF00]">{record.operator}</span>
+                                <div className="flex items-center flex-wrap gap-1.5 text-[10px] text-gray-500">
+                                  <span>操作人：</span>
+                                  <span className="inline-flex items-center rounded-full bg-[#F6FFE3] border border-[#CCFF00]/40 px-1.5 py-[1px] text-[#364e00] font-black leading-none">
+                                    {record.operator}
+                                  </span>
                                 </div>
                               </div>
                             </div>
@@ -2397,62 +2590,95 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 (selectedOrder.type === "procurement" && (selectedOrder.status === "confirmed" || selectedOrder.status === "in_transit" || selectedOrder.status === "arrived")) ||
                 (selectedOrder.type === "subordinate" && selectedOrder.status === "confirmed")
               ) && (
-                <div className="sticky bottom-0 z-20 border-t border-gray-100 bg-white/95 backdrop-blur-sm px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-4px_14px_rgba(0,0,0,0.06)]">
-                  {/* 小把手：提示这是吸底操作条 */}
-                  <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-gray-200"></div>
+                <div className="sticky bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-gray-100 px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(0,0,0,0.08)]">
+                  {/* 顶部提示条：对齐 QSD「推荐」同款胶囊语言 */}
+                  <div className="mx-auto mb-2.5 flex items-center justify-center gap-1.5">
+                    <div className="h-1 w-10 rounded-full bg-gray-200"></div>
+                    <span className="text-[9px] font-black text-gray-400 tracking-[0.15em] uppercase">Decision · 履约决策</span>
+                  </div>
 
-                  {/* sales 待决策：3 列主按钮 */}
+                  {/* sales 待决策：3 并列 · QSD 三选一同款容器（圆角容器 + 推荐项黑底霓虹 + 硬投影） */}
                   {selectedOrder.type === "sales" && selectedOrder.status === "awaiting-decision" && (
-                    <div className="grid grid-cols-3 gap-2">
-                      {["从库存发货", "一件代发", "汇总上级"].map(label => (
+                    <div className="flex rounded-2xl bg-gray-50 p-1.5 shadow-sm border border-gray-200 gap-1">
+                      {([
+                        { key: "从库存发货", primary: false, icon: "📦" },
+                        { key: "一件代发", primary: true, icon: "🚚" },
+                        { key: "汇总上级", primary: false, icon: "⬆️" },
+                      ] as const).map(({ key, primary, icon }) => (
                         <button
-                          key={label}
+                          key={key}
                           onClick={() => {
                             setConfirmAction({
-                              title: label,
-                              message: `确认执行${label}？`,
-                              onConfirm: () => toast.success(`已选择${label}`)
+                              title: key,
+                              message: `确认执行「${key}」？`,
+                              onConfirm: () => toast.success(`已选择${key}`)
                             });
                           }}
-                          className="h-11 rounded-xl border border-gray-200 text-[11px] font-bold text-gray-700 hover:bg-gray-50 active:scale-[0.98] transition-transform"
+                          className={`relative flex-1 rounded-xl px-1 py-3 text-[10.5px] font-black transition-all active:scale-[0.96] flex flex-col items-center gap-0.5 ${
+                            primary
+                              ? "bg-black text-[#CCFF00] shadow-[0_2px_0_#000]"
+                              : "text-gray-500 hover:bg-white"
+                          }`}
                         >
-                          {label}
+                          <span className="text-[13px] leading-none">{icon}</span>
+                          <span className="leading-none tracking-tight">{key}</span>
+                          {primary && (
+                            <span className="absolute -top-1.5 -right-1.5 rounded-full bg-[#CCFF00] border border-black px-1.5 py-[1px] text-[8px] font-black text-black leading-none">
+                              推荐
+                            </span>
+                          )}
                         </button>
                       ))}
                     </div>
                   )}
 
-                  {/* procurement 状态：2 列（左看物流 = 边框；右主操作 = 黑色霓虹） */}
+                  {/* procurement 状态：2 并列 · 同款容器（左次操作白边 / 右主操作黑底霓虹 + 硬投影） */}
                   {selectedOrder.type === "procurement" && (selectedOrder.status === "confirmed" || selectedOrder.status === "in_transit" || selectedOrder.status === "arrived") && (
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="flex rounded-2xl bg-gray-50 p-1.5 shadow-sm border border-gray-200 gap-1">
                       <button
                         onClick={() => {
                           setLogisticsOrderId(selectedOrder.id);
                           setShowLogistics(true);
                         }}
-                        className="h-11 rounded-xl border border-gray-200 text-[11px] font-bold text-gray-700 hover:bg-gray-50 active:scale-[0.98] transition-transform"
+                        className="flex-1 rounded-xl px-1 py-3 text-[10.5px] font-black text-gray-500 hover:bg-white active:scale-[0.96] transition-all flex flex-col items-center gap-0.5"
                       >
-                        查看物流
+                        <span className="text-[13px] leading-none">📍</span>
+                        <span className="leading-none tracking-tight">查看物流</span>
                       </button>
                       <button
                         onClick={() => toast.success(selectedOrder.status === "arrived" ? "已确认入库" : "已提醒供应商发货")}
-                        className="h-11 rounded-xl bg-black text-[#CCFF00] text-[11px] font-bold active:scale-[0.98] transition-transform"
+                        className="relative flex-1 rounded-xl px-1 py-3 text-[10.5px] font-black bg-black text-[#CCFF00] shadow-[0_2px_0_#000] active:scale-[0.96] transition-all flex flex-col items-center gap-0.5"
                       >
-                        {selectedOrder.status === "arrived" ? "确认入库" : "催发货"}
+                        <span className="text-[13px] leading-none">
+                          {selectedOrder.status === "arrived" ? "✅" : "📣"}
+                        </span>
+                        <span className="leading-none tracking-tight">
+                          {selectedOrder.status === "arrived" ? "确认入库" : "催发货"}
+                        </span>
                       </button>
                     </div>
                   )}
 
-                  {/* subordinate 已确认：4 列 2×2 */}
+                  {/* subordinate 已确认：4 并列 2×2 · 同款圆角容器组 + 「云仓/一件代发」做强操作 */}
                   {selectedOrder.type === "subordinate" && selectedOrder.status === "confirmed" && (
                     <div className="grid grid-cols-2 gap-2">
-                      {["云仓发货", "实体仓发货", "一件代发", "递交上级"].map(label => (
+                      {([
+                        { key: "云仓发货", primary: true, icon: "☁️" },
+                        { key: "实体仓发货", primary: false, icon: "🏢" },
+                        { key: "一件代发", primary: true, icon: "🚚" },
+                        { key: "递交上级", primary: false, icon: "⬆️" },
+                      ] as const).map(({ key, primary, icon }) => (
                         <button
-                          key={label}
-                          onClick={() => toast.success(`已选择${label}`)}
-                          className="h-11 rounded-xl border border-gray-200 text-[11px] font-bold text-gray-700 hover:bg-gray-50 active:scale-[0.98] transition-transform"
+                          key={key}
+                          onClick={() => toast.success(`已选择${key}`)}
+                          className={`rounded-xl h-12 text-[11px] font-black active:scale-[0.96] transition-all flex items-center justify-center gap-1 ${
+                            primary
+                              ? "bg-black text-[#CCFF00] shadow-[0_2px_0_#000]"
+                              : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
+                          }`}
                         >
-                          {label}
+                          <span className="text-[13px] leading-none">{icon}</span>
+                          {key}
                         </button>
                       ))}
                     </div>

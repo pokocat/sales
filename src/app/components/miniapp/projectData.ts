@@ -24,13 +24,61 @@ export interface Project {
   tags: string[];
   banner?: string;
   joinedAgents: number; // 已加入代理数
+  // 上游项目预先配置的账号授权要求，平台仅负责绑定，不修改合作模式
+  accountAuthorization?: {
+    type: 'cps' | 'mcn' | 'leader' | 'supplier';
+    label: string;
+    status: 'bound' | 'missing' | 'pending';
+  };
+
+  // 申请的经营权限类型（申请的本质：代理权/开店权/小程序开通权）
+  authorizationType: 'agency' | 'store' | 'miniapp';
+  authorizationLabel: string; // 权限展示名（区域代理权/开店权/小程序开通权）
+
+  // 平台视角：项目小程序归属与开通成本
+  ownership: 'self' | 'official'; // self:自营开通小程序 official:官方小程序·申请推广关系
+  openFee?: number; // 自营路径1：系统费用（元/年）
+  creditReward?: number; // 自营路径2：进货拿授权送的积分（抵扣系统费用）
+
+  // 代理视角：项目推广准入与货架佣金
+  agentGate: 'free' | 'authorized'; // free:免授权直接推广 authorized:需开通项目授权
+  shelf: {
+    cps: number; // CPS 佣金产品佣金率%
+    dropship: number; // 一件代发产品佣金率%
+    wholesale: number; // 批发囤货产品收益（收单扣库存，货款归代理）
+  };
+
+  // 首批进货要求（部分项目申请授权的门槛）
+  firstPurchaseRequirement?: {
+    quantity: number; // 首批进货数量
+    unit: string; // 单位（件/盒/箱）
+  };
   
+  // 适合的B端变现人群与变现预估（资源变现推荐）
+  audience?: {
+    tags: string[]; // 适合的B端类型标签（由其粉丝属性决定）
+    customers: string[]; // 这些B端背后的C端客群
+    matchRate: number; // 与当前用户粉丝画像的匹配度（%）
+    followersBase: number; // 变现预估的基准粉丝数
+    monthlyIncome: [number, number]; // 预计月变现区间
+  };
+
+  // 招募名额信息（稀缺名额逻辑，区分代理位与用户位）
+  recruitment?: {
+    agentSlots: number; // 代理位限量
+    agentsJoined: number; // 已招募代理数
+    userSlots: number; // 用户位限量
+    usersJoined: number; // 已招募用户数
+  };
+
   // 代理体系
   agentLevels: {
     level: number;
     name: string;
     selfCommission: number; // 自购佣金%
     teamCommission: number; // 团队佣金%
+    authFee?: number; // 授权费（元，0/缺省 = 免授权费）
+    firstPurchaseQty?: number; // 该档首批进货量（件）
   }[];
   
   // 当前业绩（仅已加入项目）
@@ -177,6 +225,11 @@ export const projectMarketData: Project[] = [
     profitRange: [15, 28],
     status: 'joined',
     tags: ['已加入', '智能零售', '高利润'],
+    audience: { tags: ['社区团购团长', '本地生活号主'], customers: ['社区居民', '宝妈群体'], matchRate: 72, followersBase: 10000, monthlyIncome: [2000, 5000] },
+    accountAuthorization: { type: 'cps', label: '微信小店 CPS', status: 'bound' },
+    authorizationType: 'store', authorizationLabel: '开店权',
+    ownership: 'self', openFee: 3000, creditReward: 2000,
+    agentGate: 'free', shelf: { cps: 15, dropship: 20, wholesale: 28 },
     joinedAgents: 2145,
     agentLevels: [
       { level: 1, name: '店主', selfCommission: 15, teamCommission: 0 },
@@ -212,6 +265,11 @@ export const projectMarketData: Project[] = [
     profitRange: [18, 40],
     status: 'joined',
     tags: ['已加入', '在线教育', '高佣金'],
+    audience: { tags: ['教育类博主', '家长社群群主'], customers: ['学生家长', '考试人群'], matchRate: 64, followersBase: 10000, monthlyIncome: [3000, 8000] },
+    accountAuthorization: { type: 'cps', label: '视频号 CPS', status: 'bound' },
+    authorizationType: 'miniapp', authorizationLabel: '小程序开通权',
+    ownership: 'self', openFee: 2000, creditReward: 1500,
+    agentGate: 'free', shelf: { cps: 18, dropship: 25, wholesale: 40 },
     joinedAgents: 1523,
     agentLevels: [
       { level: 1, name: '学习委员', selfCommission: 18, teamCommission: 0 },
@@ -248,13 +306,18 @@ export const projectMarketData: Project[] = [
     profitRange: [12, 40],
     status: 'joined',
     tags: ['已加入', '健康产业', '进口直供'],
+    audience: { tags: ['健康养生号主', '私域店主'], customers: ['养生人群', '中老年客群'], matchRate: 58, followersBase: 10000, monthlyIncome: [4000, 10000] },
+    accountAuthorization: { type: 'supplier', label: '供应商商品授权', status: 'bound' },
+    authorizationType: 'agency', authorizationLabel: '区域代理权',
+    ownership: 'self', openFee: 2600, creditReward: 2000,
+    agentGate: 'authorized', shelf: { cps: 12, dropship: 20, wholesale: 40 },
     joinedAgents: 987,
     agentLevels: [
-      { level: 1, name: '健康顾问', selfCommission: 12, teamCommission: 0 },
-      { level: 2, name: '银牌顾问', selfCommission: 18, teamCommission: 6 },
-      { level: 3, name: '金牌顾问', selfCommission: 25, teamCommission: 10 },
-      { level: 4, name: '铂金顾问', selfCommission: 32, teamCommission: 15 },
-      { level: 5, name: '钻石顾问', selfCommission: 40, teamCommission: 22 },
+      { level: 1, name: '健康顾问', selfCommission: 12, teamCommission: 0, authFee: 0, firstPurchaseQty: 80 },
+      { level: 2, name: '银牌顾问', selfCommission: 18, teamCommission: 6, authFee: 3000, firstPurchaseQty: 200 },
+      { level: 3, name: '金牌顾问', selfCommission: 25, teamCommission: 10, authFee: 8000, firstPurchaseQty: 500 },
+      { level: 4, name: '铂金顾问', selfCommission: 32, teamCommission: 15, authFee: 15000, firstPurchaseQty: 1000 },
+      { level: 5, name: '钻石顾问', selfCommission: 40, teamCommission: 22, authFee: 30000, firstPurchaseQty: 2000 },
     ],
     currentPerformance: {
       sales: 156800,
@@ -287,6 +350,12 @@ export const projectMarketData: Project[] = [
     profitRange: [25, 45],
     status: 'available',
     tags: ['零门槛', '高佣金', '知识付费核心项目', '推荐'],
+    audience: { tags: ['知识类博主', '职场号主'], customers: ['职场成长人群', '知识焦虑人群'], matchRate: 92, followersBase: 10000, monthlyIncome: [3000, 8000] },
+    recruitment: { agentSlots: 300, agentsJoined: 276, userSlots: 3200, usersJoined: 2540 },
+    accountAuthorization: { type: 'cps', label: '微信小店 CPS', status: 'missing' },
+    authorizationType: 'miniapp', authorizationLabel: '小程序开通权',
+    ownership: 'self', openFee: 2000, creditReward: 1500,
+    agentGate: 'free', shelf: { cps: 25, dropship: 35, wholesale: 45 },
     joinedAgents: 3245,
     agentLevels: [
       { level: 1, name: '推客', selfCommission: 25, teamCommission: 0 },
@@ -316,6 +385,12 @@ export const projectMarketData: Project[] = [
     profitRange: [30, 45],
     status: 'available',
     tags: ['高佣金', 'AI音乐', '个人IP'],
+    audience: { tags: ['音乐娱乐号主', '才艺主播'], customers: ['音乐爱好者', '泛娱乐粉丝'], matchRate: 76, followersBase: 10000, monthlyIncome: [2500, 6000] },
+    recruitment: { agentSlots: 100, agentsJoined: 88, userSlots: 400, usersJoined: 310 },
+    accountAuthorization: { type: 'mcn', label: 'MCN 账号', status: 'missing' },
+    authorizationType: 'agency', authorizationLabel: '区域代理权',
+    ownership: 'official',
+    agentGate: 'free', shelf: { cps: 30, dropship: 38, wholesale: 45 },
     joinedAgents: 456,
     agentLevels: [
       { level: 1, name: '音乐推广人', selfCommission: 30, teamCommission: 0 },
@@ -344,11 +419,18 @@ export const projectMarketData: Project[] = [
     profitRange: [20, 40],
     status: 'available',
     tags: ['B端服务', '高客单价', 'AI投放'],
+    audience: { tags: ['商业咨询博主', '企业服务号主'], customers: ['中小企业主', '创业者'], matchRate: 81, followersBase: 10000, monthlyIncome: [5000, 15000] },
+    recruitment: { agentSlots: 70, agentsJoined: 62, userSlots: 280, usersJoined: 210 },
+    accountAuthorization: { type: 'leader', label: '团长账号', status: 'missing' },
+    authorizationType: 'agency', authorizationLabel: '区域代理权',
+    ownership: 'self', openFee: 5000, creditReward: 4000,
+    agentGate: 'authorized', shelf: { cps: 20, dropship: 30, wholesale: 40 },
+    firstPurchaseRequirement: { quantity: 200, unit: '件' },
     joinedAgents: 312,
     agentLevels: [
-      { level: 1, name: '广告顾问', selfCommission: 20, teamCommission: 0 },
-      { level: 2, name: '投放专家', selfCommission: 30, teamCommission: 12 },
-      { level: 3, name: 'AI投放导师', selfCommission: 40, teamCommission: 18 },
+      { level: 1, name: '广告顾问', selfCommission: 20, teamCommission: 0, authFee: 0, firstPurchaseQty: 200 },
+      { level: 2, name: '投放专家', selfCommission: 30, teamCommission: 12, authFee: 3000, firstPurchaseQty: 600 },
+      { level: 3, name: 'AI投放导师', selfCommission: 40, teamCommission: 18, authFee: 8000, firstPurchaseQty: 1500 },
     ]
   },
   {
@@ -373,6 +455,12 @@ export const projectMarketData: Project[] = [
     profitRange: [25, 45],
     status: 'available',
     tags: ['AI创作', '适合创作者', '高佣金'],
+    audience: { tags: ['自媒体创作者', '内容博主'], customers: ['内容消费者', '职场青年'], matchRate: 88, followersBase: 10000, monthlyIncome: [3500, 9000] },
+    recruitment: { agentSlots: 400, agentsJoined: 356, userSlots: 1600, usersJoined: 1250 },
+    accountAuthorization: { type: 'cps', label: '微信小店 CPS', status: 'missing' },
+    authorizationType: 'miniapp', authorizationLabel: '小程序开通权',
+    ownership: 'self', openFee: 1800, creditReward: 1200,
+    agentGate: 'free', shelf: { cps: 25, dropship: 35, wholesale: 45 },
     joinedAgents: 1867,
     agentLevels: [
       { level: 1, name: '内容创作者', selfCommission: 25, teamCommission: 0 },
@@ -402,12 +490,19 @@ export const projectMarketData: Project[] = [
     depositRefundable: true,
     certification: 'business', // 企业认证
     profitRange: [28, 42],
-    status: 'locked',
+    status: 'available', // 锁定由等级动态判断：minLevel 4，Boss Lv4 后自动解锁
     tags: ['需要Lv4', '企业认证', '高端IP'],
+    audience: { tags: ['创始人IP博主', '专业顾问'], customers: ['高净值人群', '企业决策者'], matchRate: 70, followersBase: 10000, monthlyIncome: [8000, 20000] },
+    recruitment: { agentSlots: 20, agentsJoined: 0, userSlots: 80, usersJoined: 0 },
+    accountAuthorization: { type: 'mcn', label: 'MCN 账号', status: 'missing' },
+    authorizationType: 'agency', authorizationLabel: '创始人代理权',
+    ownership: 'self', openFee: 12000, creditReward: 8000,
+    agentGate: 'authorized', shelf: { cps: 28, dropship: 35, wholesale: 42 },
+    firstPurchaseRequirement: { quantity: 500, unit: '件' },
     joinedAgents: 0,
     agentLevels: [
-      { level: 1, name: 'IP助理', selfCommission: 28, teamCommission: 0 },
-      { level: 2, name: 'IP导师', selfCommission: 42, teamCommission: 20 },
+      { level: 1, name: 'IP助理', selfCommission: 28, teamCommission: 0, authFee: 0, firstPurchaseQty: 500 },
+      { level: 2, name: 'IP导师', selfCommission: 42, teamCommission: 20, authFee: 19800, firstPurchaseQty: 1200 },
     ]
   }
 ];
@@ -504,4 +599,114 @@ export function canApplyProject(project: Project, agentLevel: number): {
   }
   
   return { canApply: true };
+}
+
+// ===== Boss 成长值（模块级可变状态，原型演示用）=====
+// 做搞钱任务获得成长值，达到目标即升级；Lv4 解锁高端项目（如 AI创始人IP）
+
+export const BOSS_LEVELS: Array<{ level: number; name: string; threshold: number; perk: string }> = [
+  { level: 1, name: '见习 Boss', threshold: 0, perk: '解锁更多项目申请' },
+  { level: 2, name: '精英 Boss', threshold: 3000, perk: '解锁进阶项目与更高佣金' },
+  { level: 3, name: '区域合伙人', threshold: 6000, perk: '解锁高端项目申请（AI创始人IP）' },
+  { level: 4, name: '城市合伙人', threshold: 12000, perk: '解锁团队分润权益' },
+  { level: 5, name: '事业合伙人', threshold: 20000, perk: '解锁全部项目与专属权益' },
+];
+
+export const bossState = { growth: 8600 };
+
+// 当前 Boss 等级信息：等级、名称、下一级目标与权益（threshold 为进入该级的成长值门槛）
+export function getBossInfo() {
+  let current = BOSS_LEVELS[0];
+  for (const item of BOSS_LEVELS) {
+    if (bossState.growth >= item.threshold) current = item;
+  }
+  const next = BOSS_LEVELS.find((item) => item.level === current.level + 1);
+  return { ...current, nextTarget: next?.threshold ?? current.threshold, perk: next?.perk ?? current.perk, hasNext: !!next };
+}
+
+export function getBossLevel(): number {
+  return getBossInfo().level;
+}
+
+type BossStateListener = () => void;
+const bossStateListeners = new Set<BossStateListener>();
+
+export function subscribeBossState(listener: BossStateListener) {
+  bossStateListeners.add(listener);
+  return () => {
+    bossStateListeners.delete(listener);
+  };
+}
+
+// 完成任务增加成长值（达标自动升级，订阅方刷新等级卡与解锁状态）
+export function addBossGrowth(amount: number) {
+  const before = getBossLevel();
+  bossState.growth += amount;
+  const after = getBossLevel();
+  bossStateListeners.forEach((listener) => listener());
+  return { before, after, leveledUp: after > before };
+}
+
+// 项目锁定为动态判断：等级不够即锁定（升级后自动解锁可申请）
+export function isProjectLocked(project: Project, agentLevel: number) {
+  return project.minLevel > agentLevel;
+}
+
+export interface ApplicationRecord {
+  projectId: string;
+  status: 'pending' | 'approved';
+  submittedAt: string;
+  tierName?: string; // 申请的授权档位（需授权项目，如"L2 投放专家"）
+  paidAmount?: number; // 申请时支付的授权费（元）
+}
+
+// 初始申请记录：由代理已加入/审核中数据生成
+export const applicationRecords: ApplicationRecord[] = agentProjectsData
+  .filter((ap) => ap.status === 'approved' || ap.status === 'pending')
+  .map((ap) => ({ projectId: ap.projectId, status: ap.status as 'pending' | 'approved', submittedAt: ap.joinDate }));
+
+type ApplicationListener = () => void;
+const applicationListeners = new Set<ApplicationListener>();
+
+// 订阅申请记录变化（组件挂载时使用，返回取消订阅函数）
+export function subscribeApplications(listener: ApplicationListener) {
+  applicationListeners.add(listener);
+  return () => {
+    applicationListeners.delete(listener);
+  };
+}
+
+function notifyApplicationChange() {
+  applicationListeners.forEach((listener) => listener());
+}
+
+// 提交申请：记录进入审核中（需授权项目可携带所选档位与授权费）
+export function submitApplication(project: Project, tier?: { name: string; authFee: number }) {
+  if (applicationRecords.some((record) => record.projectId === project.id)) return;
+  applicationRecords.unshift({
+    projectId: project.id,
+    status: 'pending',
+    submittedAt: '今天',
+    tierName: tier?.name,
+    paidAmount: tier?.authFee,
+  });
+  notifyApplicationChange();
+}
+
+// 模拟审核通过：记录变为已开通，项目进入经营中
+export function approveApplication(projectId: string) {
+  const record = applicationRecords.find((item) => item.projectId === projectId);
+  if (!record || record.status !== 'pending') return;
+  record.status = 'approved';
+  const project = projectMarketData.find((item) => item.id === projectId);
+  if (project && project.status !== 'joined') {
+    project.status = 'joined';
+    project.currentPerformance = project.currentPerformance ?? { sales: 0, orders: 0, profit: 0, currentLevel: '新开通' };
+  }
+  notifyApplicationChange();
+}
+
+// 查询项目的申请状态
+export function getApplicationStatus(projectId: string): 'pending' | 'approved' | undefined {
+  return applicationRecords.find((record) => record.projectId === projectId)?.status;
 }

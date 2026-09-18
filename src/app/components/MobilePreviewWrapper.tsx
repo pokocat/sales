@@ -1,8 +1,9 @@
 import { useState } from "react"; // force-reload
 import { motion } from "motion/react";
-import { Monitor, Home, ZoomIn, ZoomOut, RotateCcw, Smartphone, ChevronDown, Users, User, Building2, X, GripVertical, Plus, Check, Sparkles, Layout, Loader2 } from "lucide-react";
+import { Monitor, Home, ZoomIn, ZoomOut, RotateCcw, Smartphone, ChevronDown, Users, User, Building2, X, GripVertical, Plus, Check, Sparkles, Layout, Loader2, AppWindow } from "lucide-react";
 import DealerMiniApp from "./miniapp/DealerMiniApp";
 import AIConfigCenterModal from "./miniapp/AIConfigCenterModal";
+import { channelConfig, projectMarketData } from "./miniapp/projectData";
 
 // 加载占位组件
 const MiniAppLoadingFallback = () => (
@@ -55,6 +56,7 @@ export function MobilePreviewWrapper({
     return savedRole === 'supplier' || savedRole === 'platform' || savedRole === 'agent' ? savedRole : 'agent';
   });
   const [showRoleMenu, setShowRoleMenu] = useState(false);
+  const [showMiniAppMenu, setShowMiniAppMenu] = useState(false);
   const [key, setKey] = useState(0); // Used to reset app state
   
   // AI Config States
@@ -210,6 +212,43 @@ export function MobilePreviewWrapper({
           >
             <ZoomIn className="w-4 h-4" />
           </button>
+
+          <div className="h-6 w-px bg-gray-200 mx-2"></div>
+
+          {/* 项目小程序切换：选择后在模拟器内直接打开对应项目的独立小程序 */}
+          <div className="relative">
+            <button 
+              onClick={() => setShowMiniAppMenu(!showMiniAppMenu)}
+              className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors"
+              title="项目小程序切换"
+            >
+              <AppWindow className="w-4 h-4" />
+            </button>
+            {showMiniAppMenu && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setShowMiniAppMenu(false)}></div>
+                <div className="absolute top-full right-0 mt-2 w-44 bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-20 py-1">
+                  <p className="px-4 py-1.5 text-[10px] font-bold text-gray-400">打开项目小程序</p>
+                  {projectMarketData.map((project) => (
+                    <button
+                      key={project.id}
+                      onClick={() => {
+                        window.dispatchEvent(new CustomEvent('launch-project-miniapp', { detail: { projectId: project.id } }));
+                        setShowMiniAppMenu(false);
+                      }}
+                      className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2.5 text-gray-700"
+                    >
+                      <span 
+                        className="w-2 h-2 rounded-full shrink-0" 
+                        style={{ backgroundColor: channelConfig[project.supportedChannels.find((ch) => ch.endsWith('_miniapp')) ?? '']?.brandColor ?? '#CCFF00' }}
+                      ></span>
+                      <span className="truncate">{project.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
           
           <div className="h-6 w-px bg-gray-200 mx-2"></div>
           

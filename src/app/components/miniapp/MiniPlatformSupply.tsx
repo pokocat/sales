@@ -12,6 +12,8 @@ import {
   Heart, FileText, ShoppingCart, HelpCircle,
 } from "lucide-react";
 import { DISTRIBUTION_LEVELS } from "./config/levelConfig";
+import { generateCompleteProducts } from "./productDataGenerator";
+import { hasValidWechatCpsAccount, isWechatCpsProduct } from "./cpsAccountBinding";
 
 // ==================== 数据接口 ====================
 
@@ -39,6 +41,7 @@ interface ListingProduct {
     wholesalePrice?: number;
     dropshipPrice?: number;
     cpsCommission?: number;
+    cpsRate?: number;
     suggestedRetail: number;
     expectedProfit: number;
   };
@@ -58,6 +61,7 @@ interface ListingProduct {
     dropship?: boolean;
   };
   status?: "draft" | "configured" | "listed" | "paused" | "out-of-stock";
+  configGroup: "default" | "custom";
   reviewStatus?: "in-review" | "rejected";
   rejectionReason?: string;
   salesData?: {
@@ -107,17 +111,110 @@ const getListingSourceLabel = (source: ListingProduct["source"]) => ({
   combo: "上架配置 · 组合套餐",
 }[source]);
 
+/**
+ * 进货采购与上架配置共用的商品适配器。
+ * 采购页的 supplyMethods 是字符串数组；上架配置内部使用结构化对象。
+ * 这里统一完成一次映射，避免 CPS/代发/批采在两个页面出现不同判断。
+ */
+const PURCHASE_METHOD_RULES = {
+  wholesale: /批采|批发|批量|预采购|囤货|进货/,
+  dropship: /一件代发|代发|厂家直发|海外直邮|直邮|自动发货/,
+  cps: /CPS|联盟|推客|分销/,
+};
+
+const normalizeListingProductType = (value: unknown): ListingProduct["productType"] => {
+  const type = String(value || "normal").toLowerCase();
+  if (["cross-border", "cross_border", "crossborder"].includes(type)) return "cross-border";
+  if (["local-life", "local_service", "local-service"].includes(type)) return "local-life";
+  if (["business-service", "enterprise", "business_service"].includes(type)) return "business-service";
+  if (["medicine", "health", "healthcare"].includes(type)) return "medicine";
+  if (["knowledge", "course"].includes(type)) return "knowledge";
+  if (["virtual", "virtual-rights"].includes(type)) return "virtual";
+  if (type === "cps") return "cps";
+  return "normal";
+};
+
+const getPurchaseMethodNames = (product: any): string[] => {
+  if (Array.isArray(product?.supplyMethods)) return product.supplyMethods.filter(Boolean).map(String);
+  if (product?.supplyMethods && typeof product.supplyMethods === "object") {
+    return Object.entries(product.supplyMethods)
+      .filter(([, value]: any) => value?.enabled)
+      .map(([key]) => key === "wholesale" ? "批采" : key === "dropship" ? "一件代发" : key === "CPS推广");
+  }
+  return product?.supplyMethod ? [String(product.supplyMethod)] : [];
+};
+
+const adaptPurchaseProductToListing = (initialProduct: any): ListingProduct => {
+  const productType = normalizeListingProductType(initialProduct?.productType);
+  const methodNames = getPurchaseMethodNames(initialProduct);
+  const hasWholesale = Boolean(Number(initialProduct?.bulkPrice ?? 0) > 0) || methodNames.some((method) => PURCHASE_METHOD_RULES.wholesale.test(method));
+  const hasDropship = Boolean(Number(initialProduct?.dropshipPrice ?? 0) > 0) || methodNames.some((method) => PURCHASE_METHOD_RULES.dropship.test(method));
+  const cpsChannels = Array.isArray(initialProduct?.cpsChannels) ? initialProduct.cpsChannels.filter(Boolean) : [];
+  const hasCps = productType === "cps" || cpsChannels.length > 0 || methodNames.some((method) => PURCHASE_METHOD_RULES.cps.test(method));
+  // 采购页的 price 是对外成交价；marketPrice 在“已采购”卡片中会被临时映射为代发价，不能拿它覆盖成交价。
+  const retail = Number(initialProduct?.price ?? initialProduct?.retailPrice ?? initialProduct?.marketPrice ?? 0);
+  const bulkPrice = hasWholesale ? Number(initialProduct?.bulkPrice ?? initialProduct?.cost ?? 0) : 0;
+  const dropshipPrice = hasDropship ? Number(initialProduct?.dropshipPrice ?? (Number(initialProduct?.cost ?? 0) * 1.3) ?? 0) : 0;
+  const cpsRate = Number(initialProduct?.commissionRate ?? initialProduct?.cpsConfig?.commissionRate ?? 0);
+  const cpsCommission = Number(initialProduct?.commission ?? initialProduct?.cpsConfig?.commission ?? initialProduct?.cpsCommission ?? (productType === "cps" ? initialProduct?.profit : 0) ?? 0);
+  const needsAuth = Boolean(initialProduct?.needsAuth);
+  const authStatus = initialProduct?.authStatus === "authorized" || initialProduct?.authStatus === "completed" ? "completed" : needsAuth ? (initialProduct?.authStatus === "applying" || initialProduct?.authStatus === "pending" ? "pending" : "required") : "completed";
+  const officialChannels = Array.isArray(initialProduct?.officialChannels) ? initialProduct.officialChannels.filter(Boolean) : [];
+  const initialSource = ["wishlist", "to-list", "purchased", "threshold", "combo"].includes(initialProduct?.source) ? initialProduct.source : (initialProduct?.userStatus === "purchased" ? "purchased" : "to-list");
+  const form: ListingProduct["form"] = productType === "local-life" || productType === "business-service" ? "service" : productType === "virtual" || productType === "knowledge" || productType === "cps" ? "virtual" : initialProduct?.productFormat === "combo" ? "combo" : "physical";
+  const sourceNeedsDetails = Boolean(initialProduct?.name && initialProduct?.image);
+
+  return {
+    id: String(initialProduct?.id || `purchase-${Date.now()}`),
+    name: initialProduct?.name || "待上架商品",
+    image: initialProduct?.image || "",
+    project: initialProduct?.projectName || initialProduct?.project || "平台通用选品",
+    supplier: initialProduct?.supplier || "平台选品中心",
+    source: initialSource,
+    productType,
+    positioning: ["daily", "seasonal", "trending", "niche", "premium"].includes(initialProduct?.positioning) ? initialProduct.positioning : "daily",
+    form,
+    supplyMethods: {
+      wholesale: hasWholesale ? { enabled: true, price: bulkPrice, minQty: Number(initialProduct?.minBulkQty ?? 1) || 1 } : undefined,
+      dropship: hasDropship ? { enabled: true, price: dropshipPrice } : undefined,
+      cps: hasCps ? { enabled: true, commission: cpsCommission, platform: cpsChannels[0] } : undefined,
+    },
+    paymentChannels: {
+      selfOperated: officialChannels.length ? officialChannels : undefined,
+      officialProxy: Array.isArray(initialProduct?.officialProxyChannels) ? initialProduct.officialProxyChannels : undefined,
+      cpsPromotion: hasCps ? cpsChannels : undefined,
+    },
+    pricing: {
+      wholesalePrice: hasWholesale ? bulkPrice : undefined,
+      dropshipPrice: hasDropship ? dropshipPrice : undefined,
+      cpsCommission: hasCps ? cpsCommission : undefined,
+      cpsRate: hasCps && cpsRate > 0 ? cpsRate : undefined,
+      suggestedRetail: retail,
+      expectedProfit: Number(initialProduct?.profit ?? Math.max(0, retail - (hasWholesale ? bulkPrice : dropshipPrice))) || 0,
+    },
+    configProgress: {
+      pricing: Boolean(retail > 0 || productType === "cps"),
+      supply: hasWholesale || hasDropship || hasCps,
+      payment: officialChannels.length > 0 || cpsChannels.length > 0,
+      cps: !hasCps || cpsChannels.length > 0 || cpsCommission > 0,
+      auth: authStatus === "completed",
+      shipping: productType === "cps" || productType === "virtual" || productType === "knowledge" || hasDropship || Number(initialProduct?.stock ?? initialProduct?.myStock ?? 0) > 0,
+      details: sourceNeedsDetails,
+    },
+    authStatus,
+    inventory: {
+      stock: Number(initialProduct?.stock ?? initialProduct?.myStock ?? 0) || 0,
+      presale: Number(initialProduct?.presaleStock ?? 0) || 0,
+      dropship: hasDropship,
+    },
+    status: initialProduct?.onShelf || initialProduct?.isListed || initialProduct?.status === "listed" ? "listed" : "draft",
+    configGroup: initialProduct?.configGroup === "custom" ? "custom" : "default",
+    reviewStatus: undefined,
+    salesData: initialProduct?.salesData,
+  };
+};
+
 // ==================== 数据生成 ====================
-
-const PRODUCT_NAMES = [
-  "蓝牙降噪耳机Pro", "进口乳清蛋白粉", "跨境母婴奶粉", "智能手表旗舰版",
-  "美妆护肤套装", "知识付费课程包", "本地家政服务券", "虚拟会员权益卡",
-  "CPS京东联盟商品", "企业SaaS软件", "有机坚果礼盒", "运动健身装备",
-  "跨境保健品", "电子数码配件", "居家日用品",
-];
-
-const SUPPLIERS = ["品质供应商A", "优选厂家B", "跨境直采C", "官方授权D", "平台自营"];
-const PROJECTS = ["财运便利店", "考生星球", "营养补充剂平台", "AI短剧平台"];
 
 const UNSPLASH_IDS = [
   "1542291026-7eec264c27ff", "1585386959984-a4155224a1ad",
@@ -135,32 +232,22 @@ const REJECTION_REASONS = [
 ];
 
 function makeProducts(count: number, idPrefix: string, allConfigured = false, allListed = false): ListingProduct[] {
-  const sources: ListingProduct["source"][] = ["wishlist", "to-list", "purchased", "threshold", "combo"];
-  const types: ListingProduct["productType"][] = ["normal", "cross-border", "medicine", "virtual", "local-life", "knowledge", "business-service", "cps"];
-  const positionings: ListingProduct["positioning"][] = ["daily", "seasonal", "trending", "niche", "premium"];
-  const forms: ListingProduct["form"][] = ["physical", "virtual", "service", "combo"];
+  const purchaseCatalog = generateCompleteProducts();
+  const statuses: ListingProduct["status"][] = ["listed", "listed", "listed", "paused", "out-of-stock"];
 
   return Array.from({ length: count }, (_, i) => {
     const seed = i + 1;
-    const wholesale = Math.round(50 + (seed * 31) % 200);
-    const dropship = Math.round(wholesale * 1.5);
-    const cpsComm = Math.round(wholesale * 0.8);
-    const retail = Math.round(wholesale * 3);
-    const hasW = (seed % 3) !== 0;
-    const hasD = (seed % 4) !== 1;
-    const hasCPS = (seed % 5) > 2;
+    const canonical = adaptPurchaseProductToListing({ ...purchaseCatalog[i % purchaseCatalog.length], id: `${idPrefix}-${seed}` });
 
     const baseProgress = {
-      pricing: allConfigured || allListed || (seed % 5) > 0,
-      supply: allConfigured || allListed || (seed % 4) > 0,
-      payment: allListed || (seed % 6) > 1,
-      cps: allListed || !hasCPS || (seed % 3) > 0,
-      auth: allListed || (seed % 4) > 1,
-      shipping: allConfigured || allListed || (seed % 5) > 1,
-      details: allListed || (seed % 3) > 0,
+      pricing: allConfigured || allListed || canonical.configProgress.pricing,
+      supply: allConfigured || allListed || canonical.configProgress.supply,
+      payment: allListed || canonical.configProgress.payment,
+      cps: allListed || canonical.configProgress.cps,
+      auth: allListed || canonical.configProgress.auth,
+      shipping: allConfigured || allListed || canonical.configProgress.shipping,
+      details: allListed || canonical.configProgress.details,
     };
-
-    const statuses: ListingProduct["status"][] = ["listed", "listed", "listed", "paused", "out-of-stock"];
 
     const reviewStatus: ListingProduct["reviewStatus"] =
       (!allConfigured && !allListed && seed === 2) ? "in-review"
@@ -168,48 +255,12 @@ function makeProducts(count: number, idPrefix: string, allConfigured = false, al
       : undefined;
 
     return {
-      id: `${idPrefix}-${seed}`,
-      name: `${PRODUCT_NAMES[i % PRODUCT_NAMES.length]}${i >= PRODUCT_NAMES.length ? ` ${Math.floor(i / PRODUCT_NAMES.length) + 1}代` : ""}`,
-      image: `https://images.unsplash.com/photo-${UNSPLASH_IDS[i % UNSPLASH_IDS.length]}?w=400&q=80`,
-      project: seed % 3 === 0 ? PROJECTS[i % PROJECTS.length] : undefined,
-      supplier: SUPPLIERS[i % SUPPLIERS.length],
-      source: sources[i % sources.length],
-      productType: types[i % types.length],
-      positioning: positionings[i % positionings.length],
-      form: forms[i % forms.length],
-      supplyMethods: {
-        wholesale: hasW ? { enabled: true, price: wholesale, minQty: 10 } : undefined,
-        dropship: hasD ? { enabled: true, price: dropship } : undefined,
-        cps: hasCPS ? { enabled: true, commission: cpsComm, platform: ["淘宝CPS", "京东CPS", "拼多多CPS"][i % 3] } : undefined,
-      },
-      paymentChannels: {
-        selfOperated: seed % 2 === 0 ? ["自营小程序", "自营视频号店"] : undefined,
-        officialProxy: seed % 3 === 0 ? ["财运便利店小程序"] : undefined,
-        cpsPromotion: hasCPS ? ["淘宝联盟", "京东联盟"] : undefined,
-      },
-      pricing: {
-        wholesalePrice: hasW ? wholesale : undefined,
-        dropshipPrice: hasD ? dropship : undefined,
-        cpsCommission: hasCPS ? cpsComm : undefined,
-        suggestedRetail: retail,
-        expectedProfit: Math.round(retail - (hasW ? wholesale : hasD ? dropship : cpsComm)),
-      },
+      ...canonical,
       configProgress: baseProgress,
-      authStatus: seed % 5 === 0 ? "required" : seed % 4 === 0 ? "pending" : "completed",
-      inventory: {
-        stock: seed % 2 === 0 ? (seed * 47) % 500 + 50 : undefined,
-        presale: seed % 3 === 0 ? (seed * 23) % 1000 + 100 : undefined,
-        dropship: hasD,
-      },
       status: allListed ? statuses[i % statuses.length] : allConfigured ? "configured" : "draft",
       reviewStatus,
       rejectionReason: reviewStatus === "rejected" ? REJECTION_REASONS[i % REJECTION_REASONS.length] : undefined,
-      salesData: allListed ? {
-        totalSales: (seed * 137) % 5000 + 500,
-        monthlySales: (seed * 53) % 500 + 50,
-        shareCount: (seed * 19) % 200 + 20,
-        conversionRate: ((seed * 7) % 150) / 10 + 5,
-      } : undefined,
+      salesData: allListed ? canonical.salesData : undefined,
     };
   });
 }
@@ -444,10 +495,12 @@ function renderListingStockParams(product: ListingProduct, missingCount: number)
 export default function MiniPlatformSupply({
   onNavigate,
   initialProduct,
+  initialSection,
   onPublished,
 }: {
-  onNavigate: (page: string) => void;
+  onNavigate: (page: string, params?: any) => void;
   initialProduct?: any;
+  initialSection?: string | null;
   onPublished?: (product: ListingProduct) => void;
 }) {
   const [activeTab, setActiveTab] = useState<"pending" | "combo" | "auth" | "history" | "configured">("pending");
@@ -494,53 +547,24 @@ export default function MiniPlatformSupply({
   const [showDeleteComboConfirm, setShowDeleteComboConfirm] = useState<ComboProduct | null>(null);
   const [showRuleDrawer, setShowRuleDrawer] = useState<ComboProduct | null>(null);
 
+  const ensureWechatCpsAccount = (product: ListingProduct) => {
+    if (product.supplyMethods.cps?.enabled && isWechatCpsProduct(product) && !hasValidWechatCpsAccount()) {
+      toast.info("请先在平台设置绑定微信小店 CPS 的 MCN / 团长账号");
+      onNavigate("platform_config", { returnTo: "platform_supply", productData: product, focus: "cps" });
+      return false;
+    }
+    return true;
+  };
+
   useEffect(() => {
     if (!initialProduct?.id) return;
 
-    const productType = ["normal", "cross-border", "medicine", "virtual", "local-life", "knowledge", "business-service", "cps"].includes(initialProduct.productType)
-      ? initialProduct.productType
-      : "normal";
-    const suggestedRetail = initialProduct.marketPrice ?? initialProduct.price ?? 0;
-    const listingProduct: ListingProduct = {
-      id: initialProduct.id,
-      name: initialProduct.name || "待上架商品",
-      image: initialProduct.image || "",
-      project: initialProduct.project || "平台通用选品",
-      supplier: initialProduct.supplier || "平台选品中心",
-      source: "to-list",
-      productType,
-      positioning: "daily",
-      form: productType === "cps" || productType === "virtual" || productType === "knowledge" ? "virtual" : "physical",
-      supplyMethods: {
-        wholesale: { enabled: Boolean(initialProduct.bulkPrice), price: initialProduct.bulkPrice ?? initialProduct.cost ?? 0 },
-        dropship: { enabled: Boolean(initialProduct.dropshipPrice), price: initialProduct.dropshipPrice ?? 0 },
-        cps: { enabled: productType === "cps", commission: initialProduct.cpsConfig?.commissionRate ?? initialProduct.cpsCommission ?? 0 },
-      },
-      paymentChannels: {
-        selfOperated: initialProduct.officialChannels || [],
-        officialProxy: [],
-        cpsPromotion: initialProduct.cpsConfig?.platforms || initialProduct.cpsChannels || [],
-      },
-      pricing: {
-        wholesalePrice: initialProduct.bulkPrice ?? initialProduct.cost ?? 0,
-        dropshipPrice: initialProduct.dropshipPrice ?? 0,
-        cpsCommission: initialProduct.cpsConfig?.commissionRate ?? initialProduct.cpsCommission ?? 0,
-        suggestedRetail,
-        expectedProfit: initialProduct.profit ?? 0,
-      },
-      configProgress: {
-        pricing: Boolean(initialProduct.isListed || initialProduct.status === "listed" || initialProduct.onShelf),
-        supply: true,
-        payment: true,
-        cps: productType !== "cps" || Boolean(initialProduct.cpsConfigured || initialProduct.cpsConfig),
-        auth: true,
-        shipping: Boolean(initialProduct.isListed || initialProduct.status === "listed" || initialProduct.onShelf) || productType === "cps" || productType === "virtual" || productType === "knowledge",
-        details: Boolean(initialProduct.isListed || initialProduct.status === "listed" || initialProduct.onShelf),
-      },
-      authStatus: "completed",
-      inventory: { stock: initialProduct.stock ?? 0, presale: initialProduct.presaleStock ?? 0, dropship: Boolean(initialProduct.dropshipPrice) },
-      status: initialProduct.isListed || initialProduct.status === "listed" || initialProduct.onShelf ? "listed" : "draft",
-    };
+    const listingProduct = adaptPurchaseProductToListing(initialProduct);
+    if (!ensureWechatCpsAccount(listingProduct)) {
+      setSelectedProduct(null);
+      setShowConfigDrawer(false);
+      return;
+    }
 
     const isListedProduct = listingProduct.status === "listed";
     if (isListedProduct) {
@@ -554,8 +578,9 @@ export default function MiniPlatformSupply({
     setPendingProducts((products) => [listingProduct, ...products.filter((product) => product.id !== listingProduct.id)]);
     setActiveTab("pending");
     setSelectedProduct(listingProduct);
+    setConfigDrawerActiveSection(initialSection || null);
     setShowConfigDrawer(true);
-  }, [initialProduct]);
+  }, [initialProduct, initialSection]);
 
   // Loading 状态管理
   const [loadingActions, setLoadingActions] = useState<Record<string, boolean>>({});
@@ -581,27 +606,10 @@ export default function MiniPlatformSupply({
       filtered = filtered.filter(p => p.source === sourceFilter);
     }
 
-    // 应用顶部配置模式筛选
-    if (configFilter === 'special') {
-      // 自定义配置：启用了CPS或有多种履约方式
-      filtered = filtered.filter(p => {
-        const enabledMethods = [
-          p.supplyMethods.wholesale?.enabled,
-          p.supplyMethods.dropship?.enabled,
-          p.supplyMethods.cps?.enabled,
-        ].filter(Boolean).length;
-        return p.supplyMethods.cps?.enabled || enabledMethods > 1;
-      });
+    if (configFilter === "special") {
+      filtered = filtered.filter(p => (p.configGroup || "default") === "custom");
     } else {
-      // 标准模式：非特殊配置
-      filtered = filtered.filter(p => {
-        const enabledMethods = [
-          p.supplyMethods.wholesale?.enabled,
-          p.supplyMethods.dropship?.enabled,
-          p.supplyMethods.cps?.enabled,
-        ].filter(Boolean).length;
-        return !p.supplyMethods.cps?.enabled && enabledMethods <= 1;
-      });
+      filtered = filtered.filter(p => (p.configGroup || "default") === "default");
     }
 
     // 应用搜索（商品名、类目、渠道、来源）
@@ -662,6 +670,7 @@ export default function MiniPlatformSupply({
   };
 
   const handlePublishProduct = (product: ListingProduct) => {
+    if (!ensureWechatCpsAccount(product)) return;
     const blockers = getPublishBlockers(product);
     if (blockers.length > 0) {
       toast.error(`暂不能发布，请先完成：${blockers.join("、")}`);
@@ -729,6 +738,7 @@ export default function MiniPlatformSupply({
 
   // 提交审核 handler
   const handleSubmitReview = async (product: ListingProduct) => {
+    if (!ensureWechatCpsAccount(product)) return;
     const key = `submit-${product.id}`;
     startLoading(key);
 
@@ -744,6 +754,7 @@ export default function MiniPlatformSupply({
 
   // 默认配置发布 handler（打开向导）
   const handleQuickListing = (product: ListingProduct) => {
+    if (!ensureWechatCpsAccount(product)) return;
     setShowQuickWizard(product);
   };
 
@@ -821,6 +832,7 @@ export default function MiniPlatformSupply({
 
   // 修改重提（确认后变成审核中）
   const handleResubmitReview = async (product: ListingProduct) => {
+    if (!ensureWechatCpsAccount(product)) return;
     const key = `resubmit-${product.id}`;
     startLoading(key);
 
@@ -1014,17 +1026,17 @@ export default function MiniPlatformSupply({
   };
 
 
-  const tabs = [
-    { id: "pending" as const, label: "配置待办", count: kpi.pending },
-    { id: "combo" as const, label: "套餐管理", count: kpi.combo },
-    { id: "auth" as const, label: "可售授权", count: kpi.activeProjects },
-    { id: "history" as const, label: "在售商品", count: kpi.listed },
-    { id: "configured" as const, label: "发布草稿", count: kpi.configured },
-  ];
-
   const pendingVisibleProducts = filterProducts(pendingProducts);
   const listedVisibleProducts = filterProducts(listedProducts);
   const configuredVisibleProducts = filterProducts(configuredProducts);
+
+  const tabs = [
+    { id: "pending" as const, label: "配置待办", count: pendingVisibleProducts.length },
+    { id: "combo" as const, label: "套餐管理", count: comboProducts.length },
+    { id: "auth" as const, label: "可售授权", count: myOperatingProducts.length },
+    { id: "history" as const, label: "在售商品", count: listedVisibleProducts.length },
+    { id: "configured" as const, label: "发布草稿", count: configuredVisibleProducts.length },
+  ];
 
   const currentListCount =
     activeTab === "pending" ? pendingVisibleProducts.length :
@@ -1245,10 +1257,11 @@ export default function MiniPlatformSupply({
                 <PendingCard
                   key={p.id}
                   product={p}
-                  onConfigure={() => { setSelectedProduct(p); setShowConfigDrawer(true); }}
+                  onConfigure={() => { if (!ensureWechatCpsAccount(p)) return; setSelectedProduct(p); setShowConfigDrawer(true); }}
                   onSubmitReview={() => handleSubmitReview(p)}
                   onQuickListing={() => handleQuickListing(p)}
                   onClickMissingItem={(section) => {
+                    if (!ensureWechatCpsAccount(p)) return;
                     setSelectedProduct(p);
                     setConfigDrawerActiveSection(section);
                     setShowConfigDrawer(true);
@@ -2836,7 +2849,7 @@ function ConfigDrawer({ open, product, onClose, onSave, onPublish, activeSection
   open: boolean; product: ListingProduct; onClose: () => void; onSave: (product: ListingProduct) => void; onPublish: (product: ListingProduct) => void; activeSection?: string | null;
 }) {
   const [draftProduct, setDraftProduct] = useState(product);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["sourceData", "pricingMode"]));
+  const [activeSectionId, setActiveSectionId] = useState("sourceData");
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
 
@@ -2863,23 +2876,10 @@ function ConfigDrawer({ open, product, onClose, onSave, onPublish, activeSection
 
   // 自动展开缺失的配置项
   useEffect(() => {
-    if (activeSection && open) {
-      setExpandedSections(prev => {
-        const next = new Set(prev);
-        next.add(sectionAlias[activeSection] || activeSection);
-        return next;
-      });
+    if (open) {
+      setActiveSectionId(activeSection ? (sectionAlias[activeSection] || activeSection) : "sourceData");
     }
   }, [activeSection, open]);
-
-  const toggleSection = (id: string) => {
-    setExpandedSections(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -2926,7 +2926,13 @@ function ConfigDrawer({ open, product, onClose, onSave, onPublish, activeSection
     return statusMap[sectionId] ?? false;
   };
   const completedCount = sections.filter(sec => getCompletionStatus(sec.id)).length;
-  const activeStepIndex = Math.max(1, sections.findIndex(sec => expandedSections.has(sec.id)) + 1);
+  const activeStepIndex = Math.max(1, sections.findIndex(sec => sec.id === activeSectionId) + 1);
+  const activeSectionMeta = sections[activeStepIndex - 1] || sections[0];
+  const ActiveSectionIcon = activeSectionMeta.icon;
+  const goToStep = (step: number) => {
+    const next = sections[Math.min(Math.max(step, 1), sections.length) - 1];
+    if (next) setActiveSectionId(next.id);
+  };
 
   return (
     <AnimatePresence>
@@ -2972,7 +2978,7 @@ function ConfigDrawer({ open, product, onClose, onSave, onPublish, activeSection
                     return (
                       <button
                         key={sec.id}
-                        onClick={() => setExpandedSections(new Set([sec.id]))}
+                        onClick={() => setActiveSectionId(sec.id)}
                         className={`flex-1 h-8 rounded-xl text-[9px] font-black transition-all ${
                           active
                             ? "bg-black text-[#CCFF00] shadow-sm"
@@ -2982,7 +2988,7 @@ function ConfigDrawer({ open, product, onClose, onSave, onPublish, activeSection
                         }`}
                       >
                         {done && !active ? "✓ " : `${step} `}
-                        {sec.title.slice(0, 2)}
+                        {sec.title.replace("与模式", "").replace("发布范围", "发布").replace("履约结算", "履约")}
                       </button>
                     );
                   })}
@@ -2990,60 +2996,31 @@ function ConfigDrawer({ open, product, onClose, onSave, onPublish, activeSection
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto bg-[#F5F7F9] px-3 py-3 space-y-2">
-              {sections.map(sec => {
-                const isExpanded = expandedSections.has(sec.id);
-                const isCompleted = getCompletionStatus(sec.id);
-                const isMissing = sec.required && !isCompleted;
-
-                return (
-                  <div key={sec.id} className={`rounded-2xl bg-white border shadow-sm overflow-hidden ${
-                    isMissing ? "border-red-100" : "border-gray-100"
-                  }`}>
-                    <button
-                      onClick={() => toggleSection(sec.id)}
-                      className="w-full px-3 py-3 flex items-center gap-2 hover:bg-gray-50 transition-colors"
-                    >
-                      <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
-                        isCompleted ? "bg-[#CCFF00]" : isMissing ? "bg-red-50" : "bg-gray-100"
-                      }`}>
-                        <sec.icon className={`w-3.5 h-3.5 ${isCompleted ? "text-black" : isMissing ? "text-red-500" : "text-gray-600"}`} />
-                      </div>
-                      <div className="flex-1 text-left min-w-0">
-                        <div className="flex items-center gap-2">
-                          <div className="text-[13px] font-black text-gray-900">{sec.title}</div>
-                          {isCompleted && <CheckCircle2 className="w-3 h-3 text-lime-700" />}
-                          {isMissing && <span className="px-1.5 py-0.5 rounded-full bg-red-50 text-red-600 text-[8px] font-black">待配置</span>}
-                        </div>
-                        <div className="text-[10px] text-gray-400">{sec.desc}</div>
-                      </div>
-                      {isExpanded ? (
-                        <ChevronUp className="w-4 h-4 text-gray-400 shrink-0" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
-                      )}
-                    </button>
-                    <AnimatePresence>
-                      {isExpanded && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.2 }}
-                          className="overflow-hidden"
-                        >
-                          <div className="px-3 pb-3 pt-0 bg-white">
-                            {sec.id === "sourceData" && <DrawerSectionSourceData product={draftProduct} onUpdate={updateDraft} />}
-                            {sec.id === "pricingMode" && <DrawerSectionPricingMode product={draftProduct} onUpdate={updateDraft} />}
-                            {sec.id === "publishScope" && <DrawerSectionPublishScope product={draftProduct} getMissingItems={getMissingItems} />}
-                            {sec.id === "fulfillmentSettlement" && <DrawerSectionFulfillmentSettlement product={draftProduct} onUpdate={updateDraft} />}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+            <div className="flex-1 overflow-y-auto bg-[#F5F7F9] px-3 py-3">
+              <div className="mb-2 flex items-center justify-between px-1">
+                <div className="flex items-center gap-2">
+                  <div className={`flex h-7 w-7 items-center justify-center rounded-lg ${getCompletionStatus(activeSectionMeta.id) ? "bg-[#CCFF00]" : "bg-black"}`}>
+                    <ActiveSectionIcon className={`h-4 w-4 ${getCompletionStatus(activeSectionMeta.id) ? "text-black" : "text-[#CCFF00]"}`} />
                   </div>
-                );
-              })}
+                  <div>
+                    <div className="text-[14px] font-black text-gray-950">第 {activeStepIndex} 步 · {activeSectionMeta.title}</div>
+                    <div className="text-[10px] font-bold text-gray-400">{activeSectionMeta.desc}</div>
+                  </div>
+                </div>
+                <span className={`rounded-full px-2 py-1 text-[9px] font-black ${getCompletionStatus(activeSectionMeta.id) ? "bg-[#F1FFD0] text-[#557400]" : "bg-red-50 text-red-600"}`}>
+                  {getCompletionStatus(activeSectionMeta.id) ? "已完成" : "待配置"}
+                </span>
+              </div>
+              <div className="rounded-2xl border border-gray-100 bg-white p-3 shadow-sm">
+                {activeSectionMeta.id === "sourceData" && <DrawerSectionSourceData product={draftProduct} onUpdate={updateDraft} />}
+                {activeSectionMeta.id === "pricingMode" && <DrawerSectionPricingMode product={draftProduct} onUpdate={updateDraft} />}
+                {activeSectionMeta.id === "publishScope" && <DrawerSectionPublishScope product={draftProduct} getMissingItems={getMissingItems} />}
+                {activeSectionMeta.id === "fulfillmentSettlement" && <DrawerSectionFulfillmentSettlement product={draftProduct} onUpdate={updateDraft} />}
+              </div>
+              <div className="mt-3 flex items-center gap-2">
+                <button type="button" disabled={activeStepIndex === 1} onClick={() => goToStep(activeStepIndex - 1)} className="h-10 flex-1 rounded-xl bg-white text-[11px] font-black text-gray-500 border border-gray-200 disabled:opacity-40">上一步</button>
+                <button type="button" onClick={() => goToStep(activeStepIndex + 1)} disabled={activeStepIndex === sections.length} className="h-10 flex-[1.4] rounded-xl bg-black text-[11px] font-black text-[#CCFF00] disabled:opacity-40">{activeStepIndex === sections.length ? "已到最后一步" : `下一步：${sections[activeStepIndex]?.title || "完成"}`}</button>
+              </div>
             </div>
 
             <div className="bg-white border-t border-gray-100 px-3 py-3 shrink-0">
@@ -3215,7 +3192,7 @@ function DrawerSectionPricingMode({ product, onUpdate }: { product: ListingProdu
         </div>
         {product.supplyMethods.cps?.enabled && (
           <div className="text-right">
-            <div className="text-[8px] text-gray-400">CPS佣金</div>
+            <div className="text-[8px] text-gray-400">CPS佣金{product.pricing.cpsRate ? ` · ${product.pricing.cpsRate}%` : ""}</div>
             <div className="text-[13px] font-black text-orange-600">¥{product.pricing.cpsCommission || product.supplyMethods.cps.commission}</div>
           </div>
         )}

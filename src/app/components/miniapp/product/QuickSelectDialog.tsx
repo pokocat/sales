@@ -322,6 +322,11 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
   // SKU视图模式和数量管理
   const [skuViewMode, setSkuViewMode] = useState<'list' | 'card' | 'matrix' | 'quick' | 'analytics'>('list');
   const [skuQuantities, setSkuQuantities] = useState<Record<string, number>>({});
+  // ✅ 抽到组件级别：供Footer和已选列表Header统一使用
+  const selectedEntries = Object.entries(skuQuantities)
+    .filter(([, qty]) => qty > 0)
+    .map(([key, qty]) => ({ key, qty, sku: SKU_OPTIONS.find(sku => `${sku.color}-${sku.size}` === key) }))
+    .filter((item): item is { key: string; qty: number; sku: typeof SKU_OPTIONS[number] } => Boolean(item.sku));
   const [selectedSkuColor, setSelectedSkuColor] = useState('科技蓝');
   const [selectedSkuSize, setSelectedSkuSize] = useState('300ml');
 
@@ -2384,13 +2389,13 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
             {showRecommendation && (
               <div className={`flex items-center gap-2 rounded-xl px-3 py-2 border ${
                 activeMode === 'cps'
-                  ? 'bg-gradient-to-r from-[#4B3FE3]/10 to-[#3C2ECA]/5 border-[#4B3FE3]/30'
+                  ? 'bg-purple-50 border-purple-200'
                   : autoShip
-                  ? 'bg-gradient-to-r from-blue-500/10 to-blue-600/5 border-blue-500/30'
-                  : 'bg-gradient-to-r from-amber-500/10 to-amber-600/5 border-amber-500/30'
+                  ? 'bg-blue-50 border-blue-200'
+                  : 'bg-amber-50 border-amber-200'
               }`}>
                 <span className={`shrink-0 rounded-md text-white text-[9px] font-black px-1.5 py-0.5 ${
-                  activeMode === 'cps' ? 'bg-[#4B3FE3]' : autoShip ? 'bg-blue-600' : 'bg-amber-600'
+                  activeMode === 'cps' ? 'bg-purple-700' : autoShip ? 'bg-blue-700' : 'bg-amber-700'
                 }`}>推荐</span>
                 <div className="flex-1 leading-tight min-w-0">
                   <div className="text-[10px] text-gray-700 truncate">{recommendReason}</div>
@@ -2475,8 +2480,8 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                价格链路 §9.1：供应商成本 ¥40 / 代发价 ¥89 / 零售价 ¥128
                利润扣除预估运费 ¥8/单（C端运费由进货方承担·规则⑤） */}
             {activeMode === 'wholesale' && !autoShip && (
-              <div className="rounded-2xl border border-[#CCFF00]/60 bg-gradient-to-r from-[#CCFF00]/15 to-white shadow-sm overflow-hidden">
-                <div className="px-3 py-2 flex items-center justify-between border-b border-[#CCFF00]/20 bg-[#CCFF00]/5">
+              <div className="rounded-2xl border border-[#CCFF00]/60 bg-[#FBFFEF] shadow-sm overflow-hidden">
+                <div className="px-3 py-2 flex items-center justify-between border-b border-[#CCFF00]/20 bg-[#F6FFE3]">
                   <div className="flex items-center gap-1.5">
                     <Zap className="w-3.5 h-3.5 text-black" />
                     <span className="text-[12px] font-black text-gray-900">平台批量阶梯价</span>
@@ -2574,7 +2579,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                       title="列表方式"
                       className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
                         skuViewMode === 'list'
-                          ? 'bg-black text-[#CCFF00]'
+                          ? 'bg-black text-[#CCFF00] border border-black'
                           : 'text-gray-600 hover:bg-white'
                       }`}
                     >
@@ -2585,7 +2590,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                       title="图片卡片"
                       className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
                         skuViewMode === 'card'
-                          ? 'bg-black text-[#CCFF00]'
+                          ? 'bg-black text-[#CCFF00] border border-black'
                           : 'text-gray-600 hover:bg-white'
                       }`}
                     >
@@ -2723,16 +2728,60 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                           activeMode === 'cps' ? 'border-[#4B3FE3]/10' : 'border-[#DCEBAA]'
                         }`}>
                           {activeMode === 'cps' ? (
-                            <div className="text-[11px] text-gray-500 flex items-center gap-1.5">
-                              预计总佣金
-                              <span className="font-black text-[#4B3FE3] text-[13px] bg-[#4B3FE3]/5 border border-[#4B3FE3]/20 rounded-md px-1.5 py-0.5">
-                                ¥{((commission ?? 0) * selectedQty).toFixed(2)}
-                              </span>
-                              <span className="text-gray-400 text-[10px]">（{selectedQty || 0} 单估算）</span>
-                            </div>
+                            // ✅ CPS专属：佣金率pill + 渠道覆盖图标 + 加入推广开关（完全去掉数量加减器）
+                            <>
+                              <div className="text-[11px] text-gray-500 flex items-center gap-1.5 min-w-0 flex-wrap">
+                                <span className="font-black px-1.5 py-0.5 rounded-[4px] bg-[#4B3FE3]/5 border border-[#4B3FE3]/20 text-[#4B3FE3] leading-none">
+                                  佣金率 {cpsRate ? `${cpsRate}%` : '—'}
+                                </span>
+                                <span className="text-gray-300">·</span>
+                                <span className="font-bold text-[10px] text-gray-600 truncate">
+                                  覆盖 {cpsChannels?.length || 0} 渠道
+                                </span>
+                                {/* 渠道覆盖小图标 */}
+                                {cpsChannels && cpsChannels.length > 0 && (
+                                  <span className="inline-flex items-center gap-0.5">
+                                    {cpsChannels.slice(0, 3).map((ch: string) => {
+                                      const colorMap: Record<string, string> = {
+                                        wechat: '#07C160', douyin: '#000', taobao: '#FF5000',
+                                        kuaishou: '#FF6A00', xiaohongshu: '#FE2C55', weibo: '#E6162D',
+                                      };
+                                      const c = colorMap[ch] ?? '#888';
+                                      return (
+                                        <span key={ch} className="inline-flex w-4 h-4 rounded-sm items-center justify-center text-[7px] font-black text-white leading-none" style={{ backgroundColor: c }}>
+                                          {ch.slice(0, 1).toUpperCase()}
+                                        </span>
+                                      );
+                                    })}
+                                  </span>
+                                )}
+                              </div>
+                              {/* 加入推广 Toggle：选中=✔绿色胶囊；未选=+灰色按钮 */}
+                              {(() => {
+                                const key = `${selectedSku.color}·${selectedSku.size}`;
+                                const isPromoted = skuQuantities[key] > 0;
+                                return isPromoted ? (
+                                  <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-[#4B3FE3]/10 border border-[#4B3FE3]/30 text-[#4B3FE3] text-[10.5px] font-black">
+                                    <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                                    已加入推广
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => updateSelectedQty(1)}
+                                    className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#4B3FE3] text-white text-[10.5px] font-black hover:bg-[#3C2ECA] transition-colors active:scale-95"
+                                  >
+                                    <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
+                                    加入推广
+                                  </button>
+                                );
+                              })()}
+                            </>
                           ) : (
                             <div className="text-[11px] text-gray-500">小计 <span className="font-black text-gray-950">¥{selectedQty * selectedSku.price}</span></div>
                           )}
+                          {/* ✅ 数量加减器仅批发/代发显示，CPS模式完全隐藏（CPS是推广配置不囤货） */}
+                          {activeMode !== 'cps' && (
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
@@ -2747,17 +2796,16 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                               value={selectedQty}
                               onChange={e => updateSelectedQty(Number(e.target.value) || 0)}
                               className="h-8 w-14 rounded-lg border border-gray-200 bg-white px-1 text-center text-[12px] font-black text-gray-900 focus:border-black focus:outline-none"
-                              aria-label={activeMode === 'cps' ? '预估推广单数' : '选择数量'}
+                              aria-label="选择数量"
                             />
                             <button
                               type="button"
                               onClick={() => updateSelectedQty(selectedQty + 1)}
                               disabled={selectedQty >= selectedSku.stock}
-                              className={`flex h-8 w-8 items-center justify-center rounded-lg text-base font-bold disabled:opacity-40 ${
-                                activeMode === 'cps' ? 'bg-[#4B3FE3] text-white' : 'bg-black text-[#CCFF00]'
-                              }`}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-base font-bold bg-black text-[#CCFF00] disabled:opacity-40"
                             >+</button>
                           </div>
+                          )}
                         </div>
                       </div>
                     ) : (
@@ -2765,10 +2813,17 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                     )}
 
                     {selectedEntries.length > 0 && (
-                      <div className="overflow-hidden rounded-xl border border-gray-100 bg-white">
-                        <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2">
-                          <span className="text-[11px] font-black text-gray-900">已选规格</span>
-                          <span className="text-[10px] text-gray-500">{selectedEntries.length} 组 · {selectedEntries.reduce((total, item) => total + item.qty, 0)} 件</span>
+                      <div className={`overflow-hidden rounded-xl border bg-white ${activeMode === 'cps' ? 'border-[#4B3FE3]/20' : 'border-gray-100'}`}>
+                        <div className={`flex items-center justify-between border-b px-3 py-2 ${activeMode === 'cps' ? 'border-[#4B3FE3]/10 bg-[#4B3FE3]/5' : 'border-gray-100'}`}>
+                          <span className={`text-[11px] font-black ${activeMode === 'cps' ? 'text-[#4B3FE3]' : 'text-gray-900'}`}>
+                            {activeMode === 'cps' ? '已加入推广' : '已选规格'}
+                          </span>
+                          <span className={`text-[10px] ${activeMode === 'cps' ? 'text-[#4B3FE3]/70' : 'text-gray-500'}`}>
+                            {activeMode === 'cps'
+                              ? `${selectedEntries.length} SKU · 预估¥${(((commission ?? 0)) * selectedEntries.length).toFixed(2)}`
+                              : `${selectedEntries.length} 组 · ${selectedEntries.reduce((total, item) => total + item.qty, 0)} 件`
+                            }
+                          </span>
                         </div>
                         <div className="divide-y divide-gray-100">
                           {selectedEntries.map(({ key, qty, sku }) => (
@@ -2777,8 +2832,20 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                                 <span className="h-3 w-3 flex-shrink-0 rounded-full" style={{ backgroundColor: sku.colorCode }} />
                                 <span className="truncate text-[11px] font-bold text-gray-900">{sku.color} · {sku.size}</span>
                               </button>
-                              <span className="text-[11px] font-black text-gray-900">× {qty}</span>
-                              <span className="w-12 text-right text-[11px] font-black text-gray-900">¥{qty * sku.price}</span>
+                              {activeMode === 'cps' ? (
+                                // ✅ CPS行：显示单佣预估 + 已加入图标，不显示数量/价格
+                                <>
+                                  <span className="text-[11px] font-black text-[#4B3FE3] font-mono">¥{commission ?? '—'}</span>
+                                  <span className="inline-flex items-center gap-0.5 text-[9px] bg-[#4B3FE3]/10 text-[#4B3FE3] px-1 py-0.5 rounded font-black">
+                                    <Check className="w-2.5 h-2.5" strokeWidth={3} />推广中
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <span className="text-[11px] font-black text-gray-900">× {qty}</span>
+                                  <span className="w-12 text-right text-[11px] font-black text-gray-900">¥{qty * sku.price}</span>
+                                </>
+                              )}
                               <button type="button" onClick={() => { const next = { ...skuQuantities }; delete next[key]; setSkuQuantities(next); }} className="flex h-5 w-5 items-center justify-center rounded text-gray-400 hover:bg-red-50 hover:text-red-500" title={`删除 ${sku.color} ${sku.size}`}><X className="h-3.5 w-3.5" /></button>
                             </div>
                           ))}
@@ -3245,9 +3312,9 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                               </span>
                             </div>
                           </div>
-                          <div className="h-1.5 bg-black rounded-full overflow-hidden">
+                          <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-gradient-to-r from-[#CCFF00] to-[#00D9FF] rounded-full transition-all"
+                              className="h-full bg-[#CCFF00] rounded-full transition-all/40"
                               style={{ width: `${(item.sales / 850) * 100}%` }}
                             />
                           </div>
@@ -3257,10 +3324,10 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                   </div>
 
                   {/* 库存预警 */}
-                  <div className="bg-gradient-to-br from-orange-500/10 to-transparent border border-orange-500/30 rounded-xl p-3">
+                  <div className="bg-orange-50 border border-orange-200 rounded-xl p-3">
                     <div className="flex items-center gap-2 mb-2">
-                      <AlertCircle className="w-4 h-4 text-orange-400" />
-                      <span className="text-[12px] font-bold text-white">⚠️ 库存预警</span>
+                      <AlertCircle className="w-4 h-4 text-orange-600" />
+                      <span className="text-[12px] font-black text-orange-700">⚠️ 库存预警</span>
                     </div>
                     <div className="space-y-1.5">
                       {[
@@ -3285,37 +3352,37 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                     </div>
                   </div>
 
-                  {/* 利润分析 */}
-                  <div className="bg-gradient-to-br from-[#CCFF00]/10 to-transparent border border-[#CCFF00]/30 rounded-xl p-3">
+                  {/* 利润分析（主UI白卡规格，删除赛博黑底+渐变+Sparkles魔法棒） */}
+                  <div className="bg-[#FBFFEF] border border-[#D9EEA4] rounded-xl p-3">
                     <div className="flex items-center gap-2 mb-2">
-                      <Sparkles className="w-4 h-4 text-[#CCFF00]" />
-                      <span className="text-[12px] font-bold text-white">💰 利润分析</span>
+                      <span className="inline-flex w-5 h-5 rounded-md items-center justify-center bg-[#CCFF00] text-black text-[10px]">💰</span>
+                      <span className="text-[12px] font-black text-gray-950">利润分析</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="bg-black rounded-lg p-2">
-                        <div className="text-[9px] text-gray-400 mb-0.5">平均进价</div>
-                        <div className="text-[14px] text-white font-black">¥66</div>
+                      <div className="bg-gray-50 rounded-lg p-2 border border-gray-200">
+                        <div className="text-[9px] text-gray-500 font-black mb-0.5">平均进价</div>
+                        <div className="text-[14px] text-gray-950 font-black font-mono">¥66</div>
                       </div>
-                      <div className="bg-black rounded-lg p-2">
-                        <div className="text-[9px] text-gray-400 mb-0.5">建议售价</div>
-                        <div className="text-[14px] text-[#CCFF00] font-black">¥98</div>
+                      <div className="bg-[#F6FFE3] rounded-lg p-2 border border-[#CCFF00]/40">
+                        <div className="text-[9px] text-[#507300] font-black mb-0.5">建议售价</div>
+                        <div className="text-[14px] text-gray-950 font-black font-mono">¥98</div>
                       </div>
-                      <div className="bg-black rounded-lg p-2">
-                        <div className="text-[9px] text-gray-400 mb-0.5">毛利率</div>
-                        <div className="text-[14px] text-green-400 font-black">48.5%</div>
+                      <div className="bg-green-50 rounded-lg p-2 border border-green-200">
+                        <div className="text-[9px] text-green-700 font-black mb-0.5">毛利率</div>
+                        <div className="text-[14px] text-green-700 font-black font-mono">48.5%</div>
                       </div>
-                      <div className="bg-black rounded-lg p-2">
-                        <div className="text-[9px] text-gray-400 mb-0.5">单件利润</div>
-                        <div className="text-[14px] text-[#CCFF00] font-black">¥32</div>
+                      <div className="bg-[#FBFFEF] rounded-lg p-2 border border-[#CCFF00]/40">
+                        <div className="text-[9px] text-[#507300] font-black mb-0.5">单件利润</div>
+                        <div className="text-[14px] text-gray-950 font-black font-mono">¥32</div>
                       </div>
                     </div>
                   </div>
 
-                  {/* 推荐补货量 */}
-                  <div className="bg-white/5 border border-white/10 rounded-xl p-3">
+                  {/* 推荐补货量（删除赛博透明边+白字，白卡化） */}
+                  <div className="bg-gray-50 border border-gray-200 rounded-xl p-3">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-[12px] font-bold text-white">🎯 AI推荐补货</span>
-                      <span className="text-[9px] px-2 py-0.5 bg-[#CCFF00]/20 text-[#CCFF00] rounded-full font-bold">
+                      <span className="text-[12px] font-black text-gray-950">🎯 AI推荐补货</span>
+                      <span className="text-[9px] px-2 py-0.5 bg-[#F6FFE3] border border-[#CCFF00]/40 text-[#507300] rounded-[4px] font-black leading-none">
                         基于7天数据
                       </span>
                     </div>
@@ -3330,7 +3397,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                           '霓虹紫-1000ml': 25
                         });
                       }}
-                      className="w-full py-2.5 bg-gradient-to-r from-[#CCFF00] to-[#00D9FF] text-black rounded-lg text-[12px] font-bold hover:opacity-80 transition-all"
+                      className="w-full py-2.5 bg-[#CCFF00] text-black rounded-lg text-[12px] font-bold hover:bg-[#d4ff33] transition-all border border-black active:scale-95"
                     >
                       一键采用AI推荐 (294件)
                     </button>
@@ -3856,13 +3923,13 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                         </div>
                       )}
 
-                      {/* 智能识别结果展示 */}
+                      {/* 智能识别结果（白卡化 · 删除渐变+Sparkles魔法棒） */}
                       {parsedAddress && parsedAddress.confidence > 0 && (
-                        <div className="bg-gradient-to-br from-[#CCFF00]/10 to-transparent border border-[#CCFF00]/30 rounded-xl p-3">
+                        <div className="bg-[#FBFFEF] border border-[#D9EEA4] rounded-xl p-3">
                           <div className="flex items-center gap-2 mb-2">
-                            <Sparkles className="w-4 h-4 text-[#CCFF00]" />
-                            <span className="text-[11px] font-bold text-gray-900">✨ 智能识别结果</span>
-                            <span className="text-[9px] px-1.5 py-0.5 bg-[#CCFF00]/20 text-[#CCFF00] rounded font-bold">
+                            <span className="inline-flex w-5 h-5 rounded-md items-center justify-center bg-[#CCFF00] text-black text-[10px]">✦</span>
+                            <span className="text-[12px] font-black text-gray-950">智能识别结果</span>
+                            <span className="text-[9px] px-1.5 py-0.5 bg-[#F6FFE3] border border-[#CCFF00]/40 text-[#507300] rounded-[4px] font-black leading-none">
                               置信度 {Math.round(parsedAddress.confidence * 100)}%
                             </span>
                           </div>
@@ -3970,79 +4037,86 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
           {orderStep === 'select' && (
           <div className="border-t border-gray-100 bg-white px-5 py-3">
             <div className="flex items-stretch gap-3">
-              {/* ⬇ 左侧：明细卡（CPS/批发差异化） ⬇ */}
-              <button
-                type="button"
+              {/* ⬇ 左侧：明细卡（CPS/批发差异化 · 外层div 避免与内层明细胶囊button产生HTML非法嵌套） ⬇ */}
+              <div
                 onClick={() => setShowOrderDetail(true)}
-                className="flex-1 min-w-0 flex items-center gap-2.5 bg-gray-50 rounded-[16px] px-3 py-2 border border-gray-100 text-left active:scale-[0.98] transition-all hover:bg-gray-100"
+                role="button" tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setShowOrderDetail(true); }}
+                className="flex-1 cursor-pointer min-w-0 flex items-center gap-2.5 bg-gray-50 rounded-[16px] px-3 py-2 border border-gray-100 text-left active:scale-[0.98] transition-all hover:bg-gray-100"
               >
-                <div className={`w-9 h-9 rounded-[12px] text-black flex items-center justify-center flex-shrink-0 shadow-[0_1px_0_#000] border border-black ${
-                  activeMode === 'cps' ? 'bg-white' : 'bg-[#CCFF00]'
-                }`}>
+                <div className="w-9 h-9 rounded-[12px] bg-[#CCFF00] text-black flex items-center justify-center flex-shrink-0 border border-black">
                   <FileText className="w-4 h-4" strokeWidth={2.5} />
                 </div>
                 <div className="min-w-0 flex-1">
                   {activeMode === 'cps' ? (
                     <>
-                      {/* CPS 模式：展示佣金率 + 预计总佣金（对齐文档 §10.6：commission × totalQty） */}
+                      {/* ✅ CPS专属Footer：推广摘要 + 快速配置胶囊（与批发"数量·总计"结构完全不同） */}
                       <div className="text-[11px] text-gray-900 font-black leading-tight flex items-center gap-1.5 flex-wrap">
-                        <span>🎯 CPS 推广收益</span>
-                        {commissionRate != null && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-black text-[#CCFF00] text-[9px] font-black border border-black leading-none">
-                            {commissionRate}% 佣金率
-                          </span>
-                        )}
-                        {retailPrice != null && (
-                          <span className="text-[9px] font-bold text-gray-500">
-                            成交价 {formatDisplayPrice(retailPrice)}
-                          </span>
-                        )}
+                        <span className="font-black px-1.5 py-0.5 rounded-[4px] bg-[#4B3FE3] text-white leading-none text-[9px]">推广</span>
+                        <span>已选 {selectedEntries.length} SKU</span>
+                        <span className="text-gray-300">·</span>
+                        <span className="inline-flex items-baseline gap-0.5 bg-[#4B3FE3]/5 border border-[#4B3FE3]/20 rounded-[5px] px-1.5 py-0.5 leading-none">
+                          <span className="text-[10px] text-[#4B3FE3] leading-none">¥</span>
+                          <span className="text-[13px] font-black text-[#4B3FE3] font-mono leading-none">{(((commission ?? 0)) * selectedEntries.length).toFixed(2)}</span>
+                        </span>
+                        <span className="text-gray-300">·</span>
+                        <span className="font-bold text-gray-500">{cpsChannels?.length || 0} 渠道</span>
                       </div>
-                      <div className="text-[10px] text-gray-500 leading-tight mt-1 flex items-center gap-1.5 flex-wrap">
-                        <span className="font-black px-1.5 py-0.5 rounded-[4px] border leading-none bg-black text-[#CCFF00] border-black">
-                          CPS模式
-                        </span>
-                        <span>预计佣金/单</span>
-                        <span className="text-[#CCFF00] font-black text-[13px] bg-black px-1.5 py-0.5 rounded-[5px] border border-black shadow-[1px_1px_0_#000] leading-none">
-                          ¥{getDisplayAmount() > 0 ? Number(getDisplayAmount()).toFixed(2) : '--'}
-                        </span>
+                      <div className="mt-1 flex items-center gap-1.5 text-[10px] leading-tight">
+                        {/* ⚙️ 佣金率快速配置胶囊 */}
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); onOpenListingPanel?.('cps'); }}
+                          className="inline-flex items-center gap-0.5 h-6 px-1.5 rounded-md bg-gray-100 border border-gray-200 text-gray-600 font-bold hover:bg-gray-200 transition-colors active:scale-95"
+                        >
+                          ⚙️ 佣金率
+                        </button>
+                        {/* 📢 渠道管理快速配置胶囊 */}
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); onOpenListingPanel?.('channels'); }}
+                          className="inline-flex items-center gap-0.5 h-6 px-1.5 rounded-md bg-gray-100 border border-gray-200 text-gray-600 font-bold hover:bg-gray-200 transition-colors active:scale-95"
+                        >
+                          📢 渠道
+                        </button>
+                        <span className="text-gray-400 ml-0.5">{cpsRate ? `${cpsRate}% · ${cpsChannels?.length || 0}个已启用` : '待配置'}</span>
                       </div>
                     </>
                   ) : (
                     <>
-                      {/* 批发模式：进货明细 */}
+                      {/* 批发：第1行 = 数量；第2行 = 总计 ¥XXX （删除冗余批发模式标签 / 应付货款→总计） */}
                       <div className="text-[11px] text-gray-900 font-black leading-tight flex items-center gap-1.5 flex-wrap">
                         <span>已选 <span className="text-gray-950 text-[13px]">{getSelectedSkuCount()}</span> 组</span>
                         <span className="text-gray-300">·</span>
                         <span>共 <span className="text-gray-950 text-[13px]">{getTotalQuantity()}</span> 件</span>
                       </div>
-                      <div className="text-[10px] text-gray-500 leading-tight mt-1 flex items-center gap-1.5 flex-wrap">
-                        <span className="font-black px-1.5 py-0.5 rounded-[4px] border leading-none bg-black text-[#CCFF00] border-black">
-                          批发模式 · {autoShip ? '代发' : '囤货'}
-                        </span>
-                        <span>{autoShip ? '应付代发货款' : '应付货款'}</span>
-                        <span className="text-[#CCFF00] font-black text-[13px] bg-black px-1.5 py-0.5 rounded-[5px] border border-black shadow-[1px_1px_0_#000] leading-none">
-                          ¥{Number(getDisplayAmount()).toFixed(2)}
+                      <div className="text-[11px] text-gray-500 leading-tight mt-1 flex items-center gap-1.5">
+                        <span className="font-black text-gray-500">总计</span>
+                        <span className="inline-flex items-baseline gap-0.5 bg-gray-50 border border-gray-200 rounded-[5px] px-1.5 py-0.5 leading-none">
+                          <span className="text-[10px] text-gray-500 leading-none">¥</span>
+                          <span className="text-[13px] font-black text-gray-950 font-mono leading-none">{Number(getDisplayAmount()).toFixed(2)}</span>
                         </span>
                       </div>
                     </>
                   )}
                 </div>
-                <ChevronRight className="w-4 h-4 text-gray-400 flex-shrink-0" strokeWidth={2.5} />
-              </button>
+                {/* 右侧「明细」入口胶囊：替代裸Chevron，可点击打开订单明细弹窗 */}
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setShowOrderDetail(true); }}
+                  className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-xl bg-[#F6FFE3] border border-[#CCFF00]/40 text-[#507300] text-[10.5px] font-black active:scale-95 hover:bg-[#edffc9] transition-transform"
+                >
+                  明细
+                  <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.8} />
+                </button>
+              </div>
               {/* ⬆ 明细卡结束 ⬆ */}
 
-              {/* 右侧：单主按钮（activeMode + autoShip 动态联动） */}
+              {/* 右侧：单主按钮（三态文本差异化，按钮样式统一为截图主UI的黄绿胶囊 bg-[#CCFF00]+黑字+硬投影+黑描边） */}
               <button
                 type="button"
                 onClick={handleConfirm}
-                className={`flex h-12 items-center justify-center rounded-[16px] px-5 text-[14px] font-black transition-all active:scale-95 whitespace-nowrap shadow-[0_2px_0_#000] border border-black ${
-                  activeMode === 'cps'
-                    ? 'bg-white text-black min-w-[112px]'
-                    : autoShip
-                    ? 'bg-black text-[#CCFF00] min-w-[112px]'
-                    : 'bg-[#CCFF00] text-black min-w-[112px]'
-                }`}
+                className="flex h-12 items-center justify-center rounded-[16px] px-5 text-[14px] font-black transition-all active:scale-95 whitespace-nowrap shadow-[0_2px_0_#000] border border-black bg-black text-[#CCFF00] min-w-[128px] hover:bg-gray-900"
               >
                 {activeMode === 'cps' ? '生成推广链接' : autoShip ? '确认代发' : '确认囤货'}
               </button>

@@ -43,6 +43,7 @@ import { toast } from 'sonner';
 import { useCartBadge } from './CartBadgeContext';
 import { getPlatformLogoStyle, getScaledSpriteLogoStyle } from '../../config/platformLogos';
 import { getInventoryStatus, getInventoryStatusLabel } from '@aiopc/business-rules';
+import { hasValidWechatCpsAccount, isWechatCpsProduct } from './cpsAccountBinding';
 
 // ProductCard Component - Optimized for mobile cyberpunk design
 interface ProductCardProps {
@@ -655,10 +656,20 @@ export function ProductCard({
   const [isListingPanelOpen, setIsListingPanelOpen] = useState(false);
   const [listingFocusTab, setListingFocusTab] = useState<'basic' | 'supply' | 'cps' | 'channels'>('basic');
   const openListingPanel = (focus?: 'basic' | 'supply' | 'cps' | 'channels') => {
+    if (isPlatformRole && focus === 'cps' && isWechatCpsProduct(product) && !hasValidWechatCpsAccount()) {
+      toast.info('请先绑定微信小店 CPS 的 MCN / 团长账号');
+      onNavigate?.('platform_config', { returnTo: 'purchase', productData: product, focus: 'cps' });
+      return;
+    }
     setListingFocusTab(focus ?? 'basic');
     setIsListingPanelOpen(true);
   };
   const handleListingSave = (next: ListingProduct) => {
+    if (isPlatformRole && isWechatCpsProduct(next) && next.supplyMethods?.includes('cps') && !hasValidWechatCpsAccount()) {
+      toast.info('请先绑定微信小店 CPS 的 MCN / 团长账号');
+      onNavigate?.('platform_config', { returnTo: 'purchase', productData: product, focus: 'cps' });
+      return;
+    }
     // mock 写回：onSave 回调里外部组件通常会更新 product；
     // 这里留 toast + 可选事件（onAuthAction/onUpdateProduct），避免改未实现的接口
     onAuthAction?.(product, 'listing_saved');
@@ -2259,7 +2270,7 @@ export function ProductCard({
                             openListingPanel(
                               authStatus?.type === 'need_cps_config' ? 'cps'
                                 : authStatus?.type === 'need_channel' ? 'channels'
-                                : 'supply'
+                                : 'cps'
                             );
                           }}
                           className="flex-1 flex h-7 items-center justify-center gap-1 rounded-[4px] bg-black text-[11px] font-black text-[#CCFF00] shadow-sm active:scale-95"
@@ -2356,9 +2367,14 @@ export function ProductCard({
 	                    )}
 	                    {isAuthBlocked && authUi && (
 	                      <button
-	                        onClick={(e) => {
-	                          e.stopPropagation();
-	                          // 根据认证类型把焦点跳到对应用户最关心的区块
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (isPlatformRole && isWechatCpsProduct(product) && !hasValidWechatCpsAccount()) {
+                            toast.info('请先绑定微信小店 CPS 的 MCN / 团长账号');
+                            onNavigate?.('platform_config', { returnTo: 'purchase', productData: product, focus: 'cps' });
+                            return;
+                          }
+                          // 根据认证类型把焦点跳到对应用户最关心的区块
 	                          switch (authStatus?.type) {
 	                            case 'need_cps_config':
 	                              openListingPanel('cps');
@@ -2378,7 +2394,7 @@ export function ProductCard({
 	                        title={authUi.hint || authUi.action}
 	                      >
 	                        {getAuthIcon(authUi.icon)}
-	                        <span>{authUi.action}</span>
+                        <span>{isPlatformRole && isWechatCpsProduct(product) && !hasValidWechatCpsAccount() ? '绑定 CPS 账号' : authUi.action}</span>
 	                      </button>
 	                    )}
                   </div>

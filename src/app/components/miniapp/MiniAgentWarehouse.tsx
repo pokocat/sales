@@ -31,8 +31,6 @@ import {
   ShoppingBag,
   Building2,
   Gauge,
-  CircleParking,
-  Coins,
 } from "lucide-react";
 import { ReplenishDialog } from "./warehouse/ReplenishDialog";
 import { PickupDialog } from "./warehouse/PickupDialog";
@@ -82,6 +80,16 @@ interface CloudProduct {
   turnoverSpeed: 'fast' | 'normal' | 'slow' | 'stagnant';
   turnoverRate: number;
   expiryDays?: number;
+  inventoryBatches?: Array<{
+    id: string;
+    name: string;
+    stock: number;
+    lockedStock: number;
+    warehouseStocks: Array<{ id: string; name: string; stock: number }>;
+    receivedDate: string;
+    productionDate?: string;
+    expiryDate?: string;
+  }>;
   
   // 标签
   tags: string[];
@@ -171,6 +179,29 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
       tags: ["复购品", "热卖"],
       purchaseTime: "2024-01-15",
       expiryDate: "2026-10-11"
+      ,
+      inventoryBatches: [
+        {
+          id: "CP001-B01",
+          name: "批次 20240115-A",
+          stock: 30,
+          lockedStock: 5,
+          warehouseStocks: [{ id: "cloud", name: "云仓", stock: 20 }, { id: "w1", name: "华东1号仓", stock: 10 }],
+          receivedDate: "2026-07-15",
+          productionDate: "2026-06-12",
+          expiryDate: "2028-06-11",
+        },
+        {
+          id: "CP001-B02",
+          name: "批次 20240820-B",
+          stock: 20,
+          lockedStock: 3,
+          warehouseStocks: [{ id: "cloud", name: "云仓", stock: 10 }, { id: "w2", name: "华南2号仓", stock: 10 }],
+          receivedDate: "2026-08-20",
+          productionDate: "2026-07-20",
+          expiryDate: "2028-07-19",
+        },
+      ],
     },
     {
       id: "CP002",
@@ -200,6 +231,16 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
       turnoverRate: 95,
       tags: ["门槛", "利润品"],
       purchaseTime: "2024-04-01",
+      inventoryBatches: [
+        {
+          id: "CP002-B01",
+          name: "批次 20240401",
+          stock: 120,
+          lockedStock: 5,
+          warehouseStocks: [{ id: "cloud", name: "云仓", stock: 120 }],
+          receivedDate: "2026-04-01",
+        },
+      ],
     },
     {
       id: "CP003",
@@ -231,6 +272,19 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
       tags: ["引流品"],
       purchaseTime: "2024-02-15",
       expiryDate: "2025-04-06"
+      ,
+      inventoryBatches: [
+        {
+          id: "CP003-B01",
+          name: "批次 20240215",
+          stock: 15,
+          lockedStock: 2,
+          warehouseStocks: [{ id: "cloud", name: "云仓", stock: 15 }],
+          receivedDate: "2026-02-15",
+          productionDate: "2025-04-08",
+          expiryDate: "2026-04-06",
+        },
+      ],
     },
     {
       id: "CP004",
@@ -263,6 +317,25 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
       tags: ["库存积压"],
       purchaseTime: "2024-01-10",
       expiryDate: "2025-09-28"
+      ,
+      inventoryBatches: [
+        {
+          id: "CP004-B01",
+          name: "批次 20240110-A",
+          stock: 200,
+          lockedStock: 6,
+          warehouseStocks: [{ id: "cloud", name: "云仓", stock: 200 }],
+          receivedDate: "2026-01-10",
+        },
+        {
+          id: "CP004-B02",
+          name: "批次 20240318-B",
+          stock: 150,
+          lockedStock: 4,
+          warehouseStocks: [{ id: "w1", name: "华东1号仓", stock: 150 }],
+          receivedDate: "2026-03-18",
+        },
+      ],
     }
   ];
 
@@ -319,11 +392,26 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
   const stats = {
     totalStock: cloudProducts.reduce((sum, p) => sum + p.stock, 0),
     pendingPickup: cloudProducts.reduce((sum, p) => sum + p.pendingPickup, 0),
-    totalCapital: cloudProducts.reduce((sum, p) => sum + p.capitalOccupied, 0),
     warningCount: cloudProducts.filter(p => p.stockHealthStatus === 'warning' || p.stockHealthStatus === 'out_of_stock').length,
     // 规则⑧：倒逼台账 —— stockAge>=30天 或 临期(<=90天) 视为即将触发倒逼
-    daobiCount: cloudProducts.filter(p => p.stockAge >= 30 || (p.expiryDays !== undefined && p.expiryDays <= 90)).length,
   };
+
+  const warehouseOverview = (() => {
+    const cloudStock = cloudProducts.reduce((sum, product) => sum + (product.warehouses.find((warehouse) => warehouse.id === "cloud")?.stock ?? 0), 0);
+    const physicalStock = cloudProducts.reduce((sum, product) => sum + product.warehouses.filter((warehouse) => warehouse.id !== "cloud").reduce((warehouseSum, warehouse) => warehouseSum + warehouse.stock, 0), 0);
+    const cloudPending = cloudProducts.reduce((sum, product) => {
+      const cloudQuantity = product.warehouses.find((warehouse) => warehouse.id === "cloud")?.stock ?? 0;
+      return sum + Math.min(product.pendingPickup, cloudQuantity);
+    }, 0);
+
+    if (warehouseType === "cloud") {
+      return { stockLabel: "云仓库存", stock: cloudStock, pendingLabel: "待云仓提货", pending: cloudPending };
+    }
+    if (warehouseType === "physical") {
+      return { stockLabel: "实体仓库存", stock: physicalStock, pendingLabel: "待调拨", pending: Math.max(0, stats.pendingPickup - cloudPending) };
+    }
+    return { stockLabel: "总库存", stock: stats.totalStock, pendingLabel: "待提货", pending: stats.pendingPickup };
+  })();
 
   // 新增：从进货采购同步的筛选选项数据定义
   const sources = [
@@ -337,9 +425,9 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
     { id: "all", name: "全部", tag: null },
     { id: "dropship", name: "一件代发", tag: "推荐" },
     { id: "presale", name: "预采购", tag: null },
-    { id: "presale_official", name: "预采购+官方代销", tag: "⭐" },
-    { id: "exclusive", name: "独家授权", tag: "💎" },
-    { id: "oem", name: "OEM贴牌", tag: "🏷️" },
+    { id: "presale_official", name: "预采购+官方代销", tag: "推荐" },
+    { id: "exclusive", name: "独家授权", tag: "独家" },
+    { id: "oem", name: "OEM贴牌", tag: "OEM" },
     { id: "cps", name: "纯CPS", tag: "热门" },
     { id: "virtual", name: "虚拟商品", tag: null },
     { id: "overseas", name: "海外直邮", tag: null },
@@ -397,13 +485,13 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
 
   const productTypes = [
     { id: "all", name: "全部" },
-    { id: "cross-border", name: "🌏 跨境电商" },
-    { id: "cps", name: "💰 CPS分销" },
-    { id: "knowledge", name: "📚 知识付费" },
-    { id: "medicine", name: "💊 药品保健" },
-    { id: "normal", name: "📦 普通商品" },
-    { id: "local-life", name: "🏪 本地生活" },
-    { id: "business-service", name: "🏢 企业服务" },
+    { id: "cross-border", name: "跨境电商" },
+    { id: "cps", name: "CPS分销" },
+    { id: "knowledge", name: "知识付费" },
+    { id: "medicine", name: "药品保健" },
+    { id: "normal", name: "普通商品" },
+    { id: "local-life", name: "本地生活" },
+    { id: "business-service", name: "企业服务" },
   ];
 
   const categories = [
@@ -484,10 +572,10 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
 
   const getTurnoverSpeedText = (speed: string) => {
     switch (speed) {
-      case "fast": return "🔥 周转快";
-      case "normal": return "⚡ 正常";
-      case "slow": return "🐢 缓慢";
-      case "stagnant": return "⏸️ 滞销";
+      case "fast": return "周转快";
+      case "normal": return "正常";
+      case "slow": return "缓慢";
+      case "stagnant": return "滞销";
       default: return speed;
     }
   };
@@ -548,67 +636,23 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
             {/* 左卡片：总库存 */}
             <div className="flex-1 flex flex-col px-4 py-3 rounded-2xl bg-white/40 border border-white/60 shadow-sm">
               <span className="text-[11px] font-bold mb-1 text-gray-600">
-                总库存
+                {warehouseOverview.stockLabel}
               </span>
               <span className="text-[20px] font-black font-mono leading-none text-black">
-                {stats.totalStock.toLocaleString()}
+                {warehouseOverview.stock.toLocaleString()}
               </span>
             </div>
 
             {/* 右卡片：待提货 */}
             <div className="flex-1 flex flex-col px-4 py-3 rounded-2xl bg-white/80 border border-white shadow-sm">
               <span className="text-[11px] font-bold mb-1 text-gray-600">
-                待提货
+                {warehouseOverview.pendingLabel}
               </span>
               <span className="text-[20px] font-black font-mono leading-none text-black">
-                {stats.pendingPickup.toLocaleString()}
+                {warehouseOverview.pending.toLocaleString()}
               </span>
             </div>
           </div>
-
-          {/* 平台端专属 3 台账卡：双层货权 ⑥ / 仓储费抵扣 ⑦ / 倒逼到期 ⑧ */}
-          {role === "platform" && (
-            <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-xl bg-white px-2.5 py-2.5 border border-white shadow-sm flex flex-col gap-1">
-                <div className="flex items-center gap-1">
-                  <div className="w-5 h-5 rounded-md flex items-center justify-center bg-purple-100">
-                    <Layers className="w-3 h-3 text-purple-600" />
-                  </div>
-                  <span className="text-[9px] font-black text-purple-700">双层货权 ⑥</span>
-                </div>
-                <div className="leading-none">
-                  <div className="text-[14px] font-black font-mono text-black">¥{(stats.totalCapital / 10000).toFixed(1)}万</div>
-                  <div className="text-[8px] text-gray-500 mt-0.5">协议已转移 · 实控¥{(stats.totalCapital * 0.6 / 10000).toFixed(1)}万仍平台可调度</div>
-                </div>
-              </div>
-
-              <div className="rounded-xl bg-white px-2.5 py-2.5 border border-white shadow-sm flex flex-col gap-1">
-                <div className="flex items-center gap-1">
-                  <div className="w-5 h-5 rounded-md flex items-center justify-center bg-lime-100">
-                    <Coins className="w-3 h-3 text-[#668000]" />
-                  </div>
-                  <span className="text-[9px] font-black text-[#668000]">仓储费 ⑦</span>
-                </div>
-                <div className="leading-none">
-                  <div className="text-[14px] font-black font-mono text-black">¥6,480</div>
-                  <div className="text-[8px] text-gray-500 mt-0.5">本月应缴 · 已抵扣出单¥4,200</div>
-                </div>
-              </div>
-
-              <div className="rounded-xl bg-white px-2.5 py-2.5 border border-white shadow-sm flex flex-col gap-1">
-                <div className="flex items-center gap-1">
-                  <div className="w-5 h-5 rounded-md flex items-center justify-center bg-orange-100">
-                    <CircleParking className="w-3 h-3 text-orange-600" />
-                  </div>
-                  <span className="text-[9px] font-black text-orange-700">倒逼清单 ⑧</span>
-                </div>
-                <div className="leading-none">
-                  <div className="text-[14px] font-black font-mono text-black">{stats.daobiCount}<span className="text-[9px] text-gray-500 font-bold ml-1">个SKU</span></div>
-                  <div className="text-[8px] text-red-500 mt-0.5">本月将自动扣费 ¥12,300</div>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Row 3: Search & Filter Bar - 与进货采购统一 */}
           <div className="bg-black/10 p-2 rounded-[14px] flex items-center gap-2">
@@ -712,14 +756,14 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
 
                     {/* 库存健康度 */}
                     <div>
-                      <label className="text-[10px] font-bold text-gray-500 mb-2 block">📊 库存健康度</label>
+                      <label className="text-[10px] font-bold text-gray-500 mb-2 block">库存健康度</label>
                       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
                         {[
-                          { id: "all", label: "全部", icon: "📊" },
-                          { id: "sufficient", label: "库存充足", icon: "✅" },
-                          { id: "warning", label: "预警", icon: "⚠️" },
-                          { id: "out_of_stock", label: "缺货", icon: "❌" },
-                          { id: "overstocked", label: "库存积压", icon: "📦" },
+                          { id: "all", label: "全部" },
+                          { id: "sufficient", label: "库存充足" },
+                          { id: "warning", label: "预警" },
+                          { id: "out_of_stock", label: "缺货" },
+                          { id: "overstocked", label: "库存积压" },
                         ].map((status) => (
                           <button
                             key={status.id}
@@ -730,7 +774,7 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
                                 : "bg-gray-100 text-gray-600"
                             }`}
                           >
-                            {status.icon} {status.label}
+                            {status.label}
                           </button>
                         ))}
                       </div>
@@ -742,10 +786,10 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
                       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
                         {[
                           { id: "all", label: "全部" },
-                          { id: "fast", label: "🔥 周转快" },
-                          { id: "normal", label: "⚡ 正常" },
-                          { id: "slow", label: "🐢 缓慢" },
-                          { id: "stagnant", label: "⏸️ 滞销" },
+                          { id: "fast", label: "周转快" },
+                          { id: "normal", label: "正常" },
+                          { id: "slow", label: "缓慢" },
+                          { id: "stagnant", label: "滞销" },
                         ].map((speed) => (
                           <button
                             key={speed.id}
@@ -768,9 +812,9 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
                       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
                         {[
                           { id: "all", label: "全部" },
-                          { id: "safe", label: "✅ 安全期" },
-                          { id: "expiring", label: "⚠️ 临期" },
-                          { id: "expired", label: "❌ 已过期" },
+                          { id: "safe", label: "安全期" },
+                          { id: "expiring", label: "临期" },
+                          { id: "expired", label: "已过期" },
                         ].map((expiry) => (
                           <button
                             key={expiry.id}
@@ -1314,12 +1358,17 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
                     {/* 展开详情区域 - 使用 details 标签与 ProductCard 一致 */}
                     <details className="group border-t border-gray-100 bg-gray-50/50">
                       <summary className="flex items-center justify-center py-2.5 text-[10px] text-gray-400 font-bold cursor-pointer list-none hover:text-black hover:bg-gray-50 transition-colors select-none gap-1">
-                        <span>查看库存、出货详情及溯源信息</span>
+                        <span>查看 SKU 台账</span>
                         <ChevronDown className="w-3 h-3 group-open:rotate-180 transition-transform" />
                       </summary>
 
                       <div className="px-3 pb-3 pt-0">
+                        <SkuLedgerTabs product={product} role={role} />
+                        <div className="hidden">
                         <div className="space-y-3">
+                            {role === "platform" && (
+                              <PlatformSkuLedgerSummary product={product} />
+                            )}
                             {/* 根据仓库类型显示不同内容 */}
                             {(effectiveWhId === 'all' || effectiveWhId === 'physical_all') ? (
                               // 总仓视图或实体仓总览：显示汇总 + 分仓明细
@@ -1442,6 +1491,7 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
                               </div>
                             )}
                         </div>
+                        </div>
                       </div>
                     </details>
                   </motion.div>
@@ -1477,4 +1527,97 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
       )}
     </div>
   );
+}
+
+function SkuLedgerTabs({ product, role }: { product: CloudProduct; role: "agent" | "supplier" | "platform" }) {
+  const [tab, setTab] = useState<"inventory" | "fulfillment" | "fees">("inventory");
+  const [expandedBatch, setExpandedBatch] = useState<string | null>(null);
+  const availableStock = Math.max(0, product.stock - product.pendingPickup);
+  const storageFee = getStorageFeeDue(product);
+  const rentFreeDays = Math.max(0, 30 - product.stockAge);
+  const batches = [...(product.inventoryBatches ?? [{
+    id: product.id + "-default", name: "默认批次", stock: product.stock, lockedStock: product.pendingPickup,
+    warehouseStocks: product.warehouses, receivedDate: product.purchaseTime,
+    productionDate: product.type === "physical" ? product.purchaseTime : undefined, expiryDate: product.expiryDate,
+  }])].sort((left, right) => (left.expiryDate ?? "9999-12-31").localeCompare(right.expiryDate ?? "9999-12-31"));
+  const tabs = [
+    { id: "inventory" as const, label: "库存批次" },
+    { id: "fulfillment" as const, label: "履约记录" },
+    { id: "fees" as const, label: "费用记录" },
+  ];
+
+  return (
+    <section className="space-y-3">
+      <div className="rounded-xl bg-black px-3 py-2.5">
+        <div className="grid grid-cols-3 divide-x divide-white/10">
+          <LedgerMetric label="可调度" value={availableStock + "件"} dark />
+          <LedgerMetric label="待履约" value={product.pendingPickup + "件"} dark />
+          <LedgerMetric label="在途" value="0件" dark />
+        </div>
+        {role === "platform" && <p className="mt-2 border-t border-white/10 pt-2 text-[9px] font-medium text-white/60">协议货权已转移 · 云仓实际控货 · 平台可调度</p>}
+      </div>
+
+      <div className="grid grid-cols-3 rounded-xl bg-white p-1 shadow-sm">
+        {tabs.map((item) => <button key={item.id} type="button" onClick={() => setTab(item.id)} className={["h-8 rounded-lg text-[9px] font-black", tab === item.id ? "bg-black text-[#CCFF00]" : "text-slate-400"].join(" ")}>{item.label}</button>)}
+      </div>
+
+      {tab === "inventory" && (
+        <div className="space-y-2">
+          <p className="px-1 text-[9px] font-bold text-slate-400">按最早效期优先出库</p>
+          {batches.map((batch) => {
+            const open = expandedBatch === batch.id;
+            const batchAvailable = Math.max(0, batch.stock - batch.lockedStock);
+            const hasExpiry = Boolean(batch.expiryDate);
+            return <div key={batch.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <button type="button" onClick={() => setExpandedBatch(open ? null : batch.id)} className="flex w-full items-center gap-3 px-3 py-3 text-left">
+                <div className="min-w-0 flex-1"><p className="text-[11px] font-black text-slate-700">{batch.name}</p><p className="mt-1 text-[9px] font-bold text-slate-400">{hasExpiry ? "效期至 " + batch.expiryDate : "非时效商品 · 入仓 " + batch.receivedDate}</p></div>
+                <div className="text-right"><p className="text-[12px] font-black text-slate-800">{batchAvailable}件</p><p className="mt-1 text-[9px] font-bold text-slate-400">可调度</p></div>
+                <ChevronDown className={["h-4 w-4 text-slate-400 transition-transform", open ? "rotate-180" : ""].join(" ")} />
+              </button>
+              {open && <div className="border-t border-slate-100 bg-[#F8FAFC] px-3 py-3">
+                <div className="grid grid-cols-2 gap-2 text-[9px]"><LedgerBox label="入仓日期" value={batch.receivedDate} /><LedgerBox label={hasExpiry ? "生产日期" : "库龄"} value={hasExpiry ? (batch.productionDate ?? "未登记") : product.stockAge + "天"} /><LedgerBox label={hasExpiry ? "有效期" : "批次库存"} value={hasExpiry ? (batch.expiryDate ?? "未登记") : batch.stock + "件"} /><LedgerBox label="锁定待发" value={batch.lockedStock + "件"} /></div>
+                <div className="mt-2 space-y-1.5">{batch.warehouseStocks.map((warehouse) => <div key={warehouse.id} className="flex items-center justify-between rounded-lg bg-white px-2.5 py-2 text-[10px]"><span className="font-bold text-slate-600">{warehouse.name}</span><span className="font-black text-slate-800">{warehouse.stock}件</span></div>)}</div>
+              </div>}
+            </div>;
+          })}
+        </div>
+      )}
+
+      {tab === "fulfillment" && (
+        <div className="space-y-2">
+          <LedgerRow label="待云仓发货" detail={"待履约 " + product.pendingPickup + " 件 · 承诺 24 小时内出库"} value="待处理" warning />
+          <LedgerRow label="最近出库" detail="平台小程序订单 · 已完成库存锁定" value={"-" + Math.max(1, Math.floor(product.pendingPickup / 2)) + "件"} />
+          <LedgerRow label="履约保障" detail={product.warehouses.some((warehouse) => warehouse.id === "cloud") ? "云仓实际控货，有单必发" : "实体仓自履约"} value="正常" />
+        </div>
+      )}
+
+      {tab === "fees" && (
+        <div className="space-y-2">
+          <LedgerRow label="货品成本" detail="本 SKU 当前占用货值" value={"¥" + formatWarehouseMoney(product.capitalOccupied)} />
+          <LedgerRow label="仓储费用" detail={rentFreeDays > 0 ? "免租剩余 " + rentFreeDays + " 天" : "第 2 月起按货量计费"} value={"¥" + formatWarehouseMoney(storageFee)} warning={storageFee > 0} />
+          <LedgerRow label="出单抵扣" detail="出单量按规则自动抵扣仓储费用" value="按规则" />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function LedgerRow({ label, detail, value, warning }: { label: string; detail: string; value: string; warning?: boolean }) {
+  return <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5"><div className="min-w-0 flex-1"><p className="text-[11px] font-black text-slate-700">{label}</p><p className="mt-0.5 truncate text-[9px] font-bold text-slate-400">{detail}</p></div><p className={["shrink-0 text-[11px] font-black", warning ? "text-[#B85D00]" : "text-slate-800"].join(" ")}>{value}</p></div>;
+}
+
+function LedgerMetric({ label, value, danger, dark }: { label: string; value: string; danger?: boolean; dark?: boolean }) {
+  return <div className="min-w-0 px-2 first:pl-0 last:pr-0"><p className={["text-[9px] font-bold", dark ? "text-white/45" : "text-slate-400"].join(" ")}>{label}</p><p className={['mt-1 truncate text-[12px] font-black', danger ? 'text-[#B85D00]' : dark ? 'text-white' : 'text-slate-800'].join(" ")}>{value}</p></div>;
+}
+
+function LedgerBox({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-xl bg-white px-2.5 py-2"><p className="text-[9px] font-bold text-slate-400">{label}</p><p className="mt-1 truncate text-[10px] font-black text-slate-700">{value}</p></div>;
+}
+
+function getStorageFeeDue(product: CloudProduct) {
+  return product.stockAge <= 30 ? 0 : Math.round(product.capitalOccupied * 0.012);
+}
+
+function formatWarehouseMoney(value: number) {
+  return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0 }).format(value);
 }

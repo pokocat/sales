@@ -209,7 +209,7 @@ export function ProductAuditCenter() {
     },
     {
       id: 'P006',
-      name: '渠道商记账年度套餐',
+      name: '代理记账年度套餐',
       supplier: '财税服务-账无忧',
       supplierId: 'SUP006',
       category: '企业服务',

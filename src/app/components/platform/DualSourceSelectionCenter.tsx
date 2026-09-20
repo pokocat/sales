@@ -663,7 +663,7 @@ export function DualSourceSelectionCenter({
     // 企业服务类商品
     {
       id: "BIZ001",
-      name: "发明专利申请渠道服务 全程托管",
+      name: "发明专利申请代办服务 全程托管",
       supplier: "知产服务平台-专利之家",
       category: "企业服务",
       price: 5800,
@@ -831,7 +831,7 @@ export function DualSourceSelectionCenter({
     },
     {
       id: "BIZ004",
-      name: "渠道商记账年度套餐 小规模纳税人",
+      name: "代理记账年度套餐 小规模纳税人",
       supplier: "财税服务-账无忧",
       category: "企业服务",
       price: 2400,

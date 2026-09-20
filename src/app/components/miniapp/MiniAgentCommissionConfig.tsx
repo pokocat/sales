@@ -129,7 +129,7 @@ export function MiniAgentCommissionConfig({
   // 根据模式选择默认配置
   const DEFAULT_COMMISSION_LEVELS = mode === "distribution" ? D_COMMISSION_LEVELS : G_COMMISSION_LEVELS;
   const levelPrefix = mode === "distribution" ? "D" : "G";
-  const pageTitle = mode === "distribution" ? "D1-D5佣金配置" : "代理销售佣金配置";
+  const pageTitle = mode === "distribution" ? "D1-D5佣金配置" : "渠道商销售佣金配置";
   const pageSubtitle = mode === "distribution" ? "D1-D5 销售佣金体系设置" : "G1-G5 销售佣金体系设置";
 
   const [levels, setLevels] = useState<CommissionLevel[]>(DEFAULT_COMMISSION_LEVELS);
@@ -269,7 +269,7 @@ export function MiniAgentCommissionConfig({
                   </div>
                 </div>
                 <div className="text-[10px] text-gray-500">
-                  直接邀请的下级代理销售订单佣金
+                  直接邀请的下级渠道商销售订单佣金
                 </div>
               </div>
 
@@ -300,7 +300,7 @@ export function MiniAgentCommissionConfig({
                   </div>
                 </div>
                 <div className="text-[10px] text-gray-500">
-                  间接邀请的下下级代理销售订单佣金
+                  间接邀请的下下级渠道商销售订单佣金
                 </div>
               </div>
 
@@ -349,8 +349,8 @@ export function MiniAgentCommissionConfig({
                 佣金计算说明
               </div>
               <ul className="text-[10px] text-gray-400 space-y-1">
-                <li>• <span className="text-[#CCFF00]">直推佣金</span>：下级代理销售订单，您获得的佣金比例</li>
-                <li>• <span className="text-purple-400">间推佣金</span>：下下级代理销售订单，您获得的佣金比例</li>
+                <li>• <span className="text-[#CCFF00]">直推佣金</span>：下级渠道商销售订单，您获得的佣金比例</li>
+                <li>• <span className="text-purple-400">间推佣金</span>：下下级渠道商销售订单，您获得的佣金比例</li>
                 <li>• <span className="text-blue-400">团队佣金</span>：整个团队销售业绩的额外奖励比例</li>
                 <li>• 佣金按实际销售金额计算，自动结算到账户</li>
               </ul>

@@ -728,7 +728,7 @@ export function ProductEditForm({
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    代理价格
+                    渠道价格
                   </label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">¥</span>
@@ -787,7 +787,7 @@ export function ProductEditForm({
                 <h3 className="text-sm font-semibold text-gray-900 mb-3">分销佣金比例</h3>
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs text-gray-600 mb-1">一级代理</label>
+                    <label className="block text-xs text-gray-600 mb-1">一级渠道</label>
                     <div className="relative">
                       <input
                         type="number"
@@ -808,7 +808,7 @@ export function ProductEditForm({
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-600 mb-1">二级代理</label>
+                    <label className="block text-xs text-gray-600 mb-1">二级渠道</label>
                     <div className="relative">
                       <input
                         type="number"
@@ -829,7 +829,7 @@ export function ProductEditForm({
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-600 mb-1">三级代理</label>
+                    <label className="block text-xs text-gray-600 mb-1">三级渠道</label>
                     <div className="relative">
                       <input
                         type="number"

@@ -57,7 +57,7 @@ export function EnhancedDashboard() {
   ];
 
   const businessStats = [
-    { label: '活跃代理', value: '247', icon: Users, color: 'text-blue-600' },
+    { label: '活跃渠道商', value: '247', icon: Users, color: 'text-blue-600' },
     { label: '产品SKU', value: '892', icon: Package, color: 'text-purple-600' },
     { label: '本月订单', value: '1,429', icon: ShoppingCart, color: 'text-teal-600' },
     { label: '转化率', value: '67.8%', icon: Target, color: 'text-orange-600' },
@@ -66,7 +66,7 @@ export function EnhancedDashboard() {
   const aiActivities = [
     {
       time: '2分钟前',
-      action: 'AI自动审核通过代理申请',
+      action: 'AI自动审核通过渠道申请',
       detail: '张三 - 信用评分95分',
       status: 'success',
       icon: CheckCircle2
@@ -103,7 +103,7 @@ export function EnhancedDashboard() {
       count: '23待处理'
     },
     {
-      title: '代理审核',
+      title: '渠道审核',
       description: 'AI已评分，快速审批',
       icon: Users,
       gradient: 'from-blue-500 to-teal-500',

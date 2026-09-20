@@ -60,7 +60,7 @@ export function OnePersonCompany({ onStartClick }: OnePersonCompanyProps) {
     {
       step: "02",
       title: "AI智能运营",
-      description: "产品上架、代理管理、订单处理全自动化",
+      description: "产品上架、渠道管理、订单处理全自动化",
       icon: Bot,
     },
     {
@@ -80,7 +80,7 @@ export function OnePersonCompany({ onStartClick }: OnePersonCompanyProps) {
   const features = [
     "AI自动上传优化产品",
     "AI生成所有营销素材",
-    "AI自动审核管理代理",
+    "AI自动审核管理渠道商",
     "AI智能分配计算分润",
     "AI自动处理订单物流",
     "AI分析预测市场趋势",

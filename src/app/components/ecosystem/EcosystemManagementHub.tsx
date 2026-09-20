@@ -66,10 +66,10 @@ export function EcosystemManagementHub({
       },
       {
         id: 'agent-audit' as EcosystemView,
-        label: 'AI代理审核',
+        label: 'AI渠道审核',
         icon: Users,
         color: 'green',
-        description: '智能审核代理申请',
+        description: '智能审核渠道申请',
         badge: 'AI',
         roles: ['super-admin', 'ecosystem-admin'],
       },
@@ -126,7 +126,7 @@ export function EcosystemManagementHub({
       case 'super-admin':
         return {
           stat1: { label: 'SAAS系统总数', value: 156, sub: '运行中: 142', icon: Building2, color: 'blue' },
-          stat2: { label: '代理商总数', value: 3456, sub: '待审核: 23', icon: Users, color: 'green' },
+          stat2: { label: '渠道商总数', value: 3456, sub: '待审核: 23', icon: Users, color: 'green' },
           stat3: {
             label: '本月总营收',
             value: '¥1250万',
@@ -145,7 +145,7 @@ export function EcosystemManagementHub({
       case 'ecosystem-admin':
         return {
           stat1: { label: '我的系统', value: 1, sub: '正常运行', icon: Building2, color: 'blue' },
-          stat2: { label: '代理数量', value: 156, sub: '本月新增: 12', icon: Users, color: 'green' },
+          stat2: { label: '渠道商数量', value: 156, sub: '本月新增: 12', icon: Users, color: 'green' },
           stat3: { label: '本月营收', value: '¥85万', sub: '我的分润: 15万', icon: DollarSign, color: 'purple' },
           stat4: { label: '本月订单', value: 2345, sub: '今日: 89', icon: ShoppingCart, color: 'orange' },
         };
@@ -165,13 +165,13 @@ export function EcosystemManagementHub({
     <div className="p-8">
       <div className="mb-8">
         <h1 className="text-3xl mb-2">
-          {currentAccount.role === 'super-admin' && '生态&代理管理中心'}
+          {currentAccount.role === 'super-admin' && '生态&渠道管理中心'}
           {currentAccount.role === 'ecosystem-admin' && '我的SAAS系统'}
           {currentAccount.role === 'platform-admin' && '我的平台'}
         </h1>
         <p className="text-gray-600">
-          {currentAccount.role === 'super-admin' && '统一管理多层级SAAS生态架构和代理体系'}
-          {currentAccount.role === 'ecosystem-admin' && '管理我的SAAS系统和代理商'}
+          {currentAccount.role === 'super-admin' && '统一管理多层级SAAS生态架构和渠道体系'}
+          {currentAccount.role === 'ecosystem-admin' && '管理我的SAAS系统和渠道商'}
           {currentAccount.role === 'platform-admin' && '查看我的销售数据和分润情况'}
         </p>
       </div>
@@ -290,7 +290,7 @@ export function EcosystemManagementHub({
                     </div>
                     <div>
                       <h3 className="text-xl font-semibold mb-1">平台系统层（终端）</h3>
-                      <p className="text-sm text-purple-100">代理商终端 · 业务执行</p>
+                      <p className="text-sm text-purple-100">渠道商终端 · 业务执行</p>
                     </div>
                   </div>
                   <button
@@ -298,7 +298,7 @@ export function EcosystemManagementHub({
                     className="px-4 py-2 bg-white/20 backdrop-blur rounded-lg text-sm font-medium hover:bg-white/30 transition-colors flex items-center gap-2"
                   >
                     <Sparkles className="w-4 h-4" />
-                    AI审核代理
+                    AI审核渠道商
                   </button>
                 </div>
 
@@ -355,7 +355,7 @@ export function EcosystemManagementHub({
                   title: 'AI智能审核',
                   color: 'purple',
                   features: [
-                    '代理申请AI评分',
+                    '渠道申请AI评分',
                     '多维度风险检测',
                     '自动化审核流程',
                     '智能推荐决策',
@@ -421,7 +421,7 @@ export function EcosystemManagementHub({
 
               <div className="grid grid-cols-4 gap-4">
                 {[
-                  { label: '代理数量', value: '156', icon: Users, color: 'blue' },
+                  { label: '渠道商数量', value: '156', icon: Users, color: 'blue' },
                   { label: '产品数量', value: '1248', icon: Package, color: 'green' },
                   { label: '本月订单', value: '2.3万', icon: ShoppingCart, color: 'purple' },
                   { label: '本月销售', value: '85万', icon: DollarSign, color: 'orange' },
@@ -468,20 +468,20 @@ export function EcosystemManagementHub({
           </div>
 
           <div className="bg-white rounded-xl shadow-sm p-8">
-            <h2 className="text-2xl font-semibold mb-6">代理商管理</h2>
+            <h2 className="text-2xl font-semibold mb-6">渠道商管理</h2>
             <div className="grid grid-cols-2 gap-6">
               <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold">代理总数</h3>
+                  <h3 className="text-lg font-semibold">渠道商总数</h3>
                   <Users className="w-8 h-8 text-green-600" />
                 </div>
                 <p className="text-4xl font-semibold text-green-600 mb-2">156</p>
-                <p className="text-sm text-gray-600">本月新增 12 位代理商</p>
+                <p className="text-sm text-gray-600">本月新增 12 位渠道商</p>
                 <button
                   onClick={() => setCurrentView('agent-audit')}
                   className="mt-4 w-full py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
                 >
-                  查看代理列表
+                  查看渠道列表
                 </button>
               </div>
 
@@ -491,7 +491,7 @@ export function EcosystemManagementHub({
                   <DollarSign className="w-8 h-8 text-purple-600" />
                 </div>
                 <p className="text-4xl font-semibold text-purple-600 mb-2">¥15万</p>
-                <p className="text-sm text-gray-600">已发放代理分润</p>
+                <p className="text-sm text-gray-600">已发放渠道分润</p>
                 <button
                   onClick={() => setCurrentView('profit-sharing')}
                   className="mt-4 w-full py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors"
@@ -623,12 +623,12 @@ export function EcosystemManagementHub({
     <div className="p-8">
       <div className="mb-8">
         <h1 className="text-3xl mb-2">
-          {currentAccount.role === 'super-admin' ? 'AI代理审核系统' : '代理商管理'}
+          {currentAccount.role === 'super-admin' ? 'AI渠道审核系统' : '渠道商管理'}
         </h1>
         <p className="text-gray-600">
           {currentAccount.role === 'super-admin'
-            ? '智能审核代理申请，自动评分和风险检测'
-            : '查看和管理我的代理商'}
+            ? '智能审核渠道申请，自动评分和风险检测'
+            : '查看和管理我的渠道商'}
         </p>
       </div>
 
@@ -662,7 +662,7 @@ export function EcosystemManagementHub({
       <div className="bg-white rounded-xl shadow-sm p-8">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl font-semibold">
-            {currentAccount.role === 'super-admin' ? '待审核申请列表' : '我的代理商'}
+            {currentAccount.role === 'super-admin' ? '待审核申请列表' : '我的渠道商'}
           </h2>
           <div className="flex gap-3">
             <button className="px-4 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200">
@@ -684,7 +684,7 @@ export function EcosystemManagementHub({
               type: '企业',
               score: 95,
               risk: '低',
-              level: '一级代理',
+              level: '一级渠道',
               details: {
                 qualification: '98%',
                 credit: '优秀',
@@ -697,7 +697,7 @@ export function EcosystemManagementHub({
               type: '个人',
               score: 78,
               risk: '中',
-              level: '二级代理',
+              level: '二级渠道',
               details: {
                 qualification: '82%',
                 credit: '良好',
@@ -710,7 +710,7 @@ export function EcosystemManagementHub({
               type: '企业',
               score: 88,
               risk: '低',
-              level: '一级代理',
+              level: '一级渠道',
               details: {
                 qualification: '95%',
                 credit: '优秀',

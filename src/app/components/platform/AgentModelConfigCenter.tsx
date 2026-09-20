@@ -70,7 +70,7 @@ export function AgentModelConfigCenter() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400 flex items-center gap-3">
-              全局代理与分润配置中心
+              全局渠道商与分润配置中心
               <span className="px-2.5 py-0.5 rounded-full bg-[#CCFF00]/10 border border-[#CCFF00]/20 text-[#CCFF00] text-xs font-mono font-medium tracking-wider uppercase">
                 Blueprint Engine
               </span>
@@ -175,7 +175,7 @@ export function AgentModelConfigCenter() {
             <div className="flex justify-center mt-4 relative z-10">
               <button className="flex items-center gap-2 px-6 py-3 rounded-full bg-[#111] hover:bg-white/10 border border-dashed border-white/30 text-gray-400 hover:text-white transition-all font-medium border-[1.5px]">
                 <Plus className="w-5 h-5" />
-                新增代理层级
+                新增渠道层级
               </button>
             </div>
           </div>

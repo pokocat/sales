@@ -152,7 +152,7 @@ export function OrderConfirmView({
       return { type: '实体仓', address: warehouse?.address || '', name: warehouse?.name || '' };
     } else if (addressMode === 'agent') {
       const agent = mockAgents.find((a: any) => a.id === selectedAgent);
-      return { type: '代理发货', address: agent?.address || '', name: agent?.name || '' };
+      return { type: '渠道商发货', address: agent?.address || '', name: agent?.name || '' };
     }
     return { type: '客户地址', address: '', name: '' };
   };

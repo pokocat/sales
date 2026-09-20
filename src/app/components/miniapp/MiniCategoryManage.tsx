@@ -80,4 +80,4 @@ export function MiniCategoryManage({
   );
 }
 
-// 代理佣金页面
+// 渠道佣金页面

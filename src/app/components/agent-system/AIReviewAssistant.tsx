@@ -75,7 +75,7 @@ export function AIReviewAssistant({ application, onClose }: AIReviewAssistantPro
     }
 
     if (lowerQuestion.includes('配置') || lowerQuestion.includes('系统')) {
-      return `基于该企业的特点，我建议的系统配置方案如下：\n\n🎯 系统类型：SAAS系统层\n\n📦 产品模式：\n• 主推：云仓囤货 + 一件代发组合模式\n• 云仓囤货：适合高频SKU，提升发货速度\n• 一件代发：扩大SKU覆盖，降低库存压力\n\n🎨 模板配置：\n• 装修模板：私域电商精品模板\n• 运营模板：社交裂变增长模板\n• 分润模板：三级分销模板\n\n⚙️ 功能配置：\n• 开通AI智能上货系统\n• 开通内容素材制作工具\n• 开通数据分析看板\n• 开通客户管理CRM\n\n💰 分润设置：\n• 一级代理：8%\n• 二级代理：3%\n• 三级代理：1%\n\n预计配置时间：15分钟`;
+      return `基于该企业的特点，我建议的系统配置方案如下：\n\n🎯 系统类型：SAAS系统层\n\n📦 产品模式：\n• 主推：云仓囤货 + 一件代发组合模式\n• 云仓囤货：适合高频SKU，提升发货速度\n• 一件代发：扩大SKU覆盖，降低库存压力\n\n🎨 模板配置：\n• 装修模板：私域电商精品模板\n• 运营模板：社交裂变增长模板\n• 分润模板：三级分销模板\n\n⚙️ 功能配置：\n• 开通AI智能上货系统\n• 开通内容素材制作工具\n• 开通数据分析看板\n• 开通客户管理CRM\n\n💰 分润设置：\n• 一级渠道：8%\n• 二级渠道：3%\n• 三级渠道：1%\n\n预计配置时间：15分钟`;
     }
 
     if (lowerQuestion.includes('gmv') || lowerQuestion.includes('业绩')) {

@@ -376,7 +376,7 @@ export function SystemConfig({ application, onBack, onComplete }: SystemConfigPr
             <p className="text-gray-700">
               根据行业标准和平台规则，推荐分润比例：一级 8%、二级 3%、三级 1%
               <br />
-              该比例能够有效激励代理积极性，同时保证平台利润空间
+              该比例能够有效激励渠道商积极性，同时保证平台利润空间
             </p>
           </div>
         </div>
@@ -387,8 +387,8 @@ export function SystemConfig({ application, onBack, onComplete }: SystemConfigPr
         <div className="bg-white rounded-xl p-6 border border-gray-200">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="font-medium">一级代理佣金</h3>
-              <p className="text-sm text-gray-600">直接推荐的代理商</p>
+              <h3 className="font-medium">一级渠道佣金</h3>
+              <p className="text-sm text-gray-600">直接推荐的渠道商</p>
             </div>
             <div className="text-3xl text-indigo-600">{config.profitSharing.level1}%</div>
           </div>
@@ -416,8 +416,8 @@ export function SystemConfig({ application, onBack, onComplete }: SystemConfigPr
         <div className="bg-white rounded-xl p-6 border border-gray-200">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="font-medium">二级代理佣金</h3>
-              <p className="text-sm text-gray-600">间接推荐的代理商</p>
+              <h3 className="font-medium">二级渠道佣金</h3>
+              <p className="text-sm text-gray-600">间接推荐的渠道商</p>
             </div>
             <div className="text-3xl text-indigo-600">{config.profitSharing.level2}%</div>
           </div>
@@ -445,8 +445,8 @@ export function SystemConfig({ application, onBack, onComplete }: SystemConfigPr
         <div className="bg-white rounded-xl p-6 border border-gray-200">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="font-medium">三级代理佣金</h3>
-              <p className="text-sm text-gray-600">三级关系链的代理商</p>
+              <h3 className="font-medium">三级渠道佣金</h3>
+              <p className="text-sm text-gray-600">三级关系链的渠道商</p>
             </div>
             <div className="text-3xl text-indigo-600">{config.profitSharing.level3}%</div>
           </div>

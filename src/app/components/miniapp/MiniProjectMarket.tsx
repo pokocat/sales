@@ -296,7 +296,7 @@ export function MiniProjectMarket({ onNavigate, agentLevel = 3, initialView = 'm
                 ))}
                 <button type="button" onClick={() => onNavigate?.('agent_market')} className="mt-1 flex w-full items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white px-3.5 py-3 text-left active:bg-slate-50">
                   <Users className="h-4 w-4 shrink-0 text-slate-500" />
-                  <p className="min-w-0 flex-1 text-[11px] font-black text-slate-600">代理视角 · 推广项目小程序赚佣金</p>
+                  <p className="min-w-0 flex-1 text-[11px] font-black text-slate-600">渠道商视角 · 推广项目小程序赚佣金</p>
                   <span className="shrink-0 text-[10px] font-bold text-slate-400">免授权 / 需授权项目</span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
                 </button>
@@ -554,7 +554,7 @@ function DiscoverProjectPoster({ project, agentLevel, onOpen, onApply, onViewApp
       ? '查看条件'
       : isOfficial
         ? '申请推广'
-        : project.authorizationType === 'agency' ? '申请代理权' : project.authorizationType === 'store' ? '申请开店权' : '申请开通小程序';
+        : project.authorizationType === 'agency' ? '申请经销权' : project.authorizationType === 'store' ? '申请开店权' : '申请开通小程序';
   const footerHint = isPending ? '已提交申请，等待上游审核' : isLocked ? '升级 Boss Lv' + project.minLevel + ' 后开放申请' : '供货方 · ' + project.supplier;
 
   return (
@@ -586,14 +586,14 @@ function DiscoverProjectPoster({ project, agentLevel, onOpen, onApply, onViewApp
         </div>
       )}
 
-      {/* 变现预估 + 代理位 + 用户位：一行三列 */}
+      {/* 变现预估 + 渠道位 + 用户位：一行三列 */}
       {audience && recruitment && (
         <div className="mx-3.5 mt-1.5 grid grid-cols-[1.2fr_1fr_1fr] divide-x divide-slate-200 overflow-hidden rounded-xl border border-slate-200">
           <div className="min-w-0 bg-black px-1.5 py-2 text-center">
             <p className="truncate text-[12px] font-black text-[#CCFF00]">¥{formatAmount(audience.monthlyIncome[0])}-{formatAmount(audience.monthlyIncome[1])}</p>
             <p className="mt-0.5 truncate text-[10px] font-bold text-white/45">{formatAmount(audience.followersBase / 10000)}万粉 · 月变现</p>
           </div>
-          <SlotCell label="代理位" joined={recruitment.agentsJoined} total={recruitment.agentSlots} />
+          <SlotCell label="渠道位" joined={recruitment.agentsJoined} total={recruitment.agentSlots} />
           <SlotCell label="用户位" joined={recruitment.usersJoined} total={recruitment.userSlots} />
         </div>
       )}

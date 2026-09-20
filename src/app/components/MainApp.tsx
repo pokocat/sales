@@ -137,7 +137,7 @@ export function MainApp() {
           label: "蓝图引擎",
           icon: Network,
           gradient: "from-green-500 to-emerald-600",
-          description: "代理制度与分润规则",
+          description: "渠道商制度与分润规则",
           badge: "CORE"
         },
         {
@@ -381,10 +381,10 @@ export function MainApp() {
         },
         { 
           id: "dealers", 
-          label: "代理管理", 
+          label: "渠道管理", 
           icon: Users,
           gradient: "from-blue-500 to-cyan-600",
-          description: "平台代理体系"
+          description: "平台渠道体系"
         },
         { 
           id: "orders", 

@@ -44,7 +44,7 @@ export function MiniCommissionDetail({ onBack }: { onBack?: () => void }) {
       id: 2,
       type: 'income',
       category: 'team',
-      title: '团队级差 - 代理商进货',
+      title: '团队级差 - 渠道商进货',
       source: '张经理 (团队)',
       amount: 450.50,
       time: '09:15',

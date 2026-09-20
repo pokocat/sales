@@ -87,7 +87,7 @@ export function AgentSystemHub() {
               <Network className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h2 className="font-medium">代理系统</h2>
+              <h2 className="font-medium">渠道商系统</h2>
               <p className="text-xs text-gray-600">管理中心</p>
             </div>
           </div>

@@ -57,12 +57,12 @@ export function MiniProjectDetail({
   const isJoined = project.status === 'joined';
   const isLocked = isProjectLocked(project, agentLevel);
   const isPendingApplication = !isJoined && getApplicationStatus(project.id) === 'pending';
-  // 一步式授权申请：申请代理权/开店权/小程序开通权，账号验证并入授权审核
+  // 一步式授权申请：申请经销权/开店权/小程序开通权，账号验证并入授权审核
   const canApply = project.status === 'available' && agentLevel >= project.minLevel;
   const performance = project.currentPerformance;
   const applyLabel = project.ownership === 'official'
     ? '申请推广关系'
-    : project.authorizationType === 'agency' ? '申请代理权' : project.authorizationType === 'store' ? '申请开店权' : '申请开通小程序';
+    : project.authorizationType === 'agency' ? '申请经销权' : project.authorizationType === 'store' ? '申请开店权' : '申请开通小程序';
 
   const handleApply = () => {
     if (!canApply) return;
@@ -137,7 +137,7 @@ export function ApplyFlowModal({ project, onClose, onSubmitted }: { project: Pro
   const [selectedTierLevel, setSelectedTierLevel] = useState(1);
   const [isApplying, setIsApplying] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  // 需授权项目：申请时选择代理档位并支付（授权费 + 保证金）
+  // 需授权项目：申请时选择渠道商档位并支付（授权费 + 保证金）
   const isGatedTier = project.agentGate === 'authorized' && project.ownership === 'self';
   const selectedTier = isGatedTier ? project.agentLevels.find((tier) => tier.level === selectedTierLevel) ?? project.agentLevels[0] : undefined;
   const totalPay = selectedTier ? (selectedTier.authFee ?? 0) + project.deposit : 0;
@@ -249,7 +249,7 @@ function JoinedProjectView({ project, onNavigate }: { project: Project; onNaviga
   const [miniAppOpen, setMiniAppOpen] = useState(false);
   const performance = project.currentPerformance!;
   const brand = getProjectMiniAppBrand(project);
-  // 我的档位：由当前等级名匹配代理体系，展示佣金与下一档门槛
+  // 我的档位：由当前等级名匹配渠道体系，展示佣金与下一档门槛
   const myTier = project.agentLevels.find((tier) => tier.name === performance.currentLevel);
   const nextTier = myTier ? project.agentLevels.find((tier) => tier.level === myTier.level + 1) : undefined;
   const opsLinks = [
@@ -300,7 +300,7 @@ function JoinedProjectView({ project, onNavigate }: { project: Project; onNaviga
           </button>
           <button type="button" onClick={() => setShareMode('agent')} className="rounded-2xl border border-slate-200 bg-white p-3 text-left transition-transform active:scale-[0.98]">
             <UserPlus className="h-4 w-4 text-[#4C7200]" />
-            <p className="mt-2.5 text-[12px] font-black text-slate-800">邀请代理</p>
+            <p className="mt-2.5 text-[12px] font-black text-slate-800">邀请渠道商</p>
             <p className="mt-0.5 text-[9px] font-bold text-slate-400">绑定我的团队 · 享团队佣金</p>
           </button>
         </div>
@@ -393,7 +393,7 @@ function JoinedProjectView({ project, onNavigate }: { project: Project; onNaviga
   );
 }
 
-// 推广分享弹窗：粉丝版（小程序码收单）与代理版（邀请链接绑定团队）；列表卡片也可直接唤起
+// 推广分享弹窗：粉丝版（小程序码收单）与渠道商版（邀请链接绑定团队）；列表卡片也可直接唤起
 // 分享弹窗内模拟的最近联系人（微信好友分享目标）
 const SHARE_CONTACTS = [
   { name: '婷姐 · 母婴群', avatar: '👩', note: '428 人' },
@@ -501,8 +501,8 @@ export function ShareModal({ project, mode, onClose }: { project: Project; mode:
           <>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10px] font-bold text-slate-400">{fans ? '分享项目小程序' : '邀请代理加入团队'}</p>
-                <h3 className="mt-1 text-[17px] font-black text-slate-900">{fans ? '分享给粉丝 · 下单收单' : '邀请代理 · 绑定你的团队'}</h3>
+                <p className="text-[10px] font-bold text-slate-400">{fans ? '分享项目小程序' : '邀请渠道商加入团队'}</p>
+                <h3 className="mt-1 text-[17px] font-black text-slate-900">{fans ? '分享给粉丝 · 下单收单' : '邀请渠道商 · 绑定你的团队'}</h3>
               </div>
               <button type="button" onClick={onClose} className="rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-black text-slate-500">关闭</button>
             </div>
@@ -510,7 +510,7 @@ export function ShareModal({ project, mode, onClose }: { project: Project; mode:
             <p className="mt-3 text-[11px] font-bold leading-5 text-slate-500">
               {fans
                 ? <>粉丝通过小程序下单，订单走<span className="font-black text-slate-800">{brand.name}</span>收单，你获得对应佣金与差价收益</>
-                : <>代理通过邀请链接注册并<span className="font-black text-slate-800">绑定到你的团队（赛博Boss_888）</span>，其项目订单你可获团队佣金</>}
+                : <>渠道商通过邀请链接注册并<span className="font-black text-slate-800">绑定到你的团队（赛博Boss_888）</span>，其项目订单你可获团队佣金</>}
             </p>
 
             <div className="mt-4 flex items-center gap-3.5 rounded-2xl bg-[#F8FAFC] p-3.5">
@@ -519,7 +519,7 @@ export function ShareModal({ project, mode, onClose }: { project: Project; mode:
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-black text-slate-800">{fans ? brand.name + ' 小程序码' : '团队邀请码 · ' + project.name}</p>
-                <p className="mt-1 text-[9px] font-bold text-slate-400">{fans ? '长按识别 · 直接进入项目小程序' : '代理扫码注册 · 自动绑定推荐关系'}</p>
+                <p className="mt-1 text-[9px] font-bold text-slate-400">{fans ? '长按识别 · 直接进入项目小程序' : '渠道商扫码注册 · 自动绑定推荐关系'}</p>
                 <div className="mt-2 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5">
                   <Link2 className="h-3 w-3 shrink-0 text-slate-400" />
                   <p className="min-w-0 flex-1 truncate text-[9px] font-bold text-slate-500">{link}</p>

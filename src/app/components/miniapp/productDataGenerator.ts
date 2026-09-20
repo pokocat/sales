@@ -721,7 +721,7 @@ export function generateCompleteProducts(): PurchaseProduct[] {
       base.supplyMethod.includes('CPS') ? 'traffic' :
       Math.random() < 0.35 ? 'repurchase' : 'image';
 
-    // 供品中心的状态（代理视角 - 我的操作状态）
+    // 供品中心的状态（渠道商视角 - 我的操作状态）
     const supplyStatuses = [
       'browsing',        // 待选品（30%）
       'favorited',       // 已收藏（20%）

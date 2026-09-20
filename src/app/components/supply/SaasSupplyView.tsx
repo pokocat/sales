@@ -785,8 +785,8 @@ export function SaasSupplyView({ onBack }: SaasSupplyViewProps) {
                                       </div>
                                       <div className="space-y-0.5">
                                         <div className="text-gray-700 text-[10px] mb-0.5">线下渠道</div>
-                                        <div className="text-gray-600 text-[10px]">一级代理: 30%</div>
-                                        <div className="text-gray-600 text-[10px]">二级代理: 20%</div>
+                                        <div className="text-gray-600 text-[10px]">一级渠道: 30%</div>
+                                        <div className="text-gray-600 text-[10px]">二级渠道: 20%</div>
                                         <div className="text-gray-600 text-[10px]">终端零售: 40%</div>
                                       </div>
                                     </div>

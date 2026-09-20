@@ -64,7 +64,7 @@ export function AIChatDialog({ assistant, onClose }: AIChatDialogProps) {
     {
       type: 'ai',
       content:
-        '根据您的当前等级（金牌代理）和业绩表现，我为您定制了一套7天成长计划。这个计划将帮助您突破到钻石代理级别！',
+        '根据您的当前等级（金牌渠道）和业绩表现，我为您定制了一套7天成长计划。这个计划将帮助您突破到钻石渠道商级别！',
       time: '09:01',
     },
     {
@@ -320,7 +320,7 @@ function TrainingPlanCard() {
       <CardContent className="p-3">
         <div className="flex items-center gap-2 mb-3">
           <Sparkles className="w-4 h-4 text-purple-600" />
-          <h4 className="text-sm">7天钻石代理成长计划</h4>
+          <h4 className="text-sm">7天钻石渠道商成长计划</h4>
         </div>
         <div className="space-y-2">
           {plans.map((plan) => (

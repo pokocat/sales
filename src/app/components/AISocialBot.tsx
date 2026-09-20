@@ -29,7 +29,7 @@ export function AISocialBot() {
   const [botEnabled, setBotEnabled] = useState(true);
 
   const socialGroups = [
-    { id: 1, name: '华东代理商交流群', platform: '微信', members: 156, status: 'active' },
+    { id: 1, name: '华东渠道商交流群', platform: '微信', members: 156, status: 'active' },
     { id: 2, name: '产品推广群A', platform: '微信', members: 248, status: 'active' },
     { id: 3, name: 'VIP客户群', platform: '微信', members: 89, status: 'paused' },
     { id: 4, name: '新品体验官', platform: '微信', members: 342, status: 'active' },
@@ -38,7 +38,7 @@ export function AISocialBot() {
   const botActivities = [
     {
       time: '14:30',
-      group: '华东代理商交流群',
+      group: '华东渠道商交流群',
       type: 'answer',
       content: '客户询问：笔记本续航多久？',
       response: 'AI回复：在正常办公使用情况下，续航时间可达18小时...',

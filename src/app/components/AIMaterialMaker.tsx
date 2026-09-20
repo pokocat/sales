@@ -35,7 +35,7 @@ export function AIMaterialMaker({ onBack }: AIMaterialMakerProps) {
     },
     {
       id: 'recruitment-poster',
-      name: '代理招募海报',
+      name: '渠道招募海报',
       preview: 'https://via.placeholder.com/300x400/F59E0B/FFFFFF?text=Recruitment',
       category: 'recruitment',
     },
@@ -102,7 +102,7 @@ export function AIMaterialMaker({ onBack }: AIMaterialMakerProps) {
                     <SelectContent>
                       <SelectItem value="product-poster">产品海报</SelectItem>
                       <SelectItem value="wechat-moment">朋友圈配图</SelectItem>
-                      <SelectItem value="recruitment">代理招募海报</SelectItem>
+                      <SelectItem value="recruitment">渠道招募海报</SelectItem>
                       <SelectItem value="promotion">促销活动海报</SelectItem>
                       <SelectItem value="story">品牌故事图</SelectItem>
                     </SelectContent>

@@ -86,9 +86,9 @@ export function Sidebar({ currentView, onViewChange, currentAccount, onAccountCh
 
   const ecosystemItem = {
     id: 'ecosystem-management' as ViewType,
-    label: currentAccount.role === 'super-admin' ? '生态&代理管理' : currentAccount.role === 'ecosystem-admin' ? '我的系统' : '我的平台',
+    label: currentAccount.role === 'super-admin' ? '生态&渠道管理' : currentAccount.role === 'ecosystem-admin' ? '我的系统' : '我的平台',
     icon: Network,
-    description: currentAccount.role === 'super-admin' ? 'SAAS生态+代理体系' : currentAccount.role === 'ecosystem-admin' ? '系统管理' : '查看数据',
+    description: currentAccount.role === 'super-admin' ? 'SAAS生态+渠道体系' : currentAccount.role === 'ecosystem-admin' ? '系统管理' : '查看数据',
   };
 
   const miniappItem = {
@@ -186,7 +186,7 @@ export function Sidebar({ currentView, onViewChange, currentAccount, onAccountCh
         <div>
           <p className="text-xs text-gray-500 px-4 mb-2">高级功能</p>
           
-          {/* 生态&代理管理 */}
+          {/* 生态&渠道管理 */}
           <button
             onClick={() => onViewChange(ecosystemItem.id)}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg mb-1 transition-colors relative ${

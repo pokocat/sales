@@ -228,7 +228,7 @@ with sync_playwright() as p:
     except: pass
     body = page.locator("body").inner_text()
     print("\n===== 收货方式·平台身份（应4全显）=====")
-    for m in ["补充到云仓", "发到我的实体仓", "发送到我代理的地址", "发送到我的客户地址"]:
+    for m in ["补充到云仓", "发到我的实体仓", "发送到我渠道商的地址", "发送到我的客户地址"]:
         print(f"  {'✅' if m in body else '❌ 缺失'}: {m}")
     page.screenshot(path=f'{SHOT}/s05_shipping_modes.png')
 

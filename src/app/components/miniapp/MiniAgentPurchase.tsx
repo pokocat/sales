@@ -1,4 +1,4 @@
-// 代理进货采购页面 - v3.0.0 项目化选品系统
+// 渠道进货采购页面 - v3.0.0 项目化选品系统
 import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from 'sonner';
@@ -187,11 +187,11 @@ interface ProcurementOrder {
   arrivalDate?: string; // 预计到货日期
   actualArrivalDate?: string; // 实际到货日期
   // 新增物流信息字段
-  orderType: "procurement" | "agent" | "customer"; // 订单类型：进货订单/代理订单/客户订单
+  orderType: "procurement" | "agent" | "customer"; // 订单类型：进货订单/渠道订单/客户订单
   warehouseType: "cloud" | "physical" | "supplier"; // 发货仓库：云仓/实体仓/供应商直发
-  recipient: "self" | "agent" | "agent_customer" | "self_customer"; // 收货对象：自己/代理/代理客户/自己客户
+  recipient: "self" | "agent" | "agent_customer" | "self_customer"; // 收货对象：自己/渠道商/渠道商客户/自己客户
   // 收货地址信息（与立即进货页面保持一致）
-  addressType: "cloud" | "physical" | "agent" | "customer"; // 地址类型：云仓配送/实体仓/代理发货/客户地址
+  addressType: "cloud" | "physical" | "agent" | "customer"; // 地址类型：云仓配送/实体仓/渠道商发货/客户地址
   recipientName: string; // 收货人姓名/仓库名称
   recipientPhone?: string; // 收货人电话
   shippingAddress: string; // 详细地址
@@ -317,7 +317,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       shippingAddress: "广州市天河区科技园1号",
       addressTag: "主仓",
     },
-    // 2. 运输中 - 给代理发货
+    // 2. 运输中 - 给渠道商发货
     {
       id: "PRO20260418002",
       orderDate: "2026-04-18 14:30",
@@ -811,7 +811,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
   // 结算方式选项
   const settlementMethods = ["全部", "直接收款", "官方代收", "平台代收"];
 
-  // 库存归属选项已删除 - 在进货采购场景中，代理关心的是供应商库存状态，而非库存归属
+  // 库存归属选项已删除 - 在进货采购场景中，渠道商关心的是供应商库存状态，而非库存归属
 
   // 商品类目（15种）
   const productCategories = [
@@ -868,7 +868,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
     { id: "newbie", name: "新人专区" },
     { id: "limited_time", name: "限时抢购" },
     { id: "vip_only", name: "会员专享" },
-    { id: "agent_threshold", name: "代理门槛专区" },
+    { id: "agent_threshold", name: "渠道门槛专区" },
     { id: "hot_picks", name: "爆款推荐" },
     { id: "high_profit", name: "利润专区" },
     { id: "repurchase_zone", name: "复购专区" },
@@ -1913,7 +1913,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
         result.sort((a, b) => (b.profit || 0) - (a.profit || 0));
         break;
       case "newly_added":
-        // 假设商品有addedDate字段，或者使用ID作为添加时间的代理
+        // 假设商品有addedDate字段，或者使用ID作为添加时间的渠道商
         result.sort((a, b) => {
           const aDate = new Date(a.addedDate || a.id).getTime();
           const bDate = new Date(b.addedDate || b.id).getTime();
@@ -2037,11 +2037,11 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       tags: ["subordinate_procurement"],
       projectName: "家纺好物项目",
       channel: "抖音小店",
-      destination: "下级代理-李代理",
+      destination: "下级渠道商-李老板",
       priority: "high",
       operationHistory: [
         { time: "2026-03-28 10:15", action: "创建订单", operator: "系统" },
-        { time: "2026-03-28 10:20", action: "下级代理确认", operator: "李代理" },
+        { time: "2026-03-28 10:20", action: "下级渠道商确认", operator: "李老板" },
         { time: "2026-03-29 14:00", action: "供应商发货", operator: "罗莱家纺官方" },
       ],
     },
@@ -2154,13 +2154,13 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
     },
   ];
 
-  // 新增：下级订单（下级代理产生的订单，我获得佣金）
+  // 新增：下级订单（下级渠道商产生的订单，我获得佣金）
   const subordinateOrders = [
     {
       id: "SUB20260405001",
       orderDate: "2026-04-05 11:30",
-      agentName: "李代理",
-      agentLevel: "二级代理",
+      agentName: "李老板",
+      agentLevel: "二级渠道",
       productName: "小米智能温控保温杯",
       productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       quantity: 5,
@@ -2171,13 +2171,13 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       status: "confirmed" as const,
       tags: ["subordinate_sales"],
       projectName: "小米智能家居项目",
-      destination: "李代理客户",
+      destination: "李老板客户",
     },
     {
       id: "SUB20260404002",
       orderDate: "2026-04-04 16:20",
-      agentName: "王代理",
-      agentLevel: "二级代理",
+      agentName: "王经理",
+      agentLevel: "二级渠道",
       productName: "美国AccuMega高纯EPA3000鱼油",
       productImage: "https://picsum.photos/seed/5d3fee927c44645f/800/800",
       quantity: 10,
@@ -2188,13 +2188,13 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       status: "completed" as const,
       tags: ["subordinate_procurement"],
       projectName: "保健品项目",
-      destination: "王代理云仓",
+      destination: "王经理云仓",
     },
     {
       id: "SUB20260403003",
       orderDate: "2026-04-03 09:15",
-      agentName: "张代理",
-      agentLevel: "二级代理",
+      agentName: "张老板",
+      agentLevel: "二级渠道",
       productName: "罗莱家纺4件套",
       productImage: "https://picsum.photos/seed/luolai-bedding/800/800",
       quantity: 1,
@@ -2210,8 +2210,8 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
     {
       id: "SUB20260402004",
       orderDate: "2026-04-02 14:50",
-      agentName: "赵代理",
-      agentLevel: "三级代理",
+      agentName: "赵总",
+      agentLevel: "三级渠道",
       productName: "小米智能温控保温杯",
       productImage: "https://picsum.photos/seed/8713cdd45bdcea817/800/800",
       quantity: 3,
@@ -2222,7 +2222,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
       status: "confirmed" as const,
       tags: ["subordinate_sales"],
       projectName: "小米智能家居项目",
-      destination: "赵代理客户",
+      destination: "赵总客户",
     },
   ];
 
@@ -2683,13 +2683,13 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
                           <ul className="space-y-1.5 text-[10px] text-gray-700 leading-relaxed">
                             <li><span className="font-bold text-black">• 全部货源：</span>显示所有可用货源的商品</li>
                             <li><span className="font-bold text-black">• 平台供应商：</span>平台官方认证的供应商提供的商品</li>
-                            <li><span className="font-bold text-black">• 自有品牌��</span>平台自营或独家代理的品牌商品</li>
-                            <li><span className="font-bold text-black">• 自营上架：</span>平台自营或独家代理的品牌商品</li>
+                            <li><span className="font-bold text-black">• 自有品牌��</span>平台自营或独家经销的品牌商品</li>
+                            <li><span className="font-bold text-black">• 自营上架：</span>平台自营或独家经销的品牌商品</li>
                             <li><span className="font-bold text-black">• 全部货源：</span>显示所有可用货源的商品</li>
                             <li><span className="font-bold text-black">• 平台供应商：</span>平台官方认证的供应商提供的商品</li>
                             <li><span className="font-bold text-black">• 全部货源：</span>显示所有可用货源的商品</li>
                             <li><span className="font-bold text-black">• 平台供应商：</span>平台官方认证的供应商提供的商品</li>
-                            <li><span className="font-bold text-black">• 自营上架：</span>平台自营或独家代理的品牌商品</li>
+                            <li><span className="font-bold text-black">• 自营上架：</span>平台自营或独家经销的品牌商品</li>
                             <li><span className="font-bold text-black">• 第三方商城：</span>来自第三方合作商城的商品</li>
                           </ul>
                         </div>
@@ -2723,7 +2723,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
                             <li><span className="font-bold text-black">• 一件代发：</span>无需囤货，订单产生后供应商直接发货给客户 <span className="text-[#CCFF00] bg-black px-1 py-0.5 rounded text-[8px]">推荐</span></li>
                             <li><span className="font-bold text-black">• 预采购：</span>先收集订单，达到起订量后统一采购发货</li>
                             <li><span className="font-bold text-black">• 预采购+官方代销：</span>预采购模式+平台官方代收款 ⭐</li>
-                            <li><span className="font-bold text-black">• 独家授权：</span>品牌方独家授权代理，竞争少利润高 💎</li>
+                            <li><span className="font-bold text-black">• 独家授权：</span>品牌方独家授权渠道商，竞争少利润高 💎</li>
                             <li><span className="font-bold text-black">• OEM贴牌：</span>可贴自己的品牌标签 🏷️</li>
                             <li><span className="font-bold text-black">• 虚拟商品：</span>课程、会员、兑换码等无需物流的商品</li>
                             <li><span className="font-bold text-black">• 海外直邮：</span>从海外直接发货到国内</li>
@@ -2800,7 +2800,7 @@ export function MiniAgentPurchase({ onBack, onNavigate, role = "agent", initialP
                             <h4 className="font-black text-xs text-blue-900 uppercase">温馨提示</h4>
                           </div>
                           <p className="text-[10px] text-blue-700 leading-relaxed">
-                            选择���选条件时可以多选，筛选条件支持多选组合，系统会自动匹配符合所有条件的商品。<span className="font-bold">新手代理建议：</span>优先选择"一件代发+官方代收"模���，零库存零风险轻松起步！
+                            选择���选条件时可以多选，筛选条件支持多选组合，系统会自动匹配符合所有条件的商品。<span className="font-bold">新手渠道商建议：</span>优先选择"一件代发+官方代收"模���，零库存零风险轻松起步！
                           </p>
                         </div>
                       </div>

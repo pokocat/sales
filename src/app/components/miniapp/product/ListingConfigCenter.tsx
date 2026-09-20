@@ -301,21 +301,21 @@ export function ListingConfigCenter({
                     </div>
                   </div>
 
-                  {/* D1-D5 代理价梯度 */}
+                  {/* D1-D5 渠道价梯度 */}
                   <div>
                     <h3 className="text-sm font-bold text-gray-900 mb-2 flex items-center gap-2">
                       <Tag className="w-4 h-4 text-purple-500" />
-                      D1-D5 代理价梯度
+                      D1-D5 渠道价梯度
                     </h3>
                     <div className="bg-purple-50 rounded-lg border border-purple-200 overflow-hidden">
                       <div className="grid grid-cols-3 px-3 py-1.5 bg-purple-100 text-[10px] font-bold text-purple-700">
-                        <span>等级</span><span>角色</span><span className="text-right">代理价</span>
+                        <span>等级</span><span>角色</span><span className="text-right">渠道价</span>
                       </div>
                       {[
                         { level: 'D1', label: '城市合伙人', rate: 0.70 },
-                        { level: 'D2', label: '区域代理', rate: 0.77 },
-                        { level: 'D3', label: '地区代理', rate: 0.84 },
-                        { level: 'D4', label: '普通代理', rate: 0.90 },
+                        { level: 'D2', label: '区域渠道商', rate: 0.77 },
+                        { level: 'D3', label: '地区渠道商', rate: 0.84 },
+                        { level: 'D4', label: '普通渠道', rate: 0.90 },
                         { level: 'D5', label: '零售用户', rate: 1.00 },
                       ].map(({ level, label, rate }) => (
                         <div key={level} className="grid grid-cols-3 px-3 py-2 border-t border-purple-100 text-xs">
@@ -327,7 +327,7 @@ export function ListingConfigCenter({
                         </div>
                       ))}
                     </div>
-                    <p className="text-[10px] text-gray-400 mt-1">代理价以零售价为基准自动计算，调整零售价后同步更新</p>
+                    <p className="text-[10px] text-gray-400 mt-1">渠道价以零售价为基准自动计算，调整零售价后同步更新</p>
                   </div>
 
                   {/* 库存预警 */}

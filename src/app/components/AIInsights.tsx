@@ -57,7 +57,7 @@ export function AIInsights({ onBack }: AIInsightsProps) {
     {
       type: 'insight',
       priority: 'medium',
-      title: '销售机会：华南区代理商潜力大',
+      title: '销售机会：华南区渠道商潜力大',
       description: '华南区近3个月增长率达45%，建议增加该区域库存配额和促销支持',
       impact: '预计Q1销售额增长 ¥200,000',
       action: '制定方案',
@@ -68,8 +68,8 @@ export function AIInsights({ onBack }: AIInsightsProps) {
     {
       type: 'success',
       priority: 'low',
-      title: '运营成效：代理招募活动表现优秀',
-      description: '本月新增代理商15家，超出目标25%，招募素材转化率提升至8.5%',
+      title: '运营成效：渠道招募活动表现优秀',
+      description: '本月新增渠道商15家，超出目标25%，招募素材转化率提升至8.5%',
       impact: '新增月销售潜力 ¥180,000',
       action: '查看报告',
       icon: CheckCircle,
@@ -98,19 +98,19 @@ export function AIInsights({ onBack }: AIInsightsProps) {
 
   const dealerInsights = [
     {
-      name: '华东区代理商A',
+      name: '华东区渠道商A',
       score: 95,
       trend: 'up',
-      insights: '连续3个月超额完成目标，建议授予金牌优秀代理商称号',
+      insights: '连续3个月超额完成目标，建议授予金牌优秀渠道商称号',
     },
     {
-      name: '华南区代理商C',
+      name: '华南区渠道商C',
       score: 88,
       trend: 'up',
       insights: '近期订单频率提升60%，建议增加信用额度和库存支持',
     },
     {
-      name: '东北区代理商E',
+      name: '东北区渠道商E',
       score: 52,
       trend: 'down',
       insights: '连续2个月销售下滑，建议主动沟通了解困难并提供支持',

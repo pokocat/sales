@@ -606,9 +606,9 @@ export function SystemSettings({ currentAccount }: SystemSettingsProps) {
           {[
             { level: '母平台', role: '超级生态主', defaultRate: '10', color: 'purple' },
             { level: 'SAAS系统', role: '生态主', defaultRate: '5', color: 'blue' },
-            { level: '一级代理', role: '一级代理商', defaultRate: '30', color: 'green' },
-            { level: '二级代理', role: '二级代理商', defaultRate: '20', color: 'orange' },
-            { level: '三级代理', role: '三级代理商', defaultRate: '15', color: 'pink' },
+            { level: '一级渠道', role: '一级渠道商', defaultRate: '30', color: 'green' },
+            { level: '二级渠道', role: '二级渠道商', defaultRate: '20', color: 'orange' },
+            { level: '三级渠道', role: '三级渠道商', defaultRate: '15', color: 'pink' },
           ].map((tier, idx) => (
             <div
               key={idx}
@@ -665,15 +665,15 @@ export function SystemSettings({ currentAccount }: SystemSettingsProps) {
               <span className="text-blue-600 font-semibold">¥50</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-700">一级代理 (30%):</span>
+              <span className="text-gray-700">一级渠道 (30%):</span>
               <span className="text-green-600 font-semibold">¥300</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-700">二级代理 (20%):</span>
+              <span className="text-gray-700">二级渠道 (20%):</span>
               <span className="text-orange-600 font-semibold">¥200</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-700">三级代理 (15%):</span>
+              <span className="text-gray-700">三级渠道 (15%):</span>
               <span className="text-pink-600 font-semibold">¥150</span>
             </div>
             <div className="border-t border-blue-200 my-2"></div>

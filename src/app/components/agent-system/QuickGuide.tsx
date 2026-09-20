@@ -8,7 +8,7 @@ export function QuickGuide({ onClose }: QuickGuideProps) {
   const steps = [
     {
       title: '1. 查看待审核申请',
-      description: '在生态总览或申请列表中查看待审核的代理申请，AI会自动评分并给出推荐',
+      description: '在生态总览或申请列表中查看待审核的渠道申请，AI会自动评分并给出推荐',
       highlight: 'AI评分：0-100分，90分以上强烈推荐',
     },
     {
@@ -34,7 +34,7 @@ export function QuickGuide({ onClose }: QuickGuideProps) {
         <div className="sticky top-0 bg-white border-b border-gray-200 p-6 flex items-center justify-between">
           <div>
             <h2 className="text-2xl mb-1">快速入门指南</h2>
-            <p className="text-gray-600">4步完成代理系统审核与配置</p>
+            <p className="text-gray-600">4步完成渠道商系统审核与配置</p>
           </div>
           <button
             onClick={onClose}

@@ -36,7 +36,7 @@ export function PlatformDashboard() {
               </div>
             </div>
             <p className="text-white/90 text-lg mb-4">
-              您的平台正在快速增长！今日已新增 <span className="font-bold text-2xl">23</span> 个代理商
+              您的平台正在快速增长！今日已新增 <span className="font-bold text-2xl">23</span> 个渠道商
             </p>
             <div className="flex items-center gap-4">
               <div className="px-4 py-2 rounded-lg bg-white/20 backdrop-blur-sm">
@@ -78,7 +78,7 @@ export function PlatformDashboard() {
             subtitle: "较昨日"
           },
           {
-            label: "活跃代理商",
+            label: "活跃渠道商",
             value: "234",
             change: "+12",
             trend: "up",
@@ -237,9 +237,9 @@ export function PlatformDashboard() {
               <div className="p-3 rounded-lg bg-white/20 backdrop-blur-sm">
                 <div className="flex items-center gap-2 mb-1">
                   <Zap className="w-4 h-4" />
-                  <span className="text-sm font-semibold">代理激励方案</span>
+                  <span className="text-sm font-semibold">渠道商激励方案</span>
                 </div>
-                <p className="text-xs text-white/90">AI生成最优激励策略，激活沉睡代理</p>
+                <p className="text-xs text-white/90">AI生成最优激励策略，激活沉睡渠道商</p>
                 <button className="mt-2 text-xs font-semibold text-white underline">
                   查看方案 →
                 </button>
@@ -256,7 +256,7 @@ export function PlatformDashboard() {
             <div className="space-y-3">
               {[
                 { label: '订单处理', status: '优秀', value: 98, color: 'green' },
-                { label: '代理活跃度', status: '良好', value: 85, color: 'blue' },
+                { label: '渠道商活跃度', status: '良好', value: 85, color: 'blue' },
                 { label: '商品库存', status: '正常', value: 75, color: 'teal' },
                 { label: '客户满意度', status: '优秀', value: 92, color: 'purple' },
               ].map((item, index) => (
@@ -347,7 +347,7 @@ export function PlatformDashboard() {
               },
               { 
                 type: 'agent', 
-                message: '代理商 张小明 升级为金牌代理', 
+                message: '渠道商 张小明 升级为金牌渠道', 
                 time: '5分钟前', 
                 icon: Users, 
                 color: 'blue',
@@ -434,10 +434,10 @@ export function PlatformDashboard() {
           className="p-6 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-500 text-white text-left shadow-lg hover:shadow-xl transition-all"
         >
           <Users className="w-10 h-10 mb-3" />
-          <h4 className="font-bold text-lg mb-1">邀请代理商</h4>
-          <p className="text-sm text-white/90">发展代理体系，扩大销售网络</p>
+          <h4 className="font-bold text-lg mb-1">邀请渠道商</h4>
+          <p className="text-sm text-white/90">发展渠道体系，扩大销售网络</p>
           <div className="mt-4 flex items-center gap-2">
-            <span className="text-xs font-semibold">邀请代理</span>
+            <span className="text-xs font-semibold">邀请渠道商</span>
             <ArrowUpRight className="w-4 h-4" />
           </div>
         </motion.button>

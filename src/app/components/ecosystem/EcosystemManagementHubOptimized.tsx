@@ -59,7 +59,7 @@ export function EcosystemManagementHubOptimized({
       },
       {
         id: 'agent-audit' as EcosystemView,
-        label: '代理审核',
+        label: '渠道审核',
         icon: Users,
         color: 'green',
         badge: 'AI',
@@ -113,7 +113,7 @@ export function EcosystemManagementHubOptimized({
       case 'super-admin':
         return {
           stat1: { label: '系统总数', value: 156, sub: '运行中: 142', icon: Building2 },
-          stat2: { label: '代理总数', value: 3456, sub: '待审核: 23', icon: Users },
+          stat2: { label: '渠道商总数', value: 3456, sub: '待审核: 23', icon: Users },
           stat3: {
             label: '本月营收',
             value: '1250万',
@@ -124,7 +124,7 @@ export function EcosystemManagementHubOptimized({
       case 'ecosystem-admin':
         return {
           stat1: { label: '我的系统', value: 1, sub: '正常运行', icon: Building2 },
-          stat2: { label: '代理数量', value: 156, sub: '本月新增: 12', icon: Users },
+          stat2: { label: '渠道商数量', value: 156, sub: '本月新增: 12', icon: Users },
           stat3: { label: '本月营收', value: '85万', sub: '我的分润: 15万', icon: DollarSign },
         };
       case 'platform-admin':
@@ -142,13 +142,13 @@ export function EcosystemManagementHubOptimized({
     <div className="p-6">
       <div className="mb-6">
         <h1 className="text-2xl mb-1">
-          {currentAccount.role === 'super-admin' && '生态&代理管理中心'}
+          {currentAccount.role === 'super-admin' && '生态&渠道管理中心'}
           {currentAccount.role === 'ecosystem-admin' && '我的系统管理'}
           {currentAccount.role === 'platform-admin' && '我的平台'}
         </h1>
         <p className="text-sm text-gray-600">
-          {currentAccount.role === 'super-admin' && '统一管理多层级SAAS生态架构和代理体系'}
-          {currentAccount.role === 'ecosystem-admin' && '管理我的SAAS系统和代理商'}
+          {currentAccount.role === 'super-admin' && '统一管理多层级SAAS生态架构和渠道体系'}
+          {currentAccount.role === 'ecosystem-admin' && '管理我的SAAS系统和渠道商'}
           {currentAccount.role === 'platform-admin' && '查看我的销售数据和分润情况'}
         </p>
       </div>
@@ -257,7 +257,7 @@ export function EcosystemManagementHubOptimized({
                   </div>
                   <div>
                     <h3 className="font-semibold">平台系统层（终端）</h3>
-                    <p className="text-xs text-purple-100">代理商终端</p>
+                    <p className="text-xs text-purple-100">渠道商终端</p>
                   </div>
                 </div>
                 <button
@@ -305,7 +305,7 @@ export function EcosystemManagementHubOptimized({
             <div className="grid grid-cols-4 gap-3">
               <div className="bg-white rounded-lg p-3 text-center">
                 <p className="text-2xl font-semibold text-blue-600">156</p>
-                <p className="text-xs text-gray-600 mt-1">代理数量</p>
+                <p className="text-xs text-gray-600 mt-1">渠道商数量</p>
               </div>
               <div className="bg-white rounded-lg p-3 text-center">
                 <p className="text-2xl font-semibold text-green-600">1248</p>
@@ -434,12 +434,12 @@ export function EcosystemManagementHubOptimized({
     <div className="p-6">
       <div className="mb-6">
         <h1 className="text-2xl mb-1">
-          {currentAccount.role === 'super-admin' ? 'AI代理审核系统' : '代理管理'}
+          {currentAccount.role === 'super-admin' ? 'AI渠道审核系统' : '渠道管理'}
         </h1>
         <p className="text-sm text-gray-600">
           {currentAccount.role === 'super-admin'
-            ? '智能审核代理申请，自动评分和风险检测'
-            : '管理我的代理商'}
+            ? '智能审核渠道申请，自动评分和风险检测'
+            : '管理我的渠道商'}
         </p>
       </div>
 
@@ -447,7 +447,7 @@ export function EcosystemManagementHubOptimized({
       <div className="bg-white rounded-lg shadow-sm p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold">
-            {currentAccount.role === 'super-admin' ? '待审核申请 (23)' : '我的代理 (156)'}
+            {currentAccount.role === 'super-admin' ? '待审核申请 (23)' : '我的渠道商 (156)'}
           </h2>
           <div className="flex gap-2">
             <button className="px-3 py-1.5 bg-gray-100 rounded text-sm hover:bg-gray-200">
@@ -466,21 +466,21 @@ export function EcosystemManagementHubOptimized({
               type: '企业',
               score: 95,
               risk: '低',
-              level: '一级代理',
+              level: '一级渠道',
             },
             {
               name: '张三（个体户）',
               type: '个人',
               score: 78,
               risk: '中',
-              level: '二级代理',
+              level: '二级渠道',
             },
             {
               name: '广州市跨境电商公司',
               type: '企业',
               score: 88,
               risk: '低',
-              level: '一级代理',
+              level: '一级渠道',
             },
           ].map((agent, idx) => (
             <div

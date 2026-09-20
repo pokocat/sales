@@ -932,7 +932,7 @@ export default function MiniPlatformSupply({
     suggestedRetail: number;
     profit: number;
     stock: number;
-    level: 'D1' | 'D2' | 'D3' | 'D4' | 'D5'; // 适用代理等级
+    level: 'D1' | 'D2' | 'D3' | 'D4' | 'D5'; // 适用渠道等级
   }
 
   // 1. 平台商品池（平台开放给我的）
@@ -973,13 +973,13 @@ export default function MiniPlatformSupply({
     },
   ]);
 
-  // 3. 代理可见（我选择开放给代理的商品ID集合）
+  // 3. 渠道商可见（我选择开放给渠道商的商品ID集合）
   const [openToDownstream, setOpenToDownstream] = useState<Set<string>>(new Set(['UP-001']));
 
-  // 4. 模拟代理列表（用于"可见预览"）
+  // 4. 模拟渠道列表（用于"可见预览"）
   const downstreamAgents = [
-    { id: 'DS-001', name: '财运便利店D2代理', level: 'D2' },
-    { id: 'DS-002', name: '考生星球D3代理', level: 'D3' },
+    { id: 'DS-001', name: '财运便利店D2渠道商', level: 'D2' },
+    { id: 'DS-002', name: '考生星球D3渠道商', level: 'D3' },
     { id: 'DS-003', name: '张总·区域D2', level: 'D2' },
   ];
 
@@ -1000,7 +1000,7 @@ export default function MiniPlatformSupply({
     const product = myOperatingProducts.find(p => p.id === productId);
     if (!product) return;
     setMyOperatingProducts(prev => prev.filter(p => p.id !== productId));
-    // 同时从"代理可见"中移除
+    // 同时从"渠道商可见"中移除
     setOpenToDownstream(prev => {
       const next = new Set(prev);
       next.delete(productId);
@@ -1016,10 +1016,10 @@ export default function MiniPlatformSupply({
       const next = new Set(prev);
       if (next.has(productId)) {
         next.delete(productId);
-        toast.success(`已关闭代理可见：${product.name}`);
+        toast.success(`已关闭渠道商可见：${product.name}`);
       } else {
         next.add(productId);
-        toast.success(`已开放给代理：${product.name}`);
+        toast.success(`已开放给渠道商：${product.name}`);
       }
       return next;
     });
@@ -2308,7 +2308,7 @@ function AuthTab({
 }) {
   const [authSubTab, setAuthSubTab] = useState<"upstream" | "operating" | "downstream" | "visible">("upstream");
 
-  // 可见预览 = 已选可售商品中开放给代理的那些
+  // 可见预览 = 已选可售商品中开放给渠道商的那些
   const downstreamVisibleProducts = myOperatingProducts.filter(p => openToDownstream.has(p.id));
 
   return (
@@ -2343,7 +2343,7 @@ function AuthTab({
               : "bg-white text-gray-500 hover:bg-gray-50"
           }`}
         >
-          代理可见
+          渠道商可见
         </button>
         <button
           onClick={() => setAuthSubTab("visible")}
@@ -2363,7 +2363,7 @@ function AuthTab({
           <AlertCircle className="w-3 h-3 text-gray-400 shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
             <div className="text-[9px] text-gray-500 leading-relaxed">
-              代理只能看到平台开放给其等级和渠道范围内的商品。平台会按品牌授权、代理等级、销售渠道和准入门槛控制可售范围，避免越级查看或越权销售。
+              渠道商只能看到平台开放给其等级和渠道范围内的商品。平台会按品牌授权、渠道等级、销售渠道和准入门槛控制可售范围，避免越级查看或越权销售。
             </div>
           </div>
         </div>
@@ -2460,7 +2460,7 @@ function AuthTab({
                               <div className={`absolute top-1 left-1 px-1 py-0.5 rounded-[3px] text-[7px] font-black leading-none ${
                                 isOpen ? 'bg-[#CCFF00] text-black' : 'bg-black text-[#CCFF00]'
                               }`}>
-                                {isOpen ? '代理可见' : '已可售'}
+                                {isOpen ? '渠道商可见' : '已可售'}
                               </div>
                             </div>
                             <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
@@ -2484,7 +2484,7 @@ function AuthTab({
                                   : 'bg-black text-[#CCFF00] hover:bg-black/90'
                               }`}
                             >
-                              {isOpen ? <><XCircle className="w-2.5 h-2.5" />关闭可见</> : <><Share2 className="w-2.5 h-2.5" />开放代理</>}
+                              {isOpen ? <><XCircle className="w-2.5 h-2.5" />关闭可见</> : <><Share2 className="w-2.5 h-2.5" />开放渠道商</>}
                             </button>
                             <button
                               onClick={() => onRemoveFromMyOperating(product.id)}
@@ -2518,8 +2518,8 @@ function AuthTab({
                     <div className="w-12 h-12 rounded-full bg-gray-100 mx-auto mb-2 flex items-center justify-center">
                       <Share2 className="w-6 h-6 text-gray-400" />
                     </div>
-                    <div className="text-[11px] text-gray-400">暂未开放任何商品给代理</div>
-                    <div className="text-[9px] text-gray-400 mt-0.5">在「已选可售」中点击「开放代理」</div>
+                    <div className="text-[11px] text-gray-400">暂未开放任何商品给渠道商</div>
+                    <div className="text-[9px] text-gray-400 mt-0.5">在「已选可售」中点击「开放渠道商」</div>
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -2565,7 +2565,7 @@ function AuthTab({
                     </div>
                     {downstreamVisibleProducts.length === 0 ? (
                       <div className="py-4 text-center bg-gray-50 rounded-lg border border-gray-100">
-                        <div className="text-[10px] text-gray-400">该代理暂时看不到任何商品</div>
+                        <div className="text-[10px] text-gray-400">该渠道商暂时看不到任何商品</div>
                       </div>
                     ) : (
                       <div className="grid grid-cols-2 gap-1.5">
@@ -2629,10 +2629,10 @@ function HistoryTab({
   loadingActions: Record<string, boolean>;
 }) {
   const SUPPLY_ORDERS = [
-    { id: "SO-001", product: "蓝牙降噪耳机Pro", buyer: "财运便利店D1代理", qty: 50, amount: "¥6,800", status: "completed", date: "05/20" },
-    { id: "SO-002", product: "进口乳清蛋白粉", buyer: "D2区域代理·张总", qty: 20, amount: "¥3,200", status: "shipping", date: "05/21" },
+    { id: "SO-001", product: "蓝牙降噪耳机Pro", buyer: "财运便利店D1渠道商", qty: 50, amount: "¥6,800", status: "completed", date: "05/20" },
+    { id: "SO-002", product: "进口乳清蛋白粉", buyer: "D2区域渠道商·张总", qty: 20, amount: "¥3,200", status: "shipping", date: "05/21" },
     { id: "SO-003", product: "智能手表旗舰版", buyer: "考生星球D1", qty: 5, amount: "¥8,900", status: "pending", date: "05/22" },
-    { id: "SO-004", product: "美妆护肤套装", buyer: "D3地区代理·李经理", qty: 30, amount: "¥4,500", status: "completed", date: "05/18" },
+    { id: "SO-004", product: "美妆护肤套装", buyer: "D3地区渠道商·李经理", qty: 30, amount: "¥4,500", status: "completed", date: "05/18" },
     { id: "SO-005", product: "有机坚果礼盒", buyer: "营养补充剂平台", qty: 100, amount: "¥12,000", status: "shipping", date: "05/23" },
   ];
 
@@ -3218,7 +3218,7 @@ function DrawerSectionPublishScope({ product, getMissingItems }: { product: List
   const [publishMode, setPublishMode] = useState<'immediate' | 'scheduled' | 'draft'>('immediate');
   const [agentVisible, setAgentVisible] = useState(true);
   const [comboEnabled, setComboEnabled] = useState(product.form === "combo");
-  const [publishChannels, setPublishChannels] = useState(["平台商城", "代理端"]);
+  const [publishChannels, setPublishChannels] = useState(["平台商城", "渠道端"]);
   const activeLevels = DISTRIBUTION_LEVELS.filter(level => level.role === "agent");
 
   return (
@@ -3235,7 +3235,7 @@ function DrawerSectionPublishScope({ product, getMissingItems }: { product: List
       <div className="rounded-2xl bg-white border border-gray-200 p-2.5">
         <div className="text-[10px] font-black text-gray-700 mb-2">发布到哪里</div>
         <div className="grid grid-cols-3 gap-2">
-          {["平台商城", "代理端", "私域店铺"].map(channel => (
+          {["平台商城", "渠道端", "私域店铺"].map(channel => (
             <button key={channel} onClick={() => setPublishChannels(current => current.includes(channel) ? current.filter(item => item !== channel) : [...current, channel])} className={`rounded-xl border py-2 text-[10px] font-black ${publishChannels.includes(channel) ? 'border-black bg-black text-[#CCFF00]' : 'border-gray-200 bg-white text-gray-400'}`}>
               {channel}
             </button>
@@ -3468,7 +3468,7 @@ function DrawerSectionSupply({ product }: { product: ListingProduct }) {
             </div>
             <div className="min-w-0">
               <div className="text-[12px] font-bold text-gray-900">批发履约</div>
-              <div className="text-[9px] text-gray-400">代理批量采购，按库存履约</div>
+              <div className="text-[9px] text-gray-400">渠道商批量采购，按库存履约</div>
             </div>
           </div>
           <Sw on={wholesaleEnabled} toggle={() => setWholesaleEnabled(v => !v)} />
@@ -4836,7 +4836,7 @@ function OrdersDrawer({ product, onClose }: { product: ListingProduct; onClose: 
           <div className="bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between rounded-t-[28px] shrink-0">
             <div>
               <div className="text-[18px] font-black text-gray-950 leading-tight">履约订单</div>
-              <div className="text-[10px] text-gray-400 font-bold mt-0.5">查看采购、发货和代理履约状态</div>
+              <div className="text-[10px] text-gray-400 font-bold mt-0.5">查看采购、发货和渠道商履约状态</div>
             </div>
             <button onClick={onClose} className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center">
               <X className="w-5 h-5 text-gray-700" />

@@ -191,7 +191,7 @@ export default function MiniPlatformProductCenter({ onNavigate }: { onNavigate: 
         { label: '成本价', required: true },
         { label: '零售价', required: true },
         { label: '利润率', required: true },
-        { label: '代理价梯度', required: true },
+        { label: '渠道价梯度', required: true },
       ],
     },
   ]);

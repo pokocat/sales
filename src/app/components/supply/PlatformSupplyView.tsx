@@ -58,11 +58,11 @@ export function PlatformSupplyView({ onBack }: PlatformSupplyViewProps) {
     },
   ];
 
-  // 代理商
+  // 渠道商
   const agents = [
-    { id: '1', name: '王芳', level: '金牌代理', sales: 156000, orders: 234, commission: 15600 },
-    { id: '2', name: '李明', level: '银牌代理', sales: 98000, orders: 168, commission: 9800 },
-    { id: '3', name: '张伟', level: '普通代理', sales: 45000, orders: 89, commission: 4500 },
+    { id: '1', name: '王芳', level: '金牌渠道', sales: 156000, orders: 234, commission: 15600 },
+    { id: '2', name: '李明', level: '银牌渠道', sales: 98000, orders: 168, commission: 9800 },
+    { id: '3', name: '张伟', level: '普通渠道', sales: 45000, orders: 89, commission: 4500 },
   ];
 
   return (
@@ -120,11 +120,11 @@ export function PlatformSupplyView({ onBack }: PlatformSupplyViewProps) {
           <div className="flex items-center justify-between mb-4">
             <Users className="w-10 h-10 opacity-80" />
             <div className="text-right">
-              <p className="text-sm opacity-90">代理商</p>
+              <p className="text-sm opacity-90">渠道商</p>
               <p className="text-3xl font-bold">234</p>
             </div>
           </div>
-          <div className="text-sm opacity-80">平台代理</div>
+          <div className="text-sm opacity-80">平台渠道商</div>
         </motion.div>
 
         <motion.div
@@ -164,7 +164,7 @@ export function PlatformSupplyView({ onBack }: PlatformSupplyViewProps) {
       <div className="flex gap-2 mb-6">
         {[
           { value: 'products', label: '产品选品', icon: Package },
-          { value: 'agents', label: '代理管理', icon: Users },
+          { value: 'agents', label: '渠道管理', icon: Users },
           { value: 'orders', label: '订单管理', icon: ShoppingCart },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -283,10 +283,10 @@ export function PlatformSupplyView({ onBack }: PlatformSupplyViewProps) {
       {selectedTab === 'agents' && (
         <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-gray-200 shadow-lg p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold">代理商管理</h2>
+            <h2 className="text-xl font-semibold">渠道商管理</h2>
             <button className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-teal-500 to-green-500 text-white rounded-lg hover:shadow-lg transition-all">
               <Plus className="w-4 h-4" />
-              添加代理商
+              添加渠道商
             </button>
           </div>
           <div className="space-y-4">
@@ -306,8 +306,8 @@ export function PlatformSupplyView({ onBack }: PlatformSupplyViewProps) {
                     <h3 className="font-semibold text-gray-900">{agent.name}</h3>
                     <div className="flex items-center gap-2 mt-1">
                       <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-                        agent.level === '金牌代理' ? 'bg-yellow-100 text-yellow-700' :
-                        agent.level === '银牌代理' ? 'bg-gray-200 text-gray-700' :
+                        agent.level === '金牌渠道' ? 'bg-yellow-100 text-yellow-700' :
+                        agent.level === '银牌渠道' ? 'bg-gray-200 text-gray-700' :
                         'bg-blue-100 text-blue-700'
                       }`}>
                         {agent.level}

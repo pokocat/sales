@@ -50,7 +50,7 @@ export function ProfitSharing() {
   const profitRecords = [
     {
       id: 'PROFIT-001',
-      dealer: '华东区代理商A',
+      dealer: '华东区渠道商A',
       dealerId: 'D001',
       system: 'SAAS-001',
       orderCount: 45,
@@ -62,7 +62,7 @@ export function ProfitSharing() {
     },
     {
       id: 'PROFIT-002',
-      dealer: '华北区代理商B',
+      dealer: '华北区渠道商B',
       dealerId: 'D002',
       system: 'SAAS-002',
       orderCount: 38,
@@ -74,7 +74,7 @@ export function ProfitSharing() {
     },
     {
       id: 'PROFIT-003',
-      dealer: '上海代理商',
+      dealer: '上海渠道商',
       dealerId: 'D156',
       system: 'PLATFORM-001',
       orderCount: 156,
@@ -100,8 +100,8 @@ export function ProfitSharing() {
       conditions: ['月销售额 > ¥30,000', '开通平台系统或SAAS子系统'],
     },
     {
-      level: 'L3 - 终端代理',
-      description: '使用平台系统面向终端客户的代理',
+      level: 'L3 - 终端渠道商',
+      description: '使用平台系统面向终端客户的渠道商',
       profitRate: '5-8%',
       conditions: ['无最低销售额要求', '使用B2C收单系统'],
     },

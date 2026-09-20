@@ -24,7 +24,7 @@ export function AIWorkspace() {
     {
       id: 'copywriter' as AIToolType,
       title: 'AI文案生成',
-      description: '生成产品描述、种草文案、代理招募话术',
+      description: '生成产品描述、种草文案、渠道招募话术',
       icon: FileText,
       color: 'bg-blue-100 text-blue-600',
       features: ['产品文案', '种草内容', '招募话术', '营销邮件'],
@@ -32,7 +32,7 @@ export function AIWorkspace() {
     {
       id: 'material' as AIToolType,
       title: 'AI素材制作',
-      description: '一键生成营销海报、朋友圈素材、代理物料',
+      description: '一键生成营销海报、朋友圈素材、渠道商物料',
       icon: Image,
       color: 'bg-purple-100 text-purple-600',
       features: ['产品海报', '朋友圈配图', '招募海报', '促销素材'],
@@ -134,8 +134,8 @@ export function AIWorkspace() {
                       <div className="bg-white p-4 rounded-lg">
                         <Users className="w-5 h-5 text-purple-600 mb-2" />
                         <p className="text-sm">
-                          <strong>招募代理：</strong>
-                          批量制作代理招募素材和话术模板
+                          <strong>招募渠道商：</strong>
+                          批量制作渠道招募素材和话术模板
                         </p>
                       </div>
                       <div className="bg-white p-4 rounded-lg">

@@ -18,7 +18,7 @@ interface CpsPromotionDialogProps {
     cpsRate?: number;
     cpsChannels?: string[];
   };
-  /** 代理ID —— 嵌入推广链接做归因追踪（mock：自动从 localStorage 读 agentId） */
+  /** 渠道商ID —— 嵌入推广链接做归因追踪（mock：自动从 localStorage 读 agentId） */
   promoterId?: string;
 }
 
@@ -46,7 +46,7 @@ function findChannelKey(label: string): string {
   return label;
 }
 
-// 模拟获取当前登录代理/用户ID（真实环境换 context / api / token decode）
+// 模拟获取当前登录渠道商/用户ID（真实环境换 context / api / token decode）
 function resolvePromoterId(explicit?: string): string {
   if (explicit) return explicit;
   try {
@@ -94,7 +94,7 @@ export function CpsPromotionDialog({ open, onClose, product, promoterId }: CpsPr
   };
 
   // 链接带归因 + 快照：
-  // promoter=...   → 代理归因
+  // promoter=...   → 渠道商归因
   // cps_rate_snap=  → 当时佣金率快照（防止平台改比例导致佣金纠纷）
   // cps_amt_snap=   → 当时绝对佣金快照（若按绝对金额配置）
   // retail_snap=    → 当时成交价快照

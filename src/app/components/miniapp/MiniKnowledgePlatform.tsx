@@ -67,7 +67,7 @@ export function MiniKnowledgePlatform({ onBack }: MiniKnowledgePlatformProps) {
     },
     {
       id: "c3",
-      title: "社群营销密码：月入50W+的代理招募系统",
+      title: "社群营销密码：月入50W+的渠道招募系统",
       teacher: "张老师",
       price: 399,
       originalPrice: 1299,

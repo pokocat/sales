@@ -11,7 +11,7 @@ import {
   type CpsIdentityType,
 } from "./cpsAccountBinding";
 
-// 代理管理页面 - 优化版赛博朋克风格
+// 渠道管理页面 - 优化版赛博朋克风格
 export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
   const [viewMode, setViewMode] = useState<'overview' | 'list' | 'tree'>('list');
   const [showViewDropdown, setShowViewDropdown] = useState(false);
@@ -35,7 +35,7 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
           <ArrowLeft className="w-5 h-5" />
         </button>
         <User className="w-5 h-5 text-[#CCFF00]" />
-        <h1 className="font-black text-lg relative z-10">代理管理</h1>
+        <h1 className="font-black text-lg relative z-10">渠道管理</h1>
         
         {/* 视图切换下拉按钮 */}
         <div className="ml-auto relative z-10">
@@ -92,7 +92,7 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
         <div className="p-4 pb-3">
           <div className="grid grid-cols-3 gap-3">
             {[
-              { label: "总代理", value: "1,234", icon: Users, trend: "+12%" },
+              { label: "总渠道", value: "1,234", icon: Users, trend: "+12%" },
               { label: "本月新增", value: "+89", icon: TrendingUp, trend: "+23%" },
               { label: "活跃中", value: "567", icon: Activity, trend: "+8%" },
             ].map((stat, i) => (
@@ -129,7 +129,7 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
                 { label: '金牌', value: 'gold' },
                 { label: '银牌', value: 'silver' },
                 { label: '公司直属', value: 'company' },
-                { label: '代理发展', value: 'agent' },
+                { label: '渠道发展', value: 'agent' },
               ].map((filter, i) => (
                 <button
                   key={i}
@@ -157,7 +157,7 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
                 <div className="flex items-center justify-between relative z-10">
                   <div className="flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 text-[#CCFF00]" />
-                    <span className="text-sm font-black">待审核代理</span>
+                    <span className="text-sm font-black">待审核渠道商</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-2xl font-black text-[#CCFF00]">5</span>
@@ -170,13 +170,13 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
               <div className="bg-white border-2 border-gray-200 rounded-2xl p-4">
                 <h3 className="font-black text-sm mb-3 flex items-center gap-2">
                   <Trophy className="w-4 h-4 text-[#CCFF00]" />
-                  代理等级分布
+                  渠道等级分布
                 </h3>
                 <div className="space-y-2">
                   {[
-                    { level: '金牌代理', count: 45, percent: 75, color: '#CCFF00' },
-                    { level: '银牌代理', count: 123, percent: 50, color: '#666' },
-                    { level: '普通代理', count: 1066, percent: 35, color: '#999' },
+                    { level: '金牌渠道', count: 45, percent: 75, color: '#CCFF00' },
+                    { level: '银牌渠道', count: 123, percent: 50, color: '#666' },
+                    { level: '普通渠道', count: 1066, percent: 35, color: '#999' },
                   ].map((item, i) => (
                     <div key={i}>
                       <div className="flex items-center justify-between mb-1">
@@ -238,7 +238,7 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
                   wechat: "wx_zhangsan",
                   phone: "138****8888", 
                   id: "AG001234",
-                  level: "金牌代理", 
+                  level: "金牌渠道", 
                   identity: "公司直属",
                   sales: "¥23.8万", 
                   team: 45,
@@ -252,8 +252,8 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
                   wechat: "lisi_official",
                   phone: "139****6666", 
                   id: "AG001235",
-                  level: "银牌代理", 
-                  identity: "代理发展",
+                  level: "银牌渠道", 
+                  identity: "渠道发展",
                   sales: "¥12.5万", 
                   team: 23,
                   joinDate: "2025-02",
@@ -266,8 +266,8 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
                   wechat: "wangwu_2024",
                   phone: "136****9999", 
                   id: "AG001236",
-                  level: "普通代理", 
-                  identity: "代理发展",
+                  level: "普通渠道", 
+                  identity: "渠道发展",
                   sales: "¥6.7万", 
                   team: 8,
                   joinDate: "2025-03",
@@ -340,7 +340,7 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
                     <button onClick={() => { setSelectedAgent(agent); setActivePanel('detail'); }} className="flex-1 bg-black text-[#CCFF00] text-xs py-2 rounded-xl font-black hover:shadow-lg transition-all">
                       查看详情
                     </button>
-                    <button aria-label="查看代理档案" onClick={() => { setSelectedAgent(agent); setActivePanel('detail'); }} className="w-10 bg-gray-100 text-black rounded-xl hover:bg-gray-200 transition-all flex items-center justify-center">
+                    <button aria-label="查看渠道商档案" onClick={() => { setSelectedAgent(agent); setActivePanel('detail'); }} className="w-10 bg-gray-100 text-black rounded-xl hover:bg-gray-200 transition-all flex items-center justify-center">
                       <FileText className="w-4 h-4" />
                     </button>
                   </div>
@@ -376,7 +376,7 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
                   <div className="w-0.5 h-6 bg-gradient-to-b from-[#CCFF00] to-gray-200"></div>
                 </div>
 
-                {/* 一级代理 */}
+                {/* 一级渠道 */}
                 <div className="flex justify-center gap-4">
                   {[
                     { name: '张三', level: '金牌', team: 45, color: '#CCFF00' },
@@ -429,7 +429,7 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t-2 border-gray-200 p-4 shadow-[0_-10px_30px_rgba(0,0,0,0.05)]">
         <button onClick={() => setActivePanel('invite')} className="w-full bg-black text-[#CCFF00] py-3 rounded-2xl font-black text-sm hover:shadow-lg transition-all flex items-center justify-center gap-2 border-2 border-black">
           <Plus className="w-4 h-4" />
-          邀请新代理
+          邀请新渠道商
         </button>
       </div>
 
@@ -450,20 +450,20 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button onClick={() => toast.success('跟进提醒已发送')} className="h-11 rounded-2xl bg-gray-100 text-[11px] font-black text-gray-700">提醒跟进</button>
-            <button onClick={() => { setActivePanel(null); toast.success('代理档案已更新'); }} className="h-11 rounded-2xl bg-black text-[11px] font-black text-[#CCFF00]">更新档案</button>
+            <button onClick={() => { setActivePanel(null); toast.success('渠道商档案已更新'); }} className="h-11 rounded-2xl bg-black text-[11px] font-black text-[#CCFF00]">更新档案</button>
           </div>
         </MiniActionSheet>
       )}
 
       {activePanel === 'invite' && (
-        <MiniActionSheet title="邀请新代理" subtitle="创建带归属关系的邀请方式" onClose={() => setActivePanel(null)}>
+        <MiniActionSheet title="邀请新渠道商" subtitle="创建带归属关系的邀请方式" onClose={() => setActivePanel(null)}>
           <div className="space-y-3">
-            <label className="block text-[10px] font-black text-gray-500">代理等级
+            <label className="block text-[10px] font-black text-gray-500">渠道等级
               <select className="mt-1 h-11 w-full rounded-2xl border border-gray-200 bg-[#F7F9FB] px-3 text-[12px] font-black outline-none">
                 <option>G5 招商专员</option><option>G4 招商经理</option><option>G3 招商主席</option>
               </select>
             </label>
-            <button onClick={() => { setActivePanel(null); toast.success('代理邀请链接已生成'); }} className="h-12 w-full rounded-2xl bg-black text-[12px] font-black text-[#CCFF00]">生成邀请链接</button>
+            <button onClick={() => { setActivePanel(null); toast.success('渠道商邀请链接已生成'); }} className="h-12 w-full rounded-2xl bg-black text-[12px] font-black text-[#CCFF00]">生成邀请链接</button>
           </div>
         </MiniActionSheet>
       )}
@@ -481,7 +481,7 @@ export function MiniOrderProcessing({ onBack, onNavigateToPurchase }: {
   const [activePanel, setActivePanel] = useState<'detail' | 'fulfill' | null>(null);
   const [dismissedCpsBanner, setDismissedCpsBanner] = useState(false);
 
-  // CPS 订单累积推荐升级（规则 ⑨⑩⑪⑫）- 平台端与代理端均可显示
+  // CPS 订单累积推荐升级（规则 ⑨⑩⑪⑫）- 平台端与渠道端均可显示
   const cpsUpgradeCandidates = [
     {
       id: 'S-2025-008',
@@ -785,7 +785,7 @@ export function MiniFinancialSettlement({ onBack }: { onBack: () => void }) {
   const [activePanel, setActivePanel] = useState<"detail" | "withdraw" | null>(null);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const records = [
-    { title: "代理佣金结算", user: "G4 招商经理 · 李青", amount: "¥18,600", status: "待确认", type: "commission", cycle: "12月第2期", orders: "32单" },
+    { title: "渠道佣金结算", user: "G4 招商经理 · 李青", amount: "¥18,600", status: "待确认", type: "commission", cycle: "12月第2期", orders: "32单" },
     { title: "平台招商服务费", user: "温控杯项目", amount: "¥9,800", status: "待入账", type: "income", cycle: "今日", orders: "18单" },
     { title: "提现审核", user: "G5 招商专员 · 王敏", amount: "¥4,200", status: "待审核", type: "withdraw", cycle: "10分钟前", orders: "1笔" },
     { title: "平台服务费入账", user: "运动套装项目", amount: "¥12,400", status: "已完成", type: "income", cycle: "昨日", orders: "24单" },
@@ -918,7 +918,7 @@ export function MiniFinancialSettlement({ onBack }: { onBack: () => void }) {
       )}
 
       {activePanel === "withdraw" && (
-        <MiniActionSheet title="提现审核队列" subtitle="代理提现与供应商提现统一风控" onClose={() => setActivePanel(null)}>
+        <MiniActionSheet title="提现审核队列" subtitle="渠道商提现与供应商提现统一风控" onClose={() => setActivePanel(null)}>
           <div className="space-y-2">
             {["实名一致", "账户正常", "无异常退款", "金额未超限"].map((item) => (
               <div key={item} className="flex items-center justify-between rounded-2xl bg-[#F7F9FB] px-3 py-3">
@@ -1544,7 +1544,7 @@ export function MiniDistribution({ onBack }: { onBack: () => void }) {
           <div className="space-y-3">
             {[
               { title: "首单奖励", desc: "邀请客户首单成交后发放", value: "¥20/单" },
-              { title: "团队加速", desc: "代理邀请代理，按等级获得额外奖励", value: "3%-8%" },
+              { title: "团队加速", desc: "渠道商邀请渠道商，按等级获得额外奖励", value: "3%-8%" },
               { title: "活动加码", desc: "活动期可临时提高奖励", value: "可配置" },
             ].map((item) => (
               <button key={item.title} onClick={() => setActivePanel("rule")} className="w-full rounded-[22px] bg-white p-4 text-left shadow-sm">
@@ -1567,7 +1567,7 @@ export function MiniDistribution({ onBack }: { onBack: () => void }) {
             <div>
               <div className="mb-2 text-[11px] font-black text-gray-500">裂变目标</div>
               <div className="grid grid-cols-3 gap-2">
-                {["卖商品", "招代理", "拉客户"].map((item) => (
+                {["卖商品", "招渠道商", "拉客户"].map((item) => (
                   <button key={item} onClick={() => setFissionTarget(item)} className={`rounded-2xl px-2 py-3 text-[11px] font-black ${fissionTarget === item ? 'bg-black text-[#CCFF00]' : 'bg-[#F7F9FB] text-gray-700'}`}>{item}</button>
                 ))}
               </div>
@@ -1586,7 +1586,7 @@ export function MiniDistribution({ onBack }: { onBack: () => void }) {
       )}
 
       {activePanel === "rule" && (
-        <MiniActionSheet title="奖励规则配置" subtitle="用于控制裂变成本和代理激励" onClose={() => setActivePanel(null)}>
+        <MiniActionSheet title="奖励规则配置" subtitle="用于控制裂变成本和渠道商激励" onClose={() => setActivePanel(null)}>
           <div className="rounded-2xl bg-[#F7FFE8] p-3 text-[11px] font-bold leading-5 text-[#4D6400]">
             建议把首单奖励控制在单品毛利的 15%-25%，高客单商品可使用阶梯奖励，避免固定补贴过高。
           </div>
@@ -1915,7 +1915,7 @@ export function MiniPlatformConfig({ onBack }: { onBack: () => void }) {
   const [modules, setModules] = useState([
     { name: "首页运营区", desc: "轮播、推荐商品、活动入口", enabled: true },
     { name: "商品瀑布流", desc: "按平台选品池自动展示", enabled: true },
-    { name: "招商入口", desc: "代理申请、邀请码和规则说明", enabled: true },
+    { name: "招商入口", desc: "渠道申请、邀请码和规则说明", enabled: true },
     { name: "内容素材区", desc: "推广素材、课程和公告", enabled: false },
   ]);
   const [cpsAccounts, setCpsAccounts] = useState<CpsChannelAccount[]>(() => readCpsChannelAccounts());
@@ -2041,7 +2041,7 @@ export function MiniPlatformConfig({ onBack }: { onBack: () => void }) {
                 <span className="h-10 w-10 rounded-2xl border border-gray-200" style={{ backgroundColor: theme.color }} />
                 <div className="flex-1">
                   <div className="text-[13px] font-black text-gray-950">{theme.name}</div>
-                  <div className="mt-1 text-[10px] font-bold text-gray-400">适配平台端、代理端和商品页</div>
+                  <div className="mt-1 text-[10px] font-bold text-gray-400">适配平台端、渠道端和商品页</div>
                 </div>
                 {activeTheme === theme.name && <Check className="h-5 w-5 text-[#6d8a00]" />}
               </button>
@@ -2122,7 +2122,7 @@ export function MiniPlatformConfig({ onBack }: { onBack: () => void }) {
       </div>
 
       {showLayoutPanel && (
-        <MiniActionSheet title="调整首页布局" subtitle="选择首屏重点，保存后同步到平台代理端" onClose={() => setShowLayoutPanel(false)}>
+        <MiniActionSheet title="调整首页布局" subtitle="选择首屏重点，保存后同步到平台渠道端" onClose={() => setShowLayoutPanel(false)}>
           <div className="space-y-2">
             {["品牌与搜索", "主推商品", "活动入口", "招商入口", "内容素材"].map((item, index) => (
               <button key={item} onClick={() => setSelectedLayoutBlock(item)} className={`flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-left ${selectedLayoutBlock === item ? 'bg-[#F7FFE8] ring-1 ring-[#CCFF00]' : 'bg-[#F7F9FB]'}`}>
@@ -2158,11 +2158,11 @@ export function MiniOperationSettings({ onBack }: { onBack: () => void }) {
 }
 
 export function MiniAgentMode({ onBack }: { onBack: () => void }) {
-  const [activeMode, setActiveMode] = useState("等级代理模式");
+  const [activeMode, setActiveMode] = useState("等级渠道模式");
   const modes = [
-    { name: "等级代理模式", desc: "G1-G5 按等级获得权限、分润和晋升条件", stats: ["5级", "自动晋升", "商品授权"] },
-    { name: "区域合伙模式", desc: "按城市/区域分配经营范围和平台代理权益", stats: ["区域保护", "招商池", "业绩考核"] },
-    { name: "项目代理模式", desc: "围绕单个项目或商品线授权代理推广", stats: ["项目授权", "短链追踪", "单品分润"] },
+    { name: "等级渠道模式", desc: "G1-G5 按等级获得权限、分润和晋升条件", stats: ["5级", "自动晋升", "商品授权"] },
+    { name: "区域合伙模式", desc: "按城市/区域分配经营范围和平台经销权益", stats: ["区域保护", "招商池", "业绩考核"] },
+    { name: "项目渠道模式", desc: "围绕单个项目或商品线授权渠道商推广", stats: ["项目授权", "短链追踪", "单品分润"] },
   ];
 
   return (
@@ -2174,10 +2174,10 @@ export function MiniAgentMode({ onBack }: { onBack: () => void }) {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-[20px] font-black leading-none">代理模式</h1>
+            <h1 className="text-[20px] font-black leading-none">渠道模式</h1>
             <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#CCFF00]">Agent Mode Setting</p>
           </div>
-          <button onClick={() => toast.success("代理模式已保存")} className="ml-auto rounded-full bg-[#CCFF00] px-3 py-2 text-[10px] font-black text-black">
+          <button onClick={() => toast.success("渠道模式已保存")} className="ml-auto rounded-full bg-[#CCFF00] px-3 py-2 text-[10px] font-black text-black">
             保存
           </button>
         </div>
@@ -2199,8 +2199,8 @@ export function MiniAgentMode({ onBack }: { onBack: () => void }) {
         <div className="mb-4 rounded-[22px] bg-white p-4 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <div className="text-[14px] font-black text-gray-950">平台代理规则</div>
-              <div className="mt-1 text-[10px] font-bold text-gray-400">定义代理身份、授权范围和晋升逻辑</div>
+              <div className="text-[14px] font-black text-gray-950">平台渠道商规则</div>
+              <div className="mt-1 text-[10px] font-bold text-gray-400">定义渠道身份、授权范围和晋升逻辑</div>
             </div>
             <Layers className="h-5 w-5 text-gray-400" />
           </div>

@@ -39,7 +39,7 @@ export function RoleTabSearchHeader({
         <div className="bg-black/10 backdrop-blur-sm rounded-full p-1 inline-flex border border-black/20">
           {[
             { id: 'company' as const, name: '🏢 公司角色', gradient: 'from-orange-500 to-red-500' },
-            { id: 'agent' as const, name: '👤 代理角色', gradient: 'from-blue-500 to-cyan-500' }
+            { id: 'agent' as const, name: '👤 渠道商角色', gradient: 'from-blue-500 to-cyan-500' }
           ].map((role) => {
             const isActive = roleFilter === role.id;
             return (

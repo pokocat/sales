@@ -21,7 +21,7 @@ export function OrderList() {
   const orders: Order[] = [
     {
       id: 'ORD-20251112-001',
-      dealer: '华东区代理商A',
+      dealer: '华东区渠道商A',
       date: '2025-11-12 10:30',
       products: 5,
       amount: '¥45,600',
@@ -30,7 +30,7 @@ export function OrderList() {
     },
     {
       id: 'ORD-20251112-002',
-      dealer: '华北区代理商B',
+      dealer: '华北区渠道商B',
       date: '2025-11-12 09:15',
       products: 3,
       amount: '¥32,800',
@@ -39,7 +39,7 @@ export function OrderList() {
     },
     {
       id: 'ORD-20251111-003',
-      dealer: '华南区代理商C',
+      dealer: '华南区渠道商C',
       date: '2025-11-11 16:45',
       products: 8,
       amount: '¥58,200',
@@ -48,7 +48,7 @@ export function OrderList() {
     },
     {
       id: 'ORD-20251111-004',
-      dealer: '西南区代理商D',
+      dealer: '西南区渠道商D',
       date: '2025-11-11 14:20',
       products: 4,
       amount: '¥28,500',
@@ -57,7 +57,7 @@ export function OrderList() {
     },
     {
       id: 'ORD-20251110-005',
-      dealer: '东北区代理商E',
+      dealer: '东北区渠道商E',
       date: '2025-11-10 11:30',
       products: 6,
       amount: '¥42,300',
@@ -66,7 +66,7 @@ export function OrderList() {
     },
     {
       id: 'ORD-20251110-006',
-      dealer: '华东区代理商A',
+      dealer: '华东区渠道商A',
       date: '2025-11-10 08:50',
       products: 2,
       amount: '¥18,900',
@@ -75,7 +75,7 @@ export function OrderList() {
     },
     {
       id: 'ORD-20251109-007',
-      dealer: '华北区代理商B',
+      dealer: '华北区渠道商B',
       date: '2025-11-09 15:10',
       products: 7,
       amount: '¥65,400',

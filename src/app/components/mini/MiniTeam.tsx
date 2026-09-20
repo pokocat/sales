@@ -40,9 +40,9 @@ export function MiniTeam() {
 
   // 层级数据
   const hierarchyData = [
-    { level: 1, name: '直属代理', count: 8, sales: '¥89,600', commission: '¥26,880' },
-    { level: 2, name: '二级代理', count: 12, sales: '¥52,400', commission: '¥13,100' },
-    { level: 3, name: '三级代理', count: 3, sales: '¥14,800', commission: '¥5,700' },
+    { level: 1, name: '直属渠道商', count: 8, sales: '¥89,600', commission: '¥26,880' },
+    { level: 2, name: '二级渠道', count: 12, sales: '¥52,400', commission: '¥13,100' },
+    { level: 3, name: '三级渠道', count: 3, sales: '¥14,800', commission: '¥5,700' },
   ];
 
   // 团队成员数据
@@ -51,7 +51,7 @@ export function MiniTeam() {
       id: 1,
       name: '王芳',
       avatar: '👩',
-      level: '金牌代理',
+      level: '金牌渠道',
       tier: 1,
       members: 5,
       sales: '¥28,900',
@@ -65,7 +65,7 @@ export function MiniTeam() {
       id: 2,
       name: '李明',
       avatar: '👨',
-      level: '银牌代理',
+      level: '银牌渠道',
       tier: 1,
       members: 3,
       sales: '¥18,600',
@@ -79,7 +79,7 @@ export function MiniTeam() {
       id: 3,
       name: '刘洋',
       avatar: '👨',
-      level: '铜牌代理',
+      level: '铜牌渠道',
       tier: 1,
       members: 2,
       sales: '¥12,300',
@@ -93,7 +93,7 @@ export function MiniTeam() {
       id: 4,
       name: '陈静',
       avatar: '👩',
-      level: '普通代理',
+      level: '普通渠道',
       tier: 2,
       members: 1,
       sales: '¥8,500',
@@ -107,7 +107,7 @@ export function MiniTeam() {
       id: 5,
       name: '赵强',
       avatar: '👨',
-      level: '新手代理',
+      level: '新手渠道商',
       tier: 1,
       members: 0,
       sales: '¥3,200',
@@ -123,20 +123,20 @@ export function MiniTeam() {
   const aiInsights = [
     {
       type: 'star',
-      title: '明星代理识别',
+      title: '明星渠道商识别',
       content: '王芳本月业绩突出，建议重点培养并分享成功经验',
       action: '查看详情',
     },
     {
       type: 'warning',
-      title: '潜力代理提醒',
+      title: '潜力渠道商提醒',
       content: '刘洋最近活跃度下降，建议主动沟通了解情况',
       action: '立即联系',
     },
     {
       type: 'growth',
       title: '团队增长建议',
-      content: '当前团队规模适合拓展，建议本月新增3-5名代理',
+      content: '当前团队规模适合拓展，建议本月新增3-5名渠道商',
       action: '招募成员',
     },
   ];
@@ -504,7 +504,7 @@ export function MiniTeam() {
                 <div className="p-3 bg-white rounded-lg">
                   <h4 className="text-sm mb-1">📚 新人培训</h4>
                   <p className="text-xs text-gray-700 mb-2">
-                    赵强等5名新代理需要系统培训，建议安排产品和销售技巧培训
+                    赵强等5名新渠道商需要系统培训，建议安排产品和销售技巧培训
                   </p>
                   <Button size="sm" variant="outline" className="w-full h-7 text-xs">
                     安排培训
@@ -513,7 +513,7 @@ export function MiniTeam() {
                 <div className="p-3 bg-white rounded-lg">
                   <h4 className="text-sm mb-1">🎯 目标激励</h4>
                   <p className="text-xs text-gray-700 mb-2">
-                    李明距离金牌代理仅差¥10,400，建议设置冲刺奖励
+                    李明距离金牌渠道仅差¥10,400，建议设置冲刺奖励
                   </p>
                   <Button size="sm" variant="outline" className="w-full h-7 text-xs">
                     设置奖励

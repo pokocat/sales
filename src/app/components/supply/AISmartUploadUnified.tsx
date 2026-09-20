@@ -808,7 +808,7 @@ export function AISmartUploadUnified() {
 
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-2">
-                            代理价
+                            渠道价
                           </label>
                           <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
@@ -826,7 +826,7 @@ export function AISmartUploadUnified() {
                               className="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg"
                             />
                           </div>
-                          <p className="text-xs text-gray-500 mt-1">代理商最低价</p>
+                          <p className="text-xs text-gray-500 mt-1">渠道商最低价</p>
                         </div>
                       </div>
 

@@ -299,7 +299,7 @@ export default function MiniProfitConfigV2({ onBack }: MiniProfitConfigV2Props) 
     },
     {
       id: '4',
-      name: '金牌代理',
+      name: '金牌渠道',
       roleCategory: 'agent',
       minRevenue: 30000,
       commissionRate: 10,
@@ -308,7 +308,7 @@ export default function MiniProfitConfigV2({ onBack }: MiniProfitConfigV2Props) 
     },
     {
       id: '5',
-      name: '银牌代理',
+      name: '银牌渠道',
       roleCategory: 'agent',
       minRevenue: 10000,
       commissionRate: 7,
@@ -317,7 +317,7 @@ export default function MiniProfitConfigV2({ onBack }: MiniProfitConfigV2Props) 
     },
     {
       id: '6',
-      name: '普通代理',
+      name: '普通渠道',
       roleCategory: 'agent',
       minRevenue: 0,
       commissionRate: 5,

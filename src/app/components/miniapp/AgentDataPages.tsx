@@ -44,7 +44,7 @@ interface Order {
   orderChannel?: ChannelType;
   orderChannelName?: string;
   isWholesale?: boolean;
-  // 旗下代理出货专属字段
+  // 旗下渠道商出货专属字段
   agentId?: string;
   shippingStatus?: string;
   logistics?: string;
@@ -131,8 +131,8 @@ export const AgentDataPages: React.FC<AgentDataPagesProps> = ({ activePage, setA
         status: "completed",
         time: "今天 11:20",
         icon: "💊",
-        agentName: "小代理A",
-        agentLevel: "Lv.3 金牌代理",
+        agentName: "渠道商A",
+        agentLevel: "Lv.3 金牌渠道",
         teamCommission: 899,
         relation: "直推",
         orderType: "wholesale",
@@ -145,8 +145,8 @@ export const AgentDataPages: React.FC<AgentDataPagesProps> = ({ activePage, setA
         status: "pending_ship",
         time: "今天 08:30",
         icon: "🎓",
-        agentName: "小代理B",
-        agentLevel: "Lv.2 银牌代理",
+        agentName: "渠道商B",
+        agentLevel: "Lv.2 银牌渠道",
         teamCommission: 199.9,
         relation: "直推",
         orderType: "channel_sale",
@@ -160,8 +160,8 @@ export const AgentDataPages: React.FC<AgentDataPagesProps> = ({ activePage, setA
         status: "shipped",
         time: "昨天 15:45",
         icon: "🔊",
-        agentName: "小代理C",
-        agentLevel: "Lv.1 青铜代理",
+        agentName: "渠道商C",
+        agentLevel: "Lv.1 青铜渠道",
         teamCommission: 24.95,
         relation: "间推",
         orderType: "channel_sale",
@@ -175,8 +175,8 @@ export const AgentDataPages: React.FC<AgentDataPagesProps> = ({ activePage, setA
         status: "pending_ship",
         time: "今天 13:10",
         icon: "🏃",
-        agentName: "小代理D",
-        agentLevel: "Lv.2 银牌代理",
+        agentName: "渠道商D",
+        agentLevel: "Lv.2 银牌渠道",
         teamCommission: 58.8,
         relation: "直推",
         orderType: "direct_submit",
@@ -184,7 +184,7 @@ export const AgentDataPages: React.FC<AgentDataPagesProps> = ({ activePage, setA
       }
     ];
 
-    // 模拟订单数据 - 旗下代理出货
+    // 模拟订单数据 - 旗下渠道商出货
     const agentShippingOrders: Order[] = [
       {
         id: "A202404070001",
@@ -193,8 +193,8 @@ export const AgentDataPages: React.FC<AgentDataPagesProps> = ({ activePage, setA
         status: "shipped",
         time: "今天 14:00",
         icon: "👕",
-        agentName: "小代理A",
-        agentLevel: "Lv.3 金牌代理",
+        agentName: "渠道商A",
+        agentLevel: "Lv.3 金牌渠道",
         shippingStatus: "配送中",
         logistics: "顺丰速运 SF1234567890",
         receiver: "客户张三"
@@ -206,8 +206,8 @@ export const AgentDataPages: React.FC<AgentDataPagesProps> = ({ activePage, setA
         status: "pending_ship",
         time: "今天 10:30",
         icon: "🔊",
-        agentName: "小代理C",
-        agentLevel: "Lv.1 青铜代理",
+        agentName: "渠道商C",
+        agentLevel: "Lv.1 青铜渠道",
         shippingStatus: "待发货",
         logistics: "待揽件",
         receiver: "客户李四"
@@ -219,8 +219,8 @@ export const AgentDataPages: React.FC<AgentDataPagesProps> = ({ activePage, setA
         status: "completed",
         time: "昨天 16:20",
         icon: "💊",
-        agentName: "小代理A",
-        agentLevel: "Lv.3 金牌代理",
+        agentName: "渠道商A",
+        agentLevel: "Lv.3 金牌渠道",
         shippingStatus: "已签收",
         logistics: "中通快递 ZTO9876543210",
         receiver: "客户王五"
@@ -539,7 +539,7 @@ export const AgentDataPages: React.FC<AgentDataPagesProps> = ({ activePage, setA
                       </div>
                       <div className="flex-1 min-w-0">
                         <h3 className="text-sm font-bold text-gray-900 mb-1">{order.product}</h3>
-                        {/* 代理信息 */}
+                        {/* 渠道商信息 */}
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-xs font-semibold text-gray-700">{order.agentName}</span>
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold">
@@ -600,7 +600,7 @@ export const AgentDataPages: React.FC<AgentDataPagesProps> = ({ activePage, setA
                         <ChevronRight className="w-3 h-3" />
                       </button>
                       <button className="px-4 py-2 bg-black text-white text-xs font-bold rounded-lg hover:bg-gray-800 transition-all">
-                        代理资料
+                        渠道商资料
                       </button>
                     </div>
 
@@ -612,7 +612,7 @@ export const AgentDataPages: React.FC<AgentDataPagesProps> = ({ activePage, setA
                   </>
                 )}
 
-                {/* 旗下代理出货 - 订单卡片 */}
+                {/* 旗下渠道商出货 - 订单卡片 */}
                 {activeTab === 'agent_shipping' && (
                   <>
                     <div className="flex items-center gap-3 mb-3">
@@ -621,7 +621,7 @@ export const AgentDataPages: React.FC<AgentDataPagesProps> = ({ activePage, setA
                       </div>
                       <div className="flex-1 min-w-0">
                         <h3 className="text-sm font-bold text-gray-900 mb-1">{order.product}</h3>
-                        {/* 代理信息 */}
+                        {/* 渠道商信息 */}
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-xs font-semibold text-gray-700">{order.agentName}</span>
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold">

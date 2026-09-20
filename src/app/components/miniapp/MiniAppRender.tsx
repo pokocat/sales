@@ -200,6 +200,829 @@ export interface AgentLevel {
   upgradeCondition?: string; // 添加晋升条件
 }
 
+const supplierOrders = [
+  {
+    id: "PO20260831001", settlementId: "S202608-001", supplierId: "wang", source: "dropship",
+    orderedAt: "8/31 09:18", shippedAt: "8/31 15:40", status: "已发货",
+    products: [
+      { name: "万益蓝高纯 EPA 鱼油 60粒", sku: "60粒/盒 · 深海鱼油", quantity: "12件", image: "https://images.unsplash.com/photo-1729708273852-b63222c8b35d?w=400" },
+      { name: "益生菌高端营养套装", sku: "30瓶/盒 · 组合装", quantity: "18件", image: mockProducts.find((p) => p.id === "SAAS001")?.image || "" },
+      { name: "维生素B族复合片", sku: "120片/瓶 · 蓝标", quantity: "20件", image: mockProducts.find((p) => p.id === "MEDICINE001")?.image || "" },
+    ],
+    subOrders: [
+      { orderId: "A202608310092", agentName: "李老板", recipientName: "张明", recipientPhone: "1380826", recipientCity: "杭州", status: "已发货", amount: "¥2,532",
+        products: [
+          { name: "万益蓝高纯 EPA 鱼油 60粒", quantity: "6件", amount: "¥1,200" },
+          { name: "益生菌高端营养套装", quantity: "6件", amount: "¥1,332" },
+        ] },
+      { orderId: "A202608310093", agentName: "王经理", recipientName: "李娜", recipientPhone: "1393344", recipientCity: "上海", status: "部分退款", amount: "¥5,670",
+        products: [
+          { name: "益生菌高端营养套装", quantity: "6件", amount: "¥6,750", refund: "−¥1,080" },
+        ] },
+      { orderId: "A202608310094", agentName: "李老板", recipientName: "陈晨", recipientPhone: "1361234", recipientCity: "广州", status: "已发货", amount: "¥4,380",
+        products: [
+          { name: "维生素B族复合片", quantity: "14件", amount: "¥4,380" },
+        ] },
+      { orderId: "A202608310095", agentName: "赵总", recipientName: "刘洋", recipientPhone: "1359876", recipientCity: "成都", status: "已发货", amount: "¥1,860",
+        products: [
+          { name: "万益蓝高纯 EPA 鱼油 60粒", quantity: "6件", amount: "¥1,860" },
+        ] },
+      { orderId: "A202608310096", agentName: "王经理", recipientName: "周婷", recipientPhone: "1376543", recipientCity: "武汉", status: "已发货", amount: "¥2,100",
+        products: [
+          { name: "维生素B族复合片", quantity: "6件", amount: "¥900" },
+          { name: "益生菌高端营养套装", quantity: "6件", amount: "¥1,200" },
+        ] },
+    ],
+    subOrderCount: 5, totalQuantity: "50件",
+    purchaseCost: "¥13,482", refund: "−¥0", freight: "+¥440", adjustment: "¥0", payable: "¥16,542",
+  },
+  {
+    id: "PO20260830018", settlementId: "S202608-001", supplierId: "wang", source: "dropship",
+    orderedAt: "8/30 16:23", shippedAt: "8/30 20:05", status: "部分退款",
+    products: [
+      { name: "益生菌高端营养套装", sku: "30瓶/盒 · 组合装", quantity: "18件", image: mockProducts.find((p) => p.id === "SAAS001")?.image || "" },
+    ],
+    subOrders: [
+      { orderId: "A202608300156", agentName: "王经理", recipientName: "李娜", recipientPhone: "1393344", recipientCity: "上海", status: "部分退款", amount: "¥5,670",
+        products: [
+          { name: "益生菌高端营养套装", quantity: "18件", amount: "¥6,750", refund: "−¥1,080" },
+        ] },
+    ],
+    subOrderCount: 1, totalQuantity: "18件",
+    purchaseCost: "¥6,210", refund: "−¥1,080", freight: "+¥180", adjustment: "补发 ¥360", payable: "¥5,670",
+  },
+  {
+    id: "PO20260829007", settlementId: "S202608-001", supplierId: "wang", source: "agent_stock",
+    orderedAt: "8/29 11:45", shippedAt: "8/29 18:12", status: "售后调整",
+    products: [
+      { name: "维生素B族复合片", sku: "120片/瓶 · 蓝标", quantity: "20件", image: mockProducts.find((p) => p.id === "MEDICINE001")?.image || "" },
+      { name: "全能30瓶礼盒", sku: "30瓶/盒 · 礼赠装", quantity: "22件", image: mockProducts.find((p) => p.id === "DEMO_006")?.image || "" },
+    ],
+    subOrders: [
+      { orderId: "A202608290088", agentName: "李老板", recipientName: "李老板", recipientPhone: "1380001", recipientCity: "杭州", status: "售后调整", amount: "¥4,380",
+        products: [
+          { name: "维生素B族复合片", quantity: "20件", amount: "¥4,380", refund: "−¥380" },
+        ] },
+      { orderId: "A202608290089", agentName: "赵总", recipientName: "赵总", recipientPhone: "1380002", recipientCity: "南京", status: "已发货", amount: "¥6,002",
+        products: [
+          { name: "全能30瓶礼盒", quantity: "22件", amount: "¥6,002" },
+        ] },
+    ],
+    subOrderCount: 2, totalQuantity: "42件",
+    purchaseCost: "¥10,602", refund: "−¥1,020", freight: "+¥400", adjustment: "物流差价 ¥400", payable: "¥10,382",
+  },
+  {
+    id: "PO20260831028", settlementId: "S202608-002", supplierId: "li", source: "stock",
+    orderedAt: "8/31 13:26", shippedAt: "8/31 18:00", status: "已发货",
+    products: [
+      { name: "智能温控保温杯", sku: "科技蓝 · 500ml", quantity: "16件", image: mockProducts.find((p) => p.id === "P001")?.image || "" },
+      { name: "无线降噪耳机", sku: "曜石黑 · 标准版", quantity: "11件", image: mockProducts.find((p) => p.id === "LOCAL003")?.image || "" },
+    ],
+    subOrders: [],
+    subOrderCount: 0, totalQuantity: "27件",
+    purchaseCost: "¥4,881", refund: "−¥0", freight: "+¥360", adjustment: "¥0", payable: "¥5,241",
+  },
+  {
+    id: "PO20260829015", settlementId: "S202608-002", supplierId: "li", source: "dropship",
+    orderedAt: "8/29 14:08", shippedAt: "8/29 19:20", status: "已发货",
+    products: [
+      { name: "无线降噪耳机", sku: "曜石黑 · 标准版", quantity: "33件", image: mockProducts.find((p) => p.id === "LOCAL003")?.image || "" },
+    ],
+    subOrders: [
+      { orderId: "A202608290234", agentName: "钱姐", recipientName: "赵敏", recipientPhone: "1867788", recipientCity: "北京", status: "已发货", amount: "¥3,225",
+        products: [
+          { name: "无线降噪耳机", quantity: "11件", amount: "¥3,225" },
+        ] },
+      { orderId: "A202608290235", agentName: "钱姐", recipientName: "孙浩", recipientPhone: "1889900", recipientCity: "天津", status: "已发货", amount: "¥2,880",
+        products: [
+          { name: "无线降噪耳机", quantity: "11件", amount: "¥2,880" },
+        ] },
+      { orderId: "A202608290236", agentName: "周老板", recipientName: "吴芳", recipientPhone: "1890011", recipientCity: "青岛", status: "已发货", amount: "¥2,580",
+        products: [
+          { name: "无线降噪耳机", quantity: "11件", amount: "¥2,580" },
+        ] },
+    ],
+    subOrderCount: 3, totalQuantity: "33件",
+    purchaseCost: "¥9,075", refund: "−¥0", freight: "+¥360", adjustment: "¥0", payable: "¥9,435",
+  },
+  {
+    id: "PO20260827009", settlementId: "S202608-002", supplierId: "li", source: "stock",
+    orderedAt: "8/27 10:52", shippedAt: "8/27 16:10", status: "已发货",
+    products: [
+      { name: "办公效率设备套装", sku: "基础款 · 三件套", quantity: "22件", image: mockProducts.find((p) => p.id === "BIZ001")?.image || "" },
+    ],
+    subOrders: [],
+    subOrderCount: 0, totalQuantity: "22件",
+    purchaseCost: "¥6,912", refund: "−¥0", freight: "+¥340", adjustment: "¥0", payable: "¥7,252",
+  },
+];
+
+const supplierOrderImages: Record<string, string> = {
+  PO20260831001: supplierOrders[0].products[0].image,
+  PO20260830018: supplierOrders[1].products[0].image,
+  PO20260829007: supplierOrders[2].products[0].image,
+  PO20260831028: supplierOrders[3].products[0].image,
+  PO20260829015: supplierOrders[4].products[0].image,
+  PO20260827009: supplierOrders[5].products[0].image,
+};
+
+const supplierNameById: Record<string, string> = {
+  wang: "王大山优质供应商",
+  li: "李科技电子批发中心",
+};
+
+type SupplierOrder = (typeof supplierOrders)[number];
+
+// 订单管理 · 复用采购单商品图源
+const orderProductImageByName: Record<string, string> = Object.fromEntries(
+  supplierOrders.flatMap((order) => order.products.map((p) => [p.name, p.image] as const))
+);
+
+const orderQtySum = (products: { quantity: string }[]) =>
+  `${products.reduce((sum, p) => sum + (parseInt(p.quantity, 10) || 0), 0)}件`;
+
+const orderAmountSum = (items: { amount: string }[]) =>
+  items.reduce((sum, item) => sum + (Number(item.amount.replace(/[^0-9.-]/g, "")) || 0), 0);
+
+const formatOrderAmount = (value: number) => `¥${value.toLocaleString("zh-CN")}`;
+
+type PlatformOrderRow = {
+  id: string;
+  status: string;
+  source: string;
+  agentName: string;
+  recipientName: string;
+  recipientPhone: string;
+  recipientCity: string;
+  placedAt: string;
+  linkedOrderId?: string;
+  products: { name: string; sku?: string; quantity: string; amount: string; refund?: string }[];
+  totalQuantity: string;
+  amount: string;
+  action: string;
+};
+
+// 渠道商销售订单：旗下渠道商的 C 端销售（「渠道经营」Tab 数据源）
+const platformSalesOrders: PlatformOrderRow[] = [
+  {
+    id: "C20260901002", status: "待发货", source: "dropship",
+    agentName: "李老板", recipientName: "周润", recipientPhone: "1385566", recipientCity: "杭州", placedAt: "9/01 08:42",
+    products: [{ name: "万益蓝高纯 EPA 鱼油 60粒", sku: "60粒/盒 · 深海鱼油", quantity: "3件", amount: "¥930" }],
+    totalQuantity: "3件", amount: "¥930", action: "立即发货",
+  },
+  {
+    id: "C20260901005", status: "待发货", source: "dropship",
+    agentName: "钱姐", recipientName: "孙浩", recipientPhone: "1881100", recipientCity: "天津", placedAt: "9/01 09:15",
+    products: [{ name: "无线降噪耳机", sku: "曜石黑 · 标准版", quantity: "5件", amount: "¥1,450" }],
+    totalQuantity: "5件", amount: "¥1,450", action: "立即发货",
+  },
+  {
+    id: "C20260901010", status: "待发货", source: "dropship",
+    agentName: "赵总", recipientName: "陈静", recipientPhone: "1370099", recipientCity: "南京", placedAt: "9/01 13:22",
+    products: [{ name: "益生菌高端营养套装", sku: "30瓶/盒 · 组合装", quantity: "4件", amount: "¥1,480" }],
+    totalQuantity: "4件", amount: "¥1,480", action: "立即发货",
+  },
+  {
+    id: "C20260901012", status: "待发货", source: "dropship",
+    agentName: "周老板", recipientName: "宋佳", recipientPhone: "1882244", recipientCity: "烟台", placedAt: "9/01 16:55",
+    products: [{ name: "万益蓝高纯 EPA 鱼油 60粒", sku: "60粒/盒 · 深海鱼油", quantity: "2件", amount: "¥620" }],
+    totalQuantity: "2件", amount: "¥620", action: "立即发货",
+  },
+  {
+    id: "C202608310092", status: "已发货", source: "dropship",
+    agentName: "李老板", recipientName: "张明", recipientPhone: "1380826", recipientCity: "杭州", placedAt: "8/31 09:18",
+    products: [
+      { name: "万益蓝高纯 EPA 鱼油 60粒", sku: "60粒/盒 · 深海鱼油", quantity: "6件", amount: "¥1,200" },
+      { name: "益生菌高端营养套装", sku: "30瓶/盒 · 组合装", quantity: "6件", amount: "¥1,332" },
+    ],
+    totalQuantity: "12件", amount: "¥2,532", action: "查看物流",
+  },
+  {
+    id: "C202608310093", status: "退款", source: "dropship",
+    agentName: "王经理", recipientName: "李娜", recipientPhone: "1393344", recipientCity: "上海", placedAt: "8/31 10:05",
+    products: [{ name: "益生菌高端营养套装", sku: "30瓶/盒 · 组合装", quantity: "6件", amount: "¥6,750", refund: "−¥1,080" }],
+    totalQuantity: "6件", amount: "¥5,670", action: "查看详情",
+  },
+  {
+    id: "C20260831088", status: "已发货", source: "dropship",
+    agentName: "王经理", recipientName: "徐磊", recipientPhone: "1397788", recipientCity: "苏州", placedAt: "8/31 17:46",
+    products: [{ name: "维生素B族复合片", sku: "120片/瓶 · 蓝标", quantity: "8件", amount: "¥1,240" }],
+    totalQuantity: "8件", amount: "¥1,240", action: "查看物流",
+  },
+  {
+    id: "C20260831099", status: "已签收", source: "dropship",
+    agentName: "赵总", recipientName: "刘洋", recipientPhone: "1359876", recipientCity: "成都", placedAt: "8/31 11:26",
+    products: [{ name: "万益蓝高纯 EPA 鱼油 60粒", sku: "60粒/盒 · 深海鱼油", quantity: "6件", amount: "¥1,860" }],
+    totalQuantity: "6件", amount: "¥1,860", action: "查看详情",
+  },
+  {
+    id: "C20260901011", status: "已发货", source: "self_fulfill",
+    agentName: "钱姐", recipientName: "刘芳", recipientPhone: "1864433", recipientCity: "天津", placedAt: "9/01 15:10",
+    products: [{ name: "无线降噪耳机", sku: "曜石黑 · 标准版", quantity: "2件", amount: "¥580" }],
+    totalQuantity: "2件", amount: "¥580", action: "查看详情",
+  },
+  {
+    id: "C20260829067", status: "已签收", source: "self_fulfill",
+    agentName: "李老板", recipientName: "高敏", recipientPhone: "1356611", recipientCity: "宁波", placedAt: "8/29 12:30",
+    products: [{ name: "全能30瓶礼盒", sku: "30瓶/盒 · 礼赠装", quantity: "2件", amount: "¥796" }],
+    totalQuantity: "2件", amount: "¥796", action: "查看详情",
+  },
+  {
+    id: "C20260828044", status: "已签收", source: "dropship",
+    agentName: "周老板", recipientName: "吴芳", recipientPhone: "1890011", recipientCity: "青岛", placedAt: "8/28 15:37",
+    products: [{ name: "无线降噪耳机", sku: "曜石黑 · 标准版", quantity: "11件", amount: "¥2,580" }],
+    totalQuantity: "11件", amount: "¥2,580", action: "查看详情",
+  },
+];
+
+// 渠道订货单：渠道商直接进货 + 旗下订单汇总代发（「渠道订货」Tab 数据源，含已随采购单发货的子订单）
+const platformAgentOrders: PlatformOrderRow[] = [
+  {
+    id: "A20260901012", status: "待处理", source: "agent_stock",
+    agentName: "李老板", recipientName: "李老板", recipientPhone: "1380001", recipientCity: "杭州", placedAt: "9/01 10:12",
+    products: [{ name: "维生素B族复合片", quantity: "10件", amount: "¥3,100" }],
+    totalQuantity: "10件", amount: "¥3,100", action: "确认订单",
+  },
+  {
+    id: "A20260901013", status: "待处理", source: "dropship", linkedOrderId: "C20260901008",
+    agentName: "王经理", recipientName: "孙倩", recipientPhone: "1372211", recipientCity: "深圳", placedAt: "9/01 11:35",
+    products: [{ name: "益生菌高端营养套装", quantity: "8件", amount: "¥3,560" }],
+    totalQuantity: "8件", amount: "¥3,560", action: "去采购",
+  },
+  {
+    id: "A20260901014", status: "处理中", source: "dropship", linkedOrderId: "C20260901011",
+    agentName: "赵总", recipientName: "郑爽", recipientPhone: "1356677", recipientCity: "厦门", placedAt: "9/01 09:20",
+    products: [{ name: "万益蓝高纯 EPA 鱼油 60粒", quantity: "5件", amount: "¥1,550" }],
+    totalQuantity: "5件", amount: "¥1,550", action: "查看进度",
+  },
+  ...supplierOrders.flatMap((po) =>
+    po.subOrders.map((sub) => ({
+      id: sub.orderId,
+      status: sub.status,
+      source: po.source,
+      agentName: sub.agentName,
+      recipientName: sub.recipientName,
+      recipientPhone: sub.recipientPhone,
+      recipientCity: sub.recipientCity,
+      placedAt: po.orderedAt,
+      linkedOrderId: po.source === "dropship" ? `C${sub.orderId.slice(1)}` : "",
+      products: sub.products.map((sp) => ({ name: sp.name, quantity: sp.quantity, amount: sp.amount, refund: sp.refund })),
+      totalQuantity: orderQtySum(sub.products),
+      amount: sub.amount,
+      action: "查看物流",
+    }))
+  ),
+];
+
+// 自营零售：平台旗舰店直售订单（无渠道归因，「自营零售」Tab 数据源）
+const platformRetailOrders: PlatformOrderRow[] = [
+  {
+    id: "R20260901001", status: "待发货", source: "retail",
+    agentName: "平台旗舰店", recipientName: "王敏", recipientPhone: "1362233", recipientCity: "杭州", placedAt: "9/01 10:05",
+    products: [{ name: "万益蓝高纯 EPA 鱼油 60粒", sku: "60粒/盒 · 深海鱼油", quantity: "2件", amount: "¥620" }],
+    totalQuantity: "2件", amount: "¥620", action: "立即发货",
+  },
+  {
+    id: "R20260901002", status: "待发货", source: "retail",
+    agentName: "平台旗舰店", recipientName: "刘强", recipientPhone: "1875566", recipientCity: "深圳", placedAt: "9/01 11:48",
+    products: [{ name: "益生菌高端营养套装", sku: "30瓶/盒 · 组合装", quantity: "1件", amount: "¥1,125" }],
+    totalQuantity: "1件", amount: "¥1,125", action: "立即发货",
+  },
+  {
+    id: "R20260831086", status: "已发货", source: "retail",
+    agentName: "平台旗舰店", recipientName: "张丽", recipientPhone: "1358899", recipientCity: "上海", placedAt: "8/31 14:20",
+    products: [{ name: "无线降噪耳机", sku: "曜石黑 · 标准版", quantity: "1件", amount: "¥290" }],
+    totalQuantity: "1件", amount: "¥290", action: "查看物流",
+  },
+  {
+    id: "R20260831087", status: "已签收", source: "retail",
+    agentName: "平台旗舰店", recipientName: "陈昊", recipientPhone: "1381122", recipientCity: "北京", placedAt: "8/31 16:02",
+    products: [{ name: "维生素B族复合片", sku: "120片/瓶 · 蓝标", quantity: "3件", amount: "¥939" }],
+    totalQuantity: "3件", amount: "¥939", action: "查看详情",
+  },
+  {
+    id: "R20260830021", status: "退款", source: "retail",
+    agentName: "平台旗舰店", recipientName: "赵倩", recipientPhone: "1896655", recipientCity: "广州", placedAt: "8/30 19:35",
+    products: [{ name: "全能30瓶礼盒", sku: "30瓶/盒 · 礼赠装", quantity: "1件", amount: "¥398", refund: "−¥398" }],
+    totalQuantity: "1件", amount: "¥398", action: "查看详情",
+  },
+];
+
+// 渠道经营：渠道商提交监控指标（「渠道经营」Tab 聚合补充）
+const channelBusinessStats: Record<string, { level: string; city: string; pendingSubmit: number; timelyRate: string; avgSubmit: string }> = {
+  "李老板": { level: "G3 · 金牌渠道", city: "杭州", pendingSubmit: 2, timelyRate: "83%", avgSubmit: "1.2h" },
+  "王经理": { level: "G2 · 银牌渠道", city: "上海", pendingSubmit: 1, timelyRate: "68%", avgSubmit: "2.6h" },
+  "钱姐": { level: "G2 · 银牌渠道", city: "天津", pendingSubmit: 0, timelyRate: "96%", avgSubmit: "0.8h" },
+  "赵总": { level: "G1 · 青铜渠道", city: "成都", pendingSubmit: 3, timelyRate: "62%", avgSubmit: "4.1h" },
+  "周老板": { level: "G1 · 青铜渠道", city: "青岛", pendingSubmit: 0, timelyRate: "90%", avgSubmit: "1.5h" },
+};
+
+function MiniPlatformPurchaseOrders({ onBack }: { onBack: () => void }) {
+  const [query, setQuery] = useState("");
+  const [supplierFilter, setSupplierFilter] = useState("全部供应商");
+  const [statusFilter, setStatusFilter] = useState("全部状态");
+
+  const filteredOrders = supplierOrders.filter((order) => {
+    const productNames = order.products.map((p) => p.name).join(" ");
+    const productSkus = order.products.map((p) => p.sku).join(" ");
+    const matchesQuery = !query.trim() || [order.id, productNames, productSkus].some((value) => value.toLowerCase().includes(query.trim().toLowerCase()));
+    const matchesSupplier = supplierFilter === "全部供应商" || order.supplierId === supplierFilter;
+    const matchesStatus = statusFilter === "全部状态" || order.status === statusFilter;
+    return matchesQuery && matchesSupplier && matchesStatus;
+  });
+
+  const sourceLabel = (source: string) => source === "dropship" ? "代发" : source === "agent_stock" ? "渠道进货" : "平台囤货";
+
+  const totalPayable = filteredOrders.reduce((sum, order) => sum + Number(order.payable.replace(/[^0-9.-]/g, "")), 0);
+  const formatAmount = (value: number) => `¥${value.toLocaleString("zh-CN")}`;
+
+  return (
+    <div className="h-full overflow-y-auto bg-[#F7F9FB] px-4 pb-8 pt-4">
+      <div className="rounded-2xl bg-black p-4 text-white shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="text-[10px] font-black uppercase tracking-[0.18em] text-[#CCFF00]">Purchase Ledger</div>
+            <h1 className="mt-1 text-[22px] font-black tracking-tight">采购订单台账</h1>
+            <p className="mt-1 text-[10px] font-bold text-white/55">跨账期、跨供应商追溯采购订单与费用调整</p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-white/10 px-2.5 py-2 text-right">
+            <div className="text-[9px] font-bold text-white/45">当前结果</div>
+            <div className="mt-0.5 text-[18px] font-black text-[#CCFF00]">{filteredOrders.length} 单</div>
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/10 pt-3">
+          <div><div className="text-[9px] font-bold text-white/45">全量订单</div><div className="mt-1 text-[16px] font-black">{supplierOrders.length} 单</div></div>
+          <div><div className="text-[9px] font-bold text-white/45">当前应付</div><div className="mt-1 text-[16px] font-black text-[#CCFF00]">{formatAmount(totalPayable)}</div></div>
+        </div>
+      </div>
+
+      <div className="mt-3 rounded-2xl border border-gray-100 bg-white p-3 shadow-[0_4px_14px_rgba(0,0,0,0.04)]">
+        <div className="flex h-10 items-center gap-2 rounded-xl bg-[#F7F9FB] px-3">
+          <Search className="h-4 w-4 shrink-0 text-gray-400" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索订单号、商品名或 SKU" className="min-w-0 flex-1 bg-transparent text-[11px] font-bold text-gray-900 outline-none placeholder:text-gray-400" />
+          {query && <button onClick={() => setQuery("")} aria-label="清除搜索" className="text-gray-400"><X className="h-4 w-4" /></button>}
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <select value={supplierFilter} onChange={(event) => setSupplierFilter(event.target.value)} className="h-9 rounded-xl bg-[#F7F9FB] px-2 text-[10px] font-black text-gray-600 outline-none">
+            <option value="全部供应商">全部供应商</option>
+            <option value="wang">王大山优质供应商</option>
+            <option value="li">李科技电子批发中心</option>
+          </select>
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-9 rounded-xl bg-[#F7F9FB] px-2 text-[10px] font-black text-gray-600 outline-none">
+            <option value="全部状态">全部状态</option>
+            <option value="已发货">已发货</option>
+            <option value="部分退款">部分退款</option>
+            <option value="售后调整">售后调整</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between px-1">
+        <div><div className="text-[13px] font-black text-gray-950">采购订单明细</div><div className="mt-0.5 text-[9px] font-bold text-gray-400">按发货时间倒序 · 共 {filteredOrders.length} 单</div></div>
+        <div className="flex items-center gap-1 text-[9px] font-black text-gray-400"><Filter className="h-3.5 w-3.5" />已筛选</div>
+      </div>
+
+      <div className="mt-2 space-y-2">
+        {filteredOrders.map((order: SupplierOrder) => {
+          const statusColor = order.status === "部分退款" ? "bg-[#FFF5E8] text-[#B45309]" : order.status === "售后调整" ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#F1FFD0] text-[#557400]";
+          const products = order.products;
+          const showFold = products.length > 3;
+          const visibleProducts = showFold ? products.slice(0, 2) : products;
+          return (
+          <div key={order.id} className="rounded-2xl border border-gray-100 bg-white p-3 shadow-[0_4px_14px_rgba(0,0,0,0.05)]">
+            <div className="flex items-center gap-1.5 text-[9px] font-bold text-gray-500">
+              <span className="shrink-0 font-mono font-black text-gray-950">{order.id}</span>
+              <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-black ${statusColor}`}>{order.status}</span>
+              <span className="min-w-0 flex-1 truncate text-right font-black text-gray-800">{supplierNameById[order.supplierId]}</span>
+            </div>
+            <div className="mt-0.5 text-[8px] text-gray-400">{sourceLabel(order.source)}<span className="mx-1 text-gray-300">·</span>下单 {order.orderedAt}<span className="mx-1 text-gray-300">·</span>发货 {order.shippedAt}</div>
+            <div className="mt-2 space-y-2">
+              {visibleProducts.map((p) => (
+                <div key={p.name} className="flex items-center gap-2.5">
+                  <ImageWithFallback src={p.image} alt={p.name} className="h-12 w-12 shrink-0 rounded-xl border border-gray-100 bg-gray-50 object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[12px] font-black text-gray-900">{p.name}</div>
+                    <div className="mt-0.5 truncate text-[9px] font-bold text-gray-400">{p.sku}</div>
+                  </div>
+                  <div className="shrink-0 text-[11px] font-black text-gray-700">{p.quantity}</div>
+                </div>
+              ))}
+              {showFold && (
+                <div className="text-center text-[9px] font-bold text-[#557400]">还有 {products.length - 2} 件商品</div>
+              )}
+            </div>
+            <div className="mt-2.5 rounded-[12px] bg-[#F7F9FB] px-3 py-2">
+              <div className="text-[9px] font-bold text-gray-500">{order.subOrderCount > 0 ? `${order.subOrderCount}笔订单 · 总量 ${order.totalQuantity}` : `总量 ${order.totalQuantity}`}</div>
+              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[9px] font-bold text-gray-500">
+                <span>成本 <b className="text-gray-900">{order.purchaseCost}</b></span>
+                <span>退款 <b className="text-gray-900">{order.refund}</b></span>
+                <span>运费 <b className="text-gray-900">{order.freight}</b></span>
+                <span>调整 <b className="text-[#B45309]">{order.adjustment}</b></span>
+              </div>
+              <div className="mt-1.5 flex items-center justify-between border-t border-gray-200/60 pt-1.5">
+                <span className="text-[10px] font-black text-gray-600">应付合计</span>
+                <span className="text-[16px] font-black text-gray-950">{order.payable}</span>
+              </div>
+            </div>
+          </div>
+          );
+        })}
+        {!filteredOrders.length && <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-4 py-12 text-center text-[12px] font-black text-gray-400">没有匹配的采购订单</div>}
+      </div>
+
+      <button onClick={onBack} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-black text-[11px] font-black text-[#CCFF00]"><ArrowLeft className="h-4 w-4" />返回供应结算</button>
+    </div>
+  );
+}
+
+function MiniPlatformOrderManagement({ onBack, onNavigate }: { onBack: () => void; onNavigate: (page: string) => void }) {
+  const [orderType, setOrderType] = useState<"channel_orders" | "retail" | "channel_biz">("channel_orders");
+  const [statusFilter, setStatusFilter] = useState("全部");
+  const [query, setQuery] = useState("");
+  const [selectedChannel, setSelectedChannel] = useState<string | null>(null);
+
+  const sourceLabel = (source: string) =>
+    source === "dropship" ? "代发" : source === "agent_stock" ? "渠道进货" : source === "self_fulfill" ? "渠道自发" : source === "retail" ? "直营" : "平台囤货";
+
+  // 状态脉冲点（进货采购风格）
+  const statusDot = (status: string) =>
+    status === "待发货" || status === "待处理"
+      ? "bg-amber-400"
+      : status === "处理中"
+        ? "bg-orange-400"
+        : status === "已发货"
+          ? "bg-green-500"
+          : status === "已签收"
+            ? "bg-gray-700"
+            : "bg-red-500";
+
+  const channelOrderPending = platformAgentOrders.filter((o) => o.status === "待处理").length;
+  const retailPending = platformRetailOrders.filter((o) => o.status === "待发货").length;
+
+  const typeTabs = [
+    { id: "channel_orders" as const, label: "渠道订货", desc: "渠道商递交 · 直接进货与代发" },
+    { id: "retail" as const, label: "自营零售", desc: "平台直售 · 官方旗舰店订单" },
+    { id: "channel_biz" as const, label: "渠道经营", desc: "渠道商销售全景 · 提交监控" },
+  ];
+  const activeTab = typeTabs.find((t) => t.id === orderType)!;
+
+  const chipsByType: Record<"channel_orders" | "retail" | "channel_biz", string[]> = {
+    channel_orders: ["全部", "待处理", "处理中", "已发货", "部分退款", "售后调整"],
+    retail: ["全部", "待发货", "已发货", "已签收", "退款"],
+    channel_biz: ["全部渠道商", "有待提交", "提交超时"],
+  };
+  const currentChips = chipsByType[orderType];
+
+  const rowsByType: Record<"channel_orders" | "retail", PlatformOrderRow[]> = { channel_orders: platformAgentOrders, retail: platformRetailOrders };
+
+  // 渠道经营：按渠道商聚合销售数据 + 提交监控指标
+  const channelBizList = Object.entries(
+    platformSalesOrders.reduce<Record<string, { sales: number; orders: number }>>((acc, o) => {
+      acc[o.agentName] = acc[o.agentName] || { sales: 0, orders: 0 };
+      acc[o.agentName].sales += Number(o.amount.replace(/[^0-9.-]/g, "")) || 0;
+      acc[o.agentName].orders += 1;
+      return acc;
+    }, {})
+  )
+    .map(([name, stat]) => ({ name, ...stat, ...(channelBusinessStats[name] || { level: "G1 · 青铜渠道", city: "—", pendingSubmit: 0, timelyRate: "—", avgSubmit: "—" }) }))
+    .sort((a, b) => b.sales - a.sales);
+
+  const isLateChannel = (rate: string) => (parseInt(rate, 10) || 100) < 70;
+  const bizChipCount = (chip: string) =>
+    chip === "全部渠道商"
+      ? channelBizList.length
+      : chip === "有待提交"
+        ? channelBizList.filter((c) => c.pendingSubmit > 0).length
+        : channelBizList.filter((c) => isLateChannel(c.timelyRate)).length;
+
+  const currentRows: { status: string }[] = orderType === "channel_biz" ? [] : rowsByType[orderType];
+  const chipCount = (chip: string) =>
+    orderType === "channel_biz"
+      ? bizChipCount(chip)
+      : chip === "全部"
+        ? currentRows.length
+        : currentRows.filter((r) => r.status === chip).length;
+
+  const channelOrderTotal = orderAmountSum(platformAgentOrders);
+  const retailTotal = orderAmountSum(platformRetailOrders);
+  const channelSalesTotal = orderAmountSum(platformSalesOrders);
+  const currentTotal = orderType === "channel_orders" ? channelOrderTotal : orderType === "retail" ? retailTotal : channelSalesTotal;
+  const summaryPrimaryLabel = orderType === "channel_orders" ? "本期渠道订货" : orderType === "retail" ? "本期自营零售" : "本期渠道销售";
+  const summarySecondary =
+    orderType === "channel_orders"
+      ? { label: "待处理订货", value: `${channelOrderPending} 单` }
+      : orderType === "retail"
+        ? { label: "待发货", value: `${retailPending} 单` }
+        : { label: "合作渠道商", value: `${channelBizList.length} 家` };
+
+  const matchesQuery = (fields: (string | undefined)[]) => !query.trim() || fields.some((field) => (field || "").toLowerCase().includes(query.trim().toLowerCase()));
+
+  const filteredOrders =
+    orderType !== "channel_biz"
+      ? rowsByType[orderType].filter(
+          (o) =>
+            (statusFilter === "全部" || o.status === statusFilter) &&
+            matchesQuery([o.id, ...(orderType === "retail" ? [] : [o.agentName]), o.recipientName, o.recipientCity, ...o.products.map((p) => p.name)])
+        )
+      : [];
+  const filteredChannels =
+    orderType === "channel_biz"
+      ? channelBizList.filter((c) => {
+          const chipOk = statusFilter === "全部渠道商" || (statusFilter === "有待提交" ? c.pendingSubmit > 0 : isLateChannel(c.timelyRate));
+          return chipOk && matchesQuery([c.name, c.city, c.level]);
+        })
+      : [];
+  const filteredCount = orderType === "channel_biz" ? filteredChannels.length : filteredOrders.length;
+
+  // 渠道商销售明细（渠道经营 · 下钻）
+  const selectedOrders = selectedChannel ? platformSalesOrders.filter((o) => o.agentName === selectedChannel) : [];
+  const selectedStats = selectedChannel ? channelBusinessStats[selectedChannel] : undefined;
+
+  const renderOrderCard = (o: PlatformOrderRow, index: number) => {
+    const isSelf = o.agentName === o.recipientName;
+    const isRetail = o.source === "retail";
+    const showFold = o.products.length > 3;
+    const visibleProducts = showFold ? o.products.slice(0, 2) : o.products;
+    const isPending = o.status === "待发货" || o.status === "待处理";
+    return (
+      <motion.div
+        key={o.id}
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: index * 0.04, duration: 0.25 }}
+        className="rounded-2xl border border-gray-200 bg-white p-3 shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
+      >
+        {/* 头部：单号 + 状态脉冲点 + 金额 */}
+        <div className="flex items-center gap-1.5">
+          <span className="shrink-0 font-mono text-[11px] font-black text-gray-950">{o.id}</span>
+          <span className={`h-2 w-2 shrink-0 animate-pulse rounded-full ${statusDot(o.status)}`} />
+          <span className="shrink-0 text-[10px] font-bold text-gray-500">{o.status}</span>
+          <span className="ml-auto shrink-0 text-[14px] font-black text-gray-950">{o.amount}</span>
+        </div>
+        {/* 链路 */}
+        <div className="mt-1.5 flex items-center gap-1 text-[9px] font-bold text-gray-500">
+          {isRetail ? (
+            <span className="font-black text-gray-800">平台旗舰店 · 直营零售</span>
+          ) : isSelf ? (
+            <span className="font-black text-gray-800">{o.agentName} · 直接进货</span>
+          ) : (
+            <>
+              <span className="font-black text-gray-800">{o.agentName}</span>
+              <span className="text-gray-300">──→</span>
+              <span className="font-black text-gray-800">{o.recipientName}</span>
+              <span className="text-gray-400">· 收件消费者</span>
+            </>
+          )}
+          <span className="ml-auto shrink-0 text-gray-400">{o.recipientPhone} · {o.recipientCity}</span>
+        </div>
+        <div className="mt-0.5 text-[8px] font-bold text-gray-400">
+          {sourceLabel(o.source)}<span className="mx-1 text-gray-300">·</span>下单 {o.placedAt}
+          {o.linkedOrderId ? <><span className="mx-1 text-gray-300">·</span>关联 <span className="font-mono">#{o.linkedOrderId}</span></> : null}
+        </div>
+        {/* 商品列表 */}
+        <div className="mt-2 space-y-1.5 rounded-xl bg-gray-50 p-1.5">
+          {visibleProducts.map((p) => (
+            <div key={p.name} className="flex items-center gap-2 rounded-lg bg-white px-1.5 py-1.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+              <ImageWithFallback src={orderProductImageByName[p.name] || ""} alt={p.name} className="h-10 w-10 shrink-0 rounded-lg border border-gray-100 bg-gray-50 object-cover" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[11px] font-black text-gray-900">{p.name}</div>
+                <div className="mt-0.5 truncate text-[8px] font-bold text-gray-400">{p.sku ? `${p.sku} · ${p.quantity}` : p.quantity}</div>
+              </div>
+              <div className="shrink-0 text-right">
+                <div className="text-[10px] font-black text-gray-900">{p.amount}</div>
+                {p.refund && <div className="text-[8px] font-black text-[#B45309]">{p.refund}</div>}
+              </div>
+            </div>
+          ))}
+          {showFold && <div className="py-1 text-center text-[9px] font-bold text-[#507300]">还有 {o.products.length - 2} 件商品</div>}
+        </div>
+        {/* 底部：汇总 + 操作 */}
+        <div className="mt-2.5 flex items-center justify-between">
+          <span className="text-[9px] font-bold text-gray-500">{o.products.length} 件商品 · 总量 {o.totalQuantity}</span>
+          <button
+            onClick={() => { if (o.action === "去采购") onNavigate("s2b2c_purchase"); }}
+            className={`rounded-xl px-3.5 py-1.5 text-[10px] font-black shadow-sm transition-all active:scale-[0.97] ${isPending ? "bg-[#CCFF00] text-black" : "bg-black text-[#CCFF00]"}`}
+          >
+            {o.action}
+          </button>
+        </div>
+      </motion.div>
+    );
+  };
+
+  return (
+    <div className="h-full bg-[#F5F7F9] flex flex-col relative">
+      {/* 荧光绿头部：与进货采购一致 */}
+      <div className="bg-[#CCFF00] rounded-b-[24px] shadow-sm relative overflow-hidden shrink-0 z-30 p-3">
+        {/* 装饰光晕 */}
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/20 rounded-full blur-xl -ml-5 -mb-5 pointer-events-none" />
+
+        <div className="relative z-10 space-y-2">
+          {/* 三类视角 Tab：进货采购主Tab分段控件（无数字） */}
+          <div className="flex bg-black/10 p-0.5 rounded-[13px]">
+            {typeTabs.map((tab) => {
+              const active = orderType === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => { setOrderType(tab.id); setStatusFilter(chipsByType[tab.id][0]); setSelectedChannel(null); }}
+                  className={`flex-1 h-8 rounded-[10px] text-[11px] font-black transition-all flex items-center justify-center gap-1 ${active ? "bg-black text-[#CCFF00] shadow-sm" : "text-black/65 hover:text-black/80"}`}
+                >
+                  {tab.id === "channel_orders" && <Package className="w-3 h-3" />}
+                  {tab.id === "retail" && <ShoppingBag className="w-3 h-3" />}
+                  {tab.id === "channel_biz" && <BarChart3 className="w-3 h-3" />}
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 对应数据卡片：随 Tab 联动 */}
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-black p-2.5">
+              <div className="text-[9px] font-black text-white/55">{summaryPrimaryLabel}</div>
+              <div className="mt-0.5 font-mono text-lg font-black text-[#CCFF00]">{formatOrderAmount(currentTotal)}</div>
+            </div>
+            <div className="rounded-xl border border-black/10 bg-white p-2.5 shadow-sm">
+              <div className="text-[9px] font-black text-gray-500">{summarySecondary.label}</div>
+              <div className="mt-0.5 font-mono text-lg font-black text-gray-950">{summarySecondary.value}</div>
+            </div>
+          </div>
+
+          {/* 搜索：与进货采购同款设计 */}
+          <div className="bg-black/10 p-1.5 rounded-[13px] flex items-center gap-1">
+            <div className="flex-1 min-w-0 bg-white rounded-[8px] h-7 flex items-center shadow-sm px-2.5">
+              <Sparkles className="w-2.5 h-2.5 text-gray-400 mr-1 shrink-0" />
+              <input
+                type="text"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={
+                  orderType === "retail"
+                    ? "搜索订单号、商品、客户..."
+                    : orderType === "channel_biz"
+                      ? "搜索渠道商姓名、城市..."
+                      : "搜索订货单号、商品、渠道商..."
+                }
+                className="flex-1 min-w-0 text-[9px] bg-transparent border-none outline-none placeholder:text-gray-400 text-black"
+              />
+              {query && (
+                <button onClick={() => setQuery("")} aria-label="清除搜索" className="shrink-0 text-gray-400">
+                  <X className="w-2.5 h-2.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 内容区：随 Tab 切换重挂载入场（不用 AnimatePresence 退出管理，避免退出动画挂起卡死） */}
+      <div className="flex-1 overflow-y-auto">
+        <motion.div key={orderType} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }} className="pb-8">
+            {/* 订单状态筛选：header 下方 · 表单上方（吸顶） */}
+            <div className="sticky top-0 z-10 bg-[#F5F7F9] px-4 pb-1 pt-2.5">
+              <div className="overflow-x-auto scrollbar-hide">
+                <div className="flex min-w-max gap-1.5 pb-2">
+                  {currentChips.map((chip) => {
+                    const active = statusFilter === chip;
+                    const count = chipCount(chip);
+                    return (
+                      <button
+                        key={chip}
+                        onClick={() => setStatusFilter(chip)}
+                        className={`h-[26px] shrink-0 whitespace-nowrap rounded-full border px-2.5 text-[10px] font-black transition-all ${active ? "border-black bg-black text-[#CCFF00] shadow-[0_2px_6px_rgba(0,0,0,0.10)]" : "border-gray-200 bg-white text-gray-700 shadow-[0_1px_4px_rgba(0,0,0,0.035)]"}`}
+                      >
+                        {chip}{chip !== currentChips[0] && count > 0 ? ` ${count}` : ""}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="text-[10px] font-bold text-gray-600">{activeTab.desc}<span className="ml-1.5 font-black text-gray-900">共 {filteredCount} {orderType === "channel_biz" ? "家" : "单"}</span></div>
+                {(statusFilter !== currentChips[0] || query) && <div className="text-[9px] font-black text-[#507300]">已筛选</div>}
+              </div>
+            </div>
+
+            {/* 渠道订货 / 自营零售 订单卡 */}
+            {orderType !== "channel_biz" && (
+              <div className="space-y-2.5 px-4 pt-3">
+                {filteredOrders.map(renderOrderCard)}
+                {!filteredOrders.length && (
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white px-5 py-14">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-3xl border border-gray-200 bg-gray-100">
+                      <Package className="h-8 w-8 text-gray-400" />
+                    </div>
+                    <p className="mt-4 text-[13px] font-black text-gray-900">没有匹配的订单</p>
+                    <p className="mt-1 text-[11px] font-medium text-gray-400">调整筛选或搜索条件试试</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 渠道经营：渠道商聚合监控卡 */}
+            {orderType === "channel_biz" && !selectedChannel && (
+              <div className="space-y-2.5 px-4 pt-3">
+                {filteredChannels.map((c, index) => {
+                  const late = isLateChannel(c.timelyRate);
+                  return (
+                    <motion.div
+                      key={c.name}
+                      initial={{ opacity: 0, y: 16 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.04, duration: 0.25 }}
+                      className="rounded-2xl border border-gray-200 bg-white p-3 shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black text-[14px] font-black text-[#CCFF00]">{c.name[0]}</div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-[12px] font-black text-gray-950">{c.name}</span>
+                            <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[8px] font-black ${c.level.includes("金牌") ? "bg-amber-100 text-amber-700" : c.level.includes("银牌") ? "bg-gray-200 text-gray-600" : "bg-orange-100 text-orange-700"}`}>{c.level}</span>
+                          </div>
+                          <div className="mt-0.5 text-[8px] font-bold text-gray-400">{c.city} · 本期 {c.orders} 单销售</div>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <div className="font-mono text-[13px] font-black text-gray-950">{formatOrderAmount(c.sales)}</div>
+                          <div className="text-[8px] font-bold text-gray-400">本期销售</div>
+                        </div>
+                      </div>
+                      <div className="mt-2 grid grid-cols-3 gap-1.5">
+                        <div className={`rounded-xl p-1.5 text-center ${c.pendingSubmit > 0 ? "bg-amber-50" : "bg-gray-50"}`}>
+                          <div className="text-[8px] font-bold text-gray-500">待提交</div>
+                          <div className={`mt-0.5 text-[11px] font-black ${c.pendingSubmit > 0 ? "text-amber-600" : "text-gray-900"}`}>{c.pendingSubmit} 单</div>
+                        </div>
+                        <div className="rounded-xl bg-gray-50 p-1.5 text-center">
+                          <div className="text-[8px] font-bold text-gray-500">提交及时率</div>
+                          <div className={`mt-0.5 text-[11px] font-black ${late ? "text-red-500" : "text-gray-900"}`}>{c.timelyRate}</div>
+                        </div>
+                        <div className="rounded-xl bg-gray-50 p-1.5 text-center">
+                          <div className="text-[8px] font-bold text-gray-500">平均提交</div>
+                          <div className="mt-0.5 text-[11px] font-black text-gray-900">{c.avgSubmit}</div>
+                        </div>
+                      </div>
+                      <button onClick={() => setSelectedChannel(c.name)} className="mt-2 flex h-8 w-full items-center justify-center rounded-xl bg-black text-[10px] font-black text-[#CCFF00] shadow-sm transition-all active:scale-[0.98]">
+                        查看销售明细
+                      </button>
+                    </motion.div>
+                  );
+                })}
+                {!filteredChannels.length && (
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white px-5 py-14">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-3xl border border-gray-200 bg-gray-100">
+                      <BarChart3 className="h-8 w-8 text-gray-400" />
+                    </div>
+                    <p className="mt-4 text-[13px] font-black text-gray-900">没有匹配的渠道商</p>
+                    <p className="mt-1 text-[11px] font-medium text-gray-400">调整筛选或搜索条件试试</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 渠道经营：单个渠道商销售明细（下钻） */}
+            {orderType === "channel_biz" && selectedChannel && (
+              <div className="space-y-2.5 px-4 pt-3">
+                <div className="rounded-2xl border border-gray-200 bg-white p-3 shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
+                  <button onClick={() => setSelectedChannel(null)} className="flex items-center gap-1 text-[10px] font-black text-gray-500">
+                    <ArrowLeft className="h-3 w-3" />返回渠道列表
+                  </button>
+                  <div className="mt-2 flex items-center gap-2">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black text-[15px] font-black text-[#CCFF00]">{selectedChannel[0]}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[13px] font-black text-gray-950">{selectedChannel}</span>
+                        {selectedStats && <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[8px] font-black ${selectedStats.level.includes("金牌") ? "bg-amber-100 text-amber-700" : selectedStats.level.includes("银牌") ? "bg-gray-200 text-gray-600" : "bg-orange-100 text-orange-700"}`}>{selectedStats.level}</span>}
+                      </div>
+                      <div className="mt-0.5 text-[9px] font-bold text-gray-400">{selectedStats?.city || "—"} · 提交及时率 {selectedStats?.timelyRate || "—"} · 平均提交 {selectedStats?.avgSubmit || "—"}</div>
+                    </div>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-1.5">
+                    <div className="rounded-xl bg-gray-950 p-2 text-center">
+                      <div className="text-[8px] font-bold text-white/55">本期销售</div>
+                      <div className="mt-0.5 font-mono text-[13px] font-black text-[#CCFF00]">{formatOrderAmount(orderAmountSum(selectedOrders))}</div>
+                    </div>
+                    <div className="rounded-xl bg-gray-50 p-2 text-center">
+                      <div className="text-[8px] font-bold text-gray-500">销售订单</div>
+                      <div className="mt-0.5 font-mono text-[13px] font-black text-gray-950">{selectedOrders.length} 单</div>
+                    </div>
+                  </div>
+                </div>
+                {selectedOrders.map(renderOrderCard)}
+                {!selectedOrders.length && (
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white px-5 py-10">
+                    <p className="text-[12px] font-black text-gray-900">本期暂无销售订单</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+          </motion.div>
+      </div>
+    </div>
+  );
+}
+
 function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => void }) {
   const [activeQueue, setActiveQueue] = useState<"payment" | "commission" | "withdrawal">("payment");
   const [queueStatus, setQueueStatus] = useState("全部");
@@ -217,13 +1040,14 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
   const [selectedSettlement, setSelectedSettlement] = useState<any>(null);
   // 结算弹层内部视图：账单汇总 / 订单（佣金）明细，顶部摘要与底部按钮固定
   const [sheetTab, setSheetTab] = useState<"summary" | "orders">("summary");
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   // 订单明细分页：弹层高度有限，每页 3 单逐页核对
   const [orderPage, setOrderPage] = useState(1);
   const ORDERS_PER_PAGE = 3;
   const queues = [
     { id: "payment", label: "供应商账款", value: "¥18.6万", count: "12", unit: "笔", desc: "按账期核对与支付供应商货款", icon: FileText },
     { id: "commission", label: "佣金结算", value: "¥3.2万", count: "6", unit: "单", desc: "招商/服务佣金", icon: DollarSign },
-    { id: "withdrawal", label: "提现审核", value: "9笔", count: "9", unit: "笔", desc: "供应商/代理提现", icon: CreditCard },
+    { id: "withdrawal", label: "提现审核", value: "9笔", count: "9", unit: "笔", desc: "供应商/渠道商提现", icon: CreditCard },
   ] as const;
   const settlements = [
     {
@@ -337,8 +1161,8 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
     {
       id: "WD202609-001",
       name: "陈运动",
-      source: "代理提现",
-      withdrawType: "代理",
+      source: "渠道商提现",
+      withdrawType: "渠道商",
       cycle: "今日 14:30",
       orders: "风控通过",
       amount: "¥8,600",
@@ -371,8 +1195,8 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
     {
       id: "WD202609-003",
       name: "李晓",
-      source: "代理提现",
-      withdrawType: "代理",
+      source: "渠道商提现",
+      withdrawType: "渠道商",
       cycle: "昨日 16:45",
       orders: "已放款",
       amount: "¥13,600",
@@ -386,23 +1210,8 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
       slaHint: "已于昨日 18:20 放款",
     },
   ];
-  const supplierOrders = [
-    { id: "PO20260831001", settlementId: "S202608-001", supplierId: "wang", orderedAt: "8/31 09:18", shippedAt: "8/31 15:40", product: "万益蓝高纯 EPA 鱼油 60粒", sku: "60粒/盒 · 深海鱼油", quantity: "12件", orderAmount: "¥3,576", purchaseCost: "¥2,412", refund: "−¥0", freight: "+¥120", adjustment: "¥0", payable: "¥2,532", status: "已发货" },
-    { id: "PO20260830018", settlementId: "S202608-001", supplierId: "wang", orderedAt: "8/30 16:23", shippedAt: "8/30 20:05", product: "益生菌高端营养套装", sku: "30瓶/盒 · 组合装", quantity: "18件", orderAmount: "¥9,342", purchaseCost: "¥6,210", refund: "−¥1,080", freight: "+¥180", adjustment: "补发 ¥360", payable: "¥5,670", status: "部分退款" },
-    { id: "PO20260829007", settlementId: "S202608-001", supplierId: "wang", orderedAt: "8/29 11:45", shippedAt: "8/29 18:12", product: "维生素B族复合片", sku: "120片/瓶 · 蓝标", quantity: "20件", orderAmount: "¥6,960", purchaseCost: "¥4,860", refund: "−¥1,020", freight: "+¥140", adjustment: "物流差价 ¥400", payable: "¥4,380", status: "售后调整" },
-    { id: "PO20260828003", settlementId: "S202608-001", supplierId: "wang", orderedAt: "8/28 10:08", shippedAt: "8/28 14:30", product: "全能30瓶礼盒", sku: "30瓶/盒 · 礼赠装", quantity: "22件", orderAmount: "¥8,024", purchaseCost: "¥5,742", refund: "−¥0", freight: "+¥260", adjustment: "¥0", payable: "¥6,002", status: "已发货" },
-    { id: "PO20260831028", settlementId: "S202608-002", supplierId: "li", orderedAt: "8/31 13:26", shippedAt: "8/31 18:00", product: "智能温控保温杯", sku: "科技蓝 · 500ml", quantity: "16件", orderAmount: "¥3,184", purchaseCost: "¥1,856", refund: "−¥0", freight: "+¥160", adjustment: "¥0", payable: "¥2,016", status: "已发货" },
-    { id: "PO20260829015", settlementId: "S202608-002", supplierId: "li", orderedAt: "8/29 14:08", shippedAt: "8/29 19:20", product: "无线降噪耳机", sku: "曜石黑 · 标准版", quantity: "11件", orderAmount: "¥4,389", purchaseCost: "¥3,025", refund: "−¥0", freight: "+¥200", adjustment: "¥0", payable: "¥3,225", status: "已发货" },
-    { id: "PO20260827009", settlementId: "S202608-002", supplierId: "li", orderedAt: "8/27 10:52", shippedAt: "8/27 16:10", product: "办公效率设备套装", sku: "基础款 · 三件套", quantity: "22件", orderAmount: "¥9,768", purchaseCost: "¥6,912", refund: "−¥0", freight: "+¥340", adjustment: "¥0", payable: "¥7,252", status: "已发货" },
-  ];
   const productImageByOrderId: Record<string, string> = {
-    PO20260831001: "https://images.unsplash.com/photo-1729708273852-b63222c8b35d?w=400",
-    PO20260830018: mockProducts.find((product) => product.id === "SAAS001")?.image || "",
-    PO20260829007: mockProducts.find((product) => product.id === "MEDICINE001")?.image || "",
-    PO20260828003: mockProducts.find((product) => product.id === "DEMO_006")?.image || "",
-    PO20260831028: mockProducts.find((product) => product.id === "P001")?.image || "",
-    PO20260829015: mockProducts.find((product) => product.id === "LOCAL003")?.image || "",
-    PO20260827009: mockProducts.find((product) => product.id === "BIZ001")?.image || "",
+    ...supplierOrderImages,
     // 佣金明细项目封面：按 project 字段匹配项目调性，复用 mockProducts 稳定图源
     CM2026090101: mockProducts.find((product) => product.id === "BIZ002")?.image || "",
     CM2026090102: mockProducts.find((product) => product.id === "MEDICINE001")?.image || "",
@@ -412,16 +1221,16 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
     CM2026090306: mockProducts.find((product) => product.id === "BIZ001")?.image || "",
     CM2026083110: mockProducts.find((product) => product.id === "MEDICINE001")?.image || "",
     CM2026082909: mockProducts.find((product) => product.id === "BIZ002")?.image || "",
-    // 提现申请人头像：代理/供应商，复用 mockProducts 中性图源
+    // 提现申请人头像：渠道商/供应商，复用 mockProducts 中性图源
     "WD202609-001": mockProducts.find((product) => product.id === "LOCAL002")?.image || "",
     "WD202609-002": mockProducts.find((product) => product.id === "LOCAL001")?.image || "",
     "WD202609-003": mockProducts.find((product) => product.id === "LOCAL005")?.image || "",
   };
   // 佣金明细记录：每笔佣金的来源事件与计算过程，归集到佣金池后统一结算（与采购订单明细同构）
   const commissionOrders = [
-    { id: "CM2026090101", poolId: "CP202609-001", earnedAt: "9/01 10:22", project: "财运便利店小程序", event: "Ava Lin 加入代理 · 首批进货", kind: "招商佣金", rate: "8%", base: "¥3,576", tax: "−¥17", amount: "¥286", status: "已归集" },
+    { id: "CM2026090101", poolId: "CP202609-001", earnedAt: "9/01 10:22", project: "财运便利店小程序", event: "Ava Lin 加入渠道 · 首批进货", kind: "招商佣金", rate: "8%", base: "¥3,576", tax: "−¥17", amount: "¥286", status: "已归集" },
     { id: "CM2026090102", poolId: "CP202609-001", earnedAt: "9/01 15:44", project: "营养补充剂平台", event: "Mia Zhou 补货 ¥9,342", kind: "招商佣金", rate: "8%", base: "¥9,342", tax: "−¥45", amount: "¥747", status: "已归集" },
-    { id: "CM2026090203", poolId: "CP202609-001", earnedAt: "9/02 09:18", project: "AI自媒体一人公司", event: "Sarah 团队新增代理", kind: "招商佣金", rate: "8%", base: "¥1,800", tax: "−¥9", amount: "¥144", status: "已归集" },
+    { id: "CM2026090203", poolId: "CP202609-001", earnedAt: "9/02 09:18", project: "AI自媒体一人公司", event: "Sarah 团队新增渠道商", kind: "招商佣金", rate: "8%", base: "¥1,800", tax: "−¥9", amount: "¥144", status: "已归集" },
     { id: "CM2026090304", poolId: "CP202609-001", earnedAt: "9/03 20:05", project: "考生星球教育社群", event: "Kevin 首批进货 ¥6,210", kind: "招商佣金", rate: "8%", base: "¥6,210", tax: "−¥30", amount: "¥497", status: "已归集" },
     { id: "CM2026090205", poolId: "CP202609-002", earnedAt: "9/02 11:36", project: "全域运营服务", event: "王大山 年度服务费 ¥12,000", kind: "服务佣金", rate: "10%", base: "¥12,000", tax: "−¥58", amount: "¥960", status: "已归集" },
     { id: "CM2026090306", poolId: "CP202609-002", earnedAt: "9/03 14:52", project: "智能选品服务", event: "李科技 增值服务 ¥6,000", kind: "服务佣金", rate: "10%", base: "¥6,000", tax: "−¥29", amount: "¥480", status: "已归集" },
@@ -453,6 +1262,7 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
     if (item.status.includes("确认")) return "待确认";
     return "待对账";
   };
+  const sourceLabel = (source: string) => source === "dropship" ? "代发" : source === "agent_stock" ? "渠道进货" : "平台囤货";
   // 状态页签匹配：佣金池的「招商佣/服务佣」按池类型过滤，其余按处理状态过滤
   const matchesQueueStatus = (item: typeof settlements[number], status: string) => {
     if (status === "全部") return true;
@@ -494,8 +1304,8 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
     const normalizedQuery = query.trim();
     const matchedQuery = !normalizedQuery || [
       order.id,
-      order.product,
-      order.sku,
+      order.products.map((p) => p.name).join(" "),
+      order.products.map((p) => p.sku).join(" "),
       supplierNameById[order.supplierId],
     ].some((value) => value.includes(normalizedQuery));
     return matchedSupplier && matchedQueueStatus && matchedQuery;
@@ -561,10 +1371,16 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
   const selectedCommissionOrders = selectedSettlement?.id
     ? commissionOrders.filter((order) => order.poolId === selectedSettlement.id)
     : [];
-  const openSettlementSheet = (item: typeof settlements[number]) => {
+  const openSettlementSheet = (item: typeof settlements[number], orderId?: string) => {
     setSelectedSettlement(item);
-    setSheetTab("summary");
-    setOrderPage(1);
+    setSelectedOrderId(orderId ?? null);
+    setSheetTab(orderId ? "orders" : "summary");
+    const orderIndex = orderId
+      ? supplierOrders
+          .filter((order) => order.settlementId === item.id)
+          .findIndex((order) => order.id === orderId)
+      : -1;
+    setOrderPage(orderIndex >= 0 ? Math.floor(orderIndex / ORDERS_PER_PAGE) + 1 : 1);
     if (item.type === "withdrawal") {
       setActiveSheet("withdrawal");
     } else if (item.type === "commission") {
@@ -792,36 +1608,49 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
             </div>
             {visibleSupplierOrders.map((order) => {
               const settlement = settlementById[order.settlementId] as typeof settlements[number] | undefined;
-              const actionStatus = settlement ? getActionStatus(settlement) : "待对账";
+              const statusColor = order.status === "部分退款" ? "bg-[#FFF5E8] text-[#B45309]" : order.status === "售后调整" ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#F1FFD0] text-[#557400]";
+              const products = order.products;
+              const showFold = products.length > 3;
+              const visibleProducts = showFold ? products.slice(0, 2) : products;
               return (
-                <button key={order.id} onClick={() => settlement && openSettlementSheet(settlement)} className="w-full rounded-[16px] border border-gray-100 bg-white p-3 text-left shadow-[0_4px_14px_rgba(0,0,0,0.05)] transition-transform active:scale-[0.99]">
-                  {/* 订单归属优先于商品：先确认供应商与时间，再看采购了什么。 */}
-                  <div className="border-b border-gray-100 pb-2 text-[9px] font-bold text-gray-500">
-                    <div className="flex items-center gap-1.5">
-                      <span className="shrink-0 font-mono font-black text-gray-950">{order.id}</span>
-                      <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-black ${actionStatus === "待打款" ? "bg-[#FFF5E8] text-[#B45309]" : "bg-[#F1FFD0] text-[#557400]"}`}>{actionStatus}</span>
-                      <span className="min-w-0 flex-1 truncate text-right font-black text-gray-800">{supplierNameById[order.supplierId]}</span>
-                    </div>
-                    <div className="mt-1 text-[8px] text-gray-400">
-                      下单 {order.orderedAt}<span className="mx-1 text-gray-300">·</span>发货 {order.shippedAt}
-                    </div>
+                <button key={order.id} onClick={() => settlement && openSettlementSheet(settlement, order.id)} className="w-full rounded-[16px] border border-gray-100 bg-white p-3 text-left shadow-[0_4px_14px_rgba(0,0,0,0.05)] transition-transform active:scale-[0.99]">
+                  <div className="flex items-center gap-1.5 text-[9px] font-bold text-gray-500">
+                    <span className="shrink-0 font-mono font-black text-gray-950">{order.id}</span>
+                    <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-black ${statusColor}`}>{order.status}</span>
+                    <span className="min-w-0 flex-1 truncate text-right font-black text-gray-800">{supplierNameById[order.supplierId]}</span>
                   </div>
-                  <div className="mt-2 flex items-start gap-2.5">
-                    <ImageWithFallback src={productImageByOrderId[order.id]} alt={order.product} className="h-14 w-14 shrink-0 rounded-xl border border-gray-100 bg-gray-50 object-cover" />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[13px] font-black text-gray-950">{order.product}</div>
-                      <div className="mt-0.5 truncate text-[9px] font-bold text-gray-400">{order.sku}</div>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <div className="text-[9px] font-black text-gray-400">本单应付</div>
-                      <div className="mt-0.5 text-[16px] font-black text-gray-950">{order.payable}</div>
-                    </div>
+                  <div className="mt-0.5 text-[8px] text-gray-400">
+                    {sourceLabel(order.source)}<span className="mx-1 text-gray-300">·</span>下单 {order.orderedAt}<span className="mx-1 text-gray-300">·</span>发货 {order.shippedAt}
                   </div>
-                  <div className="mt-2 grid grid-cols-4 gap-1 text-[8px] font-bold text-gray-400">
-                    <span>数量 <b className="mt-0.5 block text-[10px] text-gray-900">{order.quantity}</b></span>
-                    <span>采购成本 <b className="mt-0.5 block text-[10px] text-gray-900">{order.purchaseCost}</b></span>
-                    <span>退款 <b className="mt-0.5 block text-[10px] text-gray-900">{order.refund}</b></span>
-                    <span>运费/调整 <b className="mt-0.5 block text-[10px] text-[#B45309]">{order.freight} / {order.adjustment}</b></span>
+                  <div className="mt-2 space-y-2">
+                    {visibleProducts.map((p) => (
+                      <div key={p.name} className="flex items-center gap-2.5">
+                        <ImageWithFallback src={p.image} alt={p.name} className="h-12 w-12 shrink-0 rounded-xl border border-gray-100 bg-gray-50 object-cover" />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[12px] font-black text-gray-900">{p.name}</div>
+                          <div className="mt-0.5 truncate text-[9px] font-bold text-gray-400">{p.sku}</div>
+                        </div>
+                        <div className="shrink-0 text-[11px] font-black text-gray-700">{p.quantity}</div>
+                      </div>
+                    ))}
+                    {showFold && (
+                      <div className="text-center text-[9px] font-bold text-[#557400]">还有 {products.length - 2} 件商品 · 点击查看明细</div>
+                    )}
+                  </div>
+                  <div className="mt-2.5 rounded-[12px] bg-[#F7F9FB] px-3 py-2">
+                    <div className="flex items-center justify-between text-[9px] font-bold text-gray-500">
+                      <span>{order.subOrderCount > 0 ? `${order.subOrderCount}笔订单 · 总量 ${order.totalQuantity}` : `总量 ${order.totalQuantity}`}</span>
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[9px] font-bold text-gray-500">
+                      <span>成本 <b className="text-gray-900">{order.purchaseCost}</b></span>
+                      <span>退款 <b className="text-gray-900">{order.refund}</b></span>
+                      <span>运费 <b className="text-gray-900">{order.freight}</b></span>
+                      <span>调整 <b className="text-[#B45309]">{order.adjustment}</b></span>
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between border-t border-gray-200/60 pt-1.5">
+                      <span className="text-[10px] font-black text-gray-600">应付合计</span>
+                      <span className="text-[16px] font-black text-gray-950">{order.payable}</span>
+                    </div>
                   </div>
                 </button>
               );
@@ -877,7 +1706,19 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
           const processMeta = getProcessMeta(item);
           const isSupplierPayment = item.type === "payment";
           return (
-          <div key={item.id || item.name} className="rounded-[18px] border border-gray-100 bg-white p-3 shadow-[0_5px_16px_rgba(0,0,0,0.06)]">
+          <div
+            key={item.id || item.name}
+            role="button"
+            tabIndex={0}
+            onClick={() => openSettlementSheet(item)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                openSettlementSheet(item);
+              }
+            }}
+            className="rounded-[18px] border border-gray-100 bg-white p-3 shadow-[0_5px_16px_rgba(0,0,0,0.06)] transition-transform focus:outline-none focus:ring-2 focus:ring-[#CCFF00] active:scale-[0.99]"
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-start justify-between gap-2">
@@ -988,7 +1829,10 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                     下一步：{processMeta.next}
                   </div>
                   <button
-                    onClick={() => openSettlementSheet(item)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openSettlementSheet(item);
+                    }}
                     className="h-7 shrink-0 rounded-full bg-black px-3 text-[10px] font-black text-[#CCFF00] shadow-sm"
                   >
                     {actionLabel}
@@ -1013,7 +1857,10 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setActiveSheet(null)}
+            onClick={() => {
+              setActiveSheet(null);
+              setSelectedOrderId(null);
+            }}
           >
             <motion.div
               className="max-h-[82%] w-full overflow-y-auto rounded-t-[28px] bg-white px-4 pb-5 pt-4 shadow-2xl"
@@ -1039,7 +1886,7 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                     {activeSheet === "filter" ? "来源、状态和账期用于缩小待处理范围" : selectedSettlement?.name || "供应链财务队列"}
                   </div>
                 </div>
-                <button onClick={() => setActiveSheet(null)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gray-100 text-gray-500">
+                <button onClick={() => { setActiveSheet(null); setSelectedOrderId(null); }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gray-100 text-gray-500">
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -1132,7 +1979,7 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                       title: "来源类型",
                       value: sourceFilter,
                       setValue: setSourceFilter,
-                      options: ["全部来源", "供应商供货", "供应链平台", "平台招商", "代理提现"],
+                      options: ["全部来源", "供应商供货", "供应链平台", "平台招商", "渠道商提现"],
                     },
                     {
                       title: "处理状态",
@@ -1281,33 +2128,102 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                         <span className="shrink-0 rounded-full bg-[#F1FFD0] px-2 py-1 text-[9px] font-black text-[#557400]">{selectedSettlement.orders}</span>
                       </div>
                       <div className="mt-3 space-y-2">
-                        {pagedSupplierOrders.map((order) => (
-                          <div key={order.id} className="rounded-xl border border-gray-100 bg-[#FBFCFD] p-2.5">
-                            <div className="flex items-center gap-1.5 border-b border-gray-100 pb-1.5">
+                        {pagedSupplierOrders.map((order) => {
+                          const isSelectedOrder = order.id === selectedOrderId;
+                          const statusColor = order.status === "部分退款" ? "bg-[#FFF5E8] text-[#B45309]" : order.status === "售后调整" ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#F1FFD0] text-[#557400]";
+                          const products = order.products;
+                          const showFold = products.length > 3;
+                          const visibleProducts = showFold ? products.slice(0, 2) : products;
+                          return (
+                          <div key={order.id} className={`rounded-xl border p-2.5 transition-colors ${isSelectedOrder ? "border-[#B8E600] bg-[#FAFFF0] shadow-[0_0_0_2px_rgba(204,255,0,0.35)]" : "border-gray-100 bg-[#FBFCFD]"}`}>
+                            {isSelectedOrder && <div className="mb-1.5 text-[9px] font-black text-[#557400]">当前查看订单</div>}
+                            <div className="flex items-center gap-1.5">
                               <span className="shrink-0 font-mono text-[10px] font-black text-gray-950">{order.id}</span>
-                              <span className="ml-auto shrink-0 rounded-full bg-white px-1.5 py-0.5 text-[8px] font-black text-gray-500">{order.status}</span>
+                              <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-black ${statusColor}`}>{order.status}</span>
+                              <span className="ml-auto shrink-0 rounded-full bg-white px-1.5 py-0.5 text-[8px] font-black text-gray-500">{sourceLabel(order.source)}</span>
                             </div>
-                            <div className="mt-2 flex items-start gap-2.5">
-                              <ImageWithFallback src={productImageByOrderId[order.id]} alt={order.product} className="h-14 w-14 shrink-0 rounded-xl border border-gray-100 bg-gray-50 object-cover" />
-                              <div className="min-w-0 flex-1">
-                                <div className="truncate text-[11px] font-black text-gray-800">{order.product}</div>
-                                <div className="mt-0.5 truncate text-[9px] font-bold text-gray-400">{order.sku}</div>
-                                <div className="mt-1 truncate text-[9px] font-bold text-gray-500">下单 {order.orderedAt} · 发货 {order.shippedAt}</div>
+                            <div className="mt-2 space-y-1.5">
+                              {visibleProducts.map((p) => (
+                                <div key={p.name} className="flex items-center gap-2">
+                                  <ImageWithFallback src={p.image} alt={p.name} className="h-10 w-10 shrink-0 rounded-lg border border-gray-100 bg-gray-50 object-cover" />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="truncate text-[11px] font-black text-gray-800">{p.name}</div>
+                                    <div className="mt-0.5 truncate text-[9px] font-bold text-gray-400">{p.sku}</div>
+                                  </div>
+                                  <div className="shrink-0 text-[10px] font-black text-gray-700">{p.quantity}</div>
+                                </div>
+                              ))}
+                              {showFold && (
+                                <div className="text-center text-[8px] font-bold text-[#557400]">还有 {products.length - 2} 件商品</div>
+                              )}
+                            </div>
+                            <div className="mt-2 rounded-[10px] bg-white px-2.5 py-1.5">
+                              <div className="text-[8px] font-bold text-gray-500">{order.subOrderCount > 0 ? `${order.subOrderCount}笔 · 总量 ${order.totalQuantity}` : `总量 ${order.totalQuantity}`}</div>
+                              <div className="mt-0.5 flex flex-wrap gap-x-2 text-[8px] font-bold text-gray-500">
+                                <span>成本 <b className="text-gray-900">{order.purchaseCost}</b></span>
+                                <span>退款 <b className="text-gray-900">{order.refund}</b></span>
+                                <span>运费 <b className="text-gray-900">{order.freight}</b></span>
                               </div>
-                              <div className="shrink-0 text-right">
-                                <div className="text-[9px] font-black text-gray-400">本单应付</div>
-                                <div className="mt-0.5 text-[14px] font-black text-gray-950">{order.payable}</div>
-                                <div className="mt-0.5 text-[9px] font-bold text-gray-400">{order.quantity}</div>
+                              <div className="mt-1 flex items-center justify-between border-t border-gray-100 pt-1">
+                                <span className="text-[9px] font-black text-gray-600">应付</span>
+                                <span className="text-[14px] font-black text-gray-950">{order.payable}</span>
                               </div>
                             </div>
-                            <div className="mt-2 grid grid-cols-4 gap-1 border-t border-gray-100 pt-2 text-[8px] font-bold text-gray-400">
-                              <span>成本 <b className="block text-[10px] text-gray-900">{order.purchaseCost}</b></span>
-                              <span>退款 <b className="block text-[10px] text-gray-900">{order.refund}</b></span>
-                              <span>运费 <b className="block text-[10px] text-gray-900">{order.freight}</b></span>
-                              <span>调整 <b className="block text-[10px] text-[#B45309]">{order.adjustment}</b></span>
-                            </div>
+                            {order.subOrders.length > 0 && (
+                              <div className="mt-2 space-y-2 border-t border-gray-100 pt-2">
+                                <div className="text-[9px] font-black text-gray-500">对应渠道订单 · 链路溯源</div>
+                                {order.subOrders.map((sub, sIdx) => {
+                                  const isSelf = sub.agentName === sub.recipientName;
+                                  return (
+                                  <div key={sub.orderId} className="rounded-xl border border-gray-100 bg-white p-2.5 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
+                                    {/* 头部：序号 + 单号 + 状态 + 金额 */}
+                                    <div className="flex items-center gap-1.5 text-[9px] font-bold text-gray-500">
+                                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-black text-[8px] font-black text-[#CCFF00]">{sIdx + 1}</span>
+                                      <span className="shrink-0 font-mono font-black text-gray-950">{sub.orderId}</span>
+                                      <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-black ${sub.status === "部分退款" ? "bg-[#FFF5E8] text-[#B45309]" : sub.status === "售后调整" ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#F1FFD0] text-[#557400]"}`}>{sub.status}</span>
+                                      <span className="ml-auto shrink-0 text-[14px] font-black text-gray-950">{sub.amount}</span>
+                                    </div>
+                                    {/* 链路行 */}
+                                    <div className="mt-1.5 flex items-center gap-1 text-[8px] font-bold text-gray-400">
+                                      {isSelf ? (
+                                        <span className="text-gray-600">{sub.agentName} · 直接下单</span>
+                                      ) : (
+                                        <>
+                                          <span className="font-black text-gray-700">{sub.agentName}</span>
+                                          <span className="text-gray-300">──→</span>
+                                          <span className="font-black text-gray-700">{sub.recipientName}</span>
+                                          <span className="text-gray-400">· 收件消费者</span>
+                                        </>
+                                      )}
+                                      <span className="ml-auto text-gray-400">{sub.recipientPhone} · {sub.recipientCity}</span>
+                                    </div>
+                                    {/* 商品列表：与采购订单卡一致 */}
+                                    <div className="mt-2 space-y-2">
+                                      {sub.products.map((sp) => {
+                                        const pImg = order.products.find((pp) => pp.name === sp.name)?.image || "";
+                                        return (
+                                        <div key={sp.name} className="flex items-center gap-2.5">
+                                          <ImageWithFallback src={pImg} alt={sp.name} className="h-10 w-10 shrink-0 rounded-lg border border-gray-100 bg-gray-50 object-cover" />
+                                          <div className="min-w-0 flex-1">
+                                            <div className="truncate text-[10px] font-black text-gray-900">{sp.name}</div>
+                                            <div className="mt-0.5 text-[8px] font-bold text-gray-400">{sp.quantity}</div>
+                                          </div>
+                                          <div className="shrink-0 text-right">
+                                            <div className="text-[10px] font-black text-gray-900">{sp.amount}</div>
+                                            {sp.refund && <div className="text-[8px] font-black text-[#B45309]">{sp.refund}</div>}
+                                          </div>
+                                        </div>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
                       {/* 翻页：弹层内逐页核对，避免长列表滚动 */}
                       <div className="mt-3 flex items-center justify-between gap-2">
@@ -1327,8 +2243,12 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                           下一页
                         </button>
                       </div>
-                      <button onClick={() => onNavigate("order_processing")} className="mt-2.5 h-10 w-full rounded-xl bg-[#F7F9FB] text-[11px] font-black text-gray-700">
-                        查看全部平台采购订单
+                      <div className="mt-3 rounded-xl border border-[#E7EDDA] bg-[#FAFFF0] px-3 py-2 text-[9px] font-bold leading-4 text-[#557400]">
+                        当前账单已完成逐单核对；如需追溯其他账期或供应商的采购记录，可进入全量台账。
+                      </div>
+                      <button onClick={() => onNavigate("platform_purchase_orders")} className="mt-2.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#F7F9FB] text-[11px] font-black text-gray-700">
+                        查看全部采购订单台账
+                        <ChevronRight className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   )}
@@ -1355,7 +2275,7 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                       <ImageWithFallback src={productImageByOrderId[selectedSettlement.id]} alt={selectedSettlement.name} className="h-12 w-12 shrink-0 rounded-full border border-white/15 bg-white/10 object-cover" />
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[14px] font-black text-white">{selectedSettlement.name}</div>
-                        <div className="mt-0.5 truncate text-[10px] font-bold text-white/55">{selectedSettlement.source} · {"withdrawType" in selectedSettlement ? selectedSettlement.withdrawType : "代理"}</div>
+                        <div className="mt-0.5 truncate text-[10px] font-bold text-white/55">{selectedSettlement.source} · {"withdrawType" in selectedSettlement ? selectedSettlement.withdrawType : "渠道商"}</div>
                       </div>
                       <div className="shrink-0 text-right">
                         <div className="text-[9px] font-black text-white/45">提现金额</div>
@@ -1368,7 +2288,7 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                       ["申请人", selectedSettlement?.name || "陈运动"],
                       ["提现单号", selectedSettlement?.id || "系统生成中"],
                       ["申请时间", selectedSettlement?.cycle || "今日"],
-                      ["申请身份", "withdrawType" in (selectedSettlement || {}) ? selectedSettlement.withdrawType : "代理"],
+                      ["申请身份", "withdrawType" in (selectedSettlement || {}) ? selectedSettlement.withdrawType : "渠道商"],
                       ["到账账户", "account" in (selectedSettlement || {}) ? selectedSettlement.account : "招商银行 尾号 0826"],
                     ].map(([label, value]) => (
                       <div key={label} className="flex items-center justify-between border-b border-gray-200 py-2 last:border-b-0">
@@ -1544,7 +2464,7 @@ function MiniSupplySettlement({ onNavigate }: { onNavigate: (page: string) => vo
                   )}
 
                   <div className="rounded-2xl border border-[#D7FF4A] bg-[#FAFFF0] p-3 text-[11px] font-bold leading-5 text-[#557400]">
-                    佣金按订单结算时间归集到池；确认后按周期自动打款至代理/招商人员收益余额，并同步平台财务流水。货款结算在「供应商账款」中独立处理。
+                    佣金按订单结算时间归集到池；确认后按周期自动打款至渠道商/招商人员收益余额，并同步平台财务流水。货款结算在「供应商账款」中独立处理。
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button onClick={() => setActiveSheet(null)} className="h-12 rounded-2xl bg-gray-100 text-[13px] font-black text-gray-600">
@@ -1610,7 +2530,7 @@ function BossTaskList() {
   const tasks = [
     { id: "selection", title: "完成今日选品", note: "进入货盘加购 3 款商品", growth: 800 },
     { id: "share", title: "分享项目小程序", note: "分享给粉丝或朋友圈", growth: 600 },
-    { id: "invite", title: "邀请 1 位代理", note: "发送团队邀请链接", growth: 1000 },
+    { id: "invite", title: "邀请 1 位渠道商", note: "发送团队邀请链接", growth: 1000 },
     { id: "purchase", title: "完成一笔进货", note: "任意项目进货下单", growth: 1200 },
   ];
   const showToast = (message: string, duration: number) => {
@@ -1711,7 +2631,7 @@ export function MiniAppRender({
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null); // 添加项目ID状态
   const [projectDetailBackTo, setProjectDetailBackTo] = useState<string>("project_market");
   const [agentMarketBackTo, setAgentMarketBackTo] = useState<string>("project_market");
-  // 经营类页面的动态返回页：从代理市场「立即推广」或项目详情的经营入口进入时返回来源页，其余入口默认工作台
+  // 经营类页面的动态返回页：从渠道市场「立即推广」或项目详情的经营入口进入时返回来源页，其余入口默认工作台
   const [purchaseBackTo, setPurchaseBackTo] = useState<string>("workspace");
   // 独立项目小程序：从工具栏「项目小程序」选择打开后，记录来源页供关闭返回
   const [standaloneMiniAppBackTo, setStandaloneMiniAppBackTo] = useState<string>("market");
@@ -1811,8 +2731,8 @@ export function MiniAppRender({
   const [profitConfigScheme, setProfitConfigScheme] = useState<'wizard' | 'workspace' | 'ai-assistant'>('wizard'); // 分润配置方案选择
   const [profitConfigRoleFilter, setProfitConfigRoleFilter] = useState<'company' | 'agent'>('company'); // 分润配置角色过滤（默认公司角色）
   
-  // 代理方案和订单量级状态
-  const [agentScheme, setAgentScheme] = useState<'original' | 'A' | 'B' | 'C'>('C'); // 代理方案（默认C-营销驱动型）
+  // 渠道商方案和订单量级状态
+  const [agentScheme, setAgentScheme] = useState<'original' | 'A' | 'B' | 'C'>('C'); // 渠道商方案（默认C-营销驱动型）
   const [orderLevel, setOrderLevel] = useState<'light' | 'standard' | 'professional'>('light'); // 订单量级（默认轻量级）
   const [showAgentSchemeTooltip, setShowAgentSchemeTooltip] = useState<string | null>(null); // 方案提��
 
@@ -2916,8 +3836,8 @@ export function MiniAppRender({
               invite_supplier: { title: '邀请供应商', subtitle: 'Invite Supplier', level: 'secondary', backTo: 'workspace' },
               supplier_invite: { title: '供应链邀请', subtitle: 'Supply Partner Invitation', level: 'secondary', backTo: 'workspace' },
               commission_detail: { title: '分润明细', subtitle: 'Commission Detail', level: 'secondary', backTo: 'workspace' },
-              agent_commission_config: { title: '代理销售佣金配置', subtitle: 'Agent Sales Commission', level: 'secondary', backTo: 'workspace' },
-              platform_commission_config: { title: 'D1-D5佣金配置', subtitle: 'D1-D5渠道代理体系设置', level: 'secondary', backTo: 'platform_mode' },
+              agent_commission_config: { title: '渠道商销售佣金配置', subtitle: 'Agent Sales Commission', level: 'secondary', backTo: 'workspace' },
+              platform_commission_config: { title: 'D1-D5佣金配置', subtitle: 'D1-D5渠道体系设置', level: 'secondary', backTo: 'platform_mode' },
               invite_chain: { title: '邀请链路', subtitle: 'Invite Chain', level: 'secondary', backTo: 'workspace' },
               cloud_warehouse: { title: '云仓管理', subtitle: 'Cloud Warehouse', level: 'secondary', backTo: 'workspace' },
               purchase: { title: '进货采购', subtitle: 'Sourcing Purchase Restock', level: 'secondary', backTo: 'workspace' },
@@ -2926,13 +3846,15 @@ export function MiniAppRender({
               product_library: { title: '商品库', subtitle: 'Product Library', level: 'secondary', backTo: 'workspace' },
               supply_selection: { title: '货源选品', subtitle: 'Supply Selection', level: 'secondary', backTo: 'workspace' },
               project_market: { title: '项目市场', subtitle: 'Project Market', level: 'secondary', backTo: projectMarketBackTo },
-              agent_market: { title: '代理项目市场', subtitle: 'Agent Project Market', level: 'secondary', backTo: agentMarketBackTo },
+              agent_market: { title: '渠道项目市场', subtitle: 'Agent Project Market', level: 'secondary', backTo: agentMarketBackTo },
               project_detail: { title: '项目详情', subtitle: 'Project Detail', level: 'secondary', backTo: projectDetailBackTo },
               marketing_center: { title: '营销中心', subtitle: 'Marketing Center', level: 'secondary', backTo: 'workspace' },
               activity_management: { title: '活动管理', subtitle: 'Activity Management', level: 'secondary', backTo: 'workspace' },
               marketing_materials: { title: '营销素材', subtitle: 'Marketing Materials', level: 'secondary', backTo: 'workspace' },
-              agent_management: { title: '代理管理', subtitle: 'Agent Management', level: 'secondary', backTo: 'workspace' },
+              agent_management: { title: '渠道管理', subtitle: 'Agent Management', level: 'secondary', backTo: 'workspace' },
               order_processing: { title: '订单处理', subtitle: 'Order Processing', level: 'secondary', backTo: 'workspace' },
+              platform_order_management: { title: '订单管理', subtitle: 'Order Management', level: 'secondary', backTo: 'workspace' },
+              platform_purchase_orders: { title: '采购订单台账', subtitle: 'Purchase Order Ledger', level: 'secondary', backTo: 'supply_settlement' },
               data_analysis: { title: '数据分析', subtitle: 'Data Analysis', level: 'secondary', backTo: purchaseBackTo },
               financial_settlement: { title: '财务结算', subtitle: 'Financial Settlement', level: 'secondary', backTo: 'workspace' },
               distribution: { title: '分销管理', subtitle: 'Distribution', level: 'secondary', backTo: 'workspace' },
@@ -2952,7 +3874,7 @@ export function MiniAppRender({
               withdrawal_audit: { title: '提现审核', subtitle: 'Withdrawal Audit', level: 'secondary', backTo: 'workspace' },
               financial_report: { title: '财务报表', subtitle: 'Financial Report', level: 'secondary', backTo: 'workspace' },
               invite_poster: { title: '邀请海报', subtitle: 'Invite Poster', level: 'secondary', backTo: 'workspace' },
-              agent_mode: { title: '代理模式', subtitle: 'Agent Mode', level: 'secondary', backTo: 'workspace' },
+              agent_mode: { title: '渠道模式', subtitle: 'Agent Mode', level: 'secondary', backTo: 'workspace' },
               product_operation: { title: '商品运营', subtitle: 'Product Operation', level: 'secondary', backTo: 'workspace' },
               fortune_store: { title: '财富商店', subtitle: 'Fortune Store', level: 'secondary', backTo: 'market' },
               ai_video_factory: { title: 'AI视频工厂', subtitle: 'AI Video Factory', level: 'secondary', backTo: 'market' },
@@ -3326,7 +4248,7 @@ export function MiniAppRender({
                           <Globe className="w-3.5 h-3.5" />
                         )}
                         {role === "agent"
-                          ? "我是代理"
+                          ? "我是渠道商"
                           : role === "supplier"
                             ? "我是供应链"
                             : "我是平台"}
@@ -3511,10 +4433,10 @@ export function MiniAppRender({
                             )}
                           </div>
                           <p className="text-[9px] text-gray-600 leading-relaxed">
-                            {agentScheme === 'C' ? '专注内容营销和私域裂变，适合新媒体运营能力强的代理。4个STEP流程，高效简洁。' :
-                             agentScheme === 'A' ? '强调选品能力和库存周转，适合有供应链优势的代理。5个STEP流程，精细化管理。' :
-                             agentScheme === 'B' ? '重视团队裂变和社群运营，适合社交能力强的代理。5个STEP流程，团队导向。' :
-                             '平衡各个环节，适合普通代理日常运营。4个STEP流程，全面覆盖。'}
+                            {agentScheme === 'C' ? '专注内容营销和私域裂变，适合新媒体运营能力强的渠道商。4个STEP流程，高效简洁。' :
+                             agentScheme === 'A' ? '强调选品能力和库存周转，适合有供应链优势的渠道商。5个STEP流程，精细化管理。' :
+                             agentScheme === 'B' ? '重视团队裂变和社群运营，适合社交能力强的渠道商。5个STEP流程，团队导向。' :
+                             '平衡各个环节，适合普通渠道日常运营。4个STEP流程，全面覆盖。'}
                           </p>
                           <div className="flex items-center gap-2 mt-2">
                             <span className="text-[8px] text-gray-500">
@@ -4073,7 +4995,7 @@ export function MiniAppRender({
                                   badge: 2,
                                 },
                                 {
-                                  name: "代理佣金",
+                                  name: "渠道佣金",
                                   icon: DollarSign,
                                   action: () => setActivePage("commission_detail"),
                                 },
@@ -4203,16 +5125,16 @@ export function MiniAppRender({
                               title: "STEP 4. 日常运营",
                               items: [
                                 {
-                                  name: "代理管理",
+                                  name: "渠道管理",
                                   icon: User,
                                   action: () => setActivePage("agent_management"),
                                   badge: 0,
                                 },
                                 {
-                                  name: "订单处理",
+                                  name: "订单管理",
                                   icon: FileText,
-                                  action: () => setActivePage("order_processing"),
-                                  badge: 8,
+                                  action: () => setActivePage("platform_order_management"),
+                                  badge: 4,
                                 },
                                 {
                                   name: "数据分析",
@@ -4294,17 +5216,17 @@ export function MiniAppRender({
 	                              title: "STEP 4. 日常运营",
 	                              items: [
 	                                {
-	                                  name: "代理管理",
+	                                  name: "渠道管理",
 	                                  icon: User,
 	                                  action: () => setActivePage("agent_management"),
 	                                  badge: 0,
 	                                },
 	                                {
-	                                  name: "订单处理",
-	                                  icon: FileText,
-	                                  action: () => setActivePage("order_processing"),
-	                                  badge: 8,
-	                                },
+	                              name: "订单管理",
+	                              icon: FileText,
+	                              action: () => setActivePage("platform_order_management"),
+	                              badge: 4,
+	                            },
 	                                {
 	                                  name: "数据分析",
 	                                  icon: BarChart3,
@@ -4344,9 +5266,9 @@ export function MiniAppRender({
 	                              ],
 	                            },
 	                            {
-	                              title: "STEP 3. 代理营销",
+	                              title: "STEP 3. 渠道商营销",
 	                              items: [
-	                                { name: "代理管理", icon: User, action: () => setActivePage("agent_management") },
+	                                { name: "渠道管理", icon: User, action: () => setActivePage("agent_management") },
 	                                { name: "营销中心", icon: Zap, action: () => setActivePage("marketing_center") },
 	                                { name: "活动管理", icon: Clock, action: () => setActivePage("activity_management"), badge: 2 },
 	                                { name: "推广素材", icon: ImageIcon, action: () => setActivePage("marketing_materials") },
@@ -4355,7 +5277,7 @@ export function MiniAppRender({
 	                            {
 	                              title: "STEP 4. 交易结算",
 	                              items: [
-	                                { name: "订单处理", icon: FileText, action: () => setActivePage("order_processing"), badge: 15 },
+	                                { name: "订单管理", icon: FileText, action: () => setActivePage("platform_order_management"), badge: 4 },
 	                                { name: "提现审核", icon: CreditCard, action: () => setActivePage("withdrawal_audit"), badge: 9 },
 	                                { name: "供应结算", icon: Wallet, action: () => setActivePage("supply_settlement"), badge: 9 },
 	                                { name: "财务报表", icon: Database, action: () => setActivePage("financial_report") },
@@ -4387,7 +5309,7 @@ export function MiniAppRender({
 	                          {
 	                            title: "STEP 3. 私域裂变",
 	                            items: [
-	                              { name: "代理管理", icon: User, action: () => setActivePage("agent_management") },
+	                              { name: "渠道管理", icon: User, action: () => setActivePage("agent_management") },
 	                              { name: "用户管理", icon: Users, action: () => setActivePage("user_management") },
 	                              { name: "团队结构", icon: Award, action: () => setActivePage("team_structure") },
 	                              { name: "邀请海报", icon: ImageIcon, action: () => setActivePage("invite_poster") },
@@ -4396,7 +5318,7 @@ export function MiniAppRender({
 	                          {
 	                            title: "STEP 4. 交易履约",
 	                            items: [
-	                              { name: "订单处理", icon: FileText, action: () => setActivePage("order_processing"), badge: 15 },
+	                              { name: "订单管理", icon: FileText, action: () => setActivePage("platform_order_management"), badge: 4 },
 	                              { name: "提现审核", icon: CreditCard, action: () => setActivePage("withdrawal_audit"), badge: 9 },
 	                              { name: "供应结算", icon: Wallet, action: () => setActivePage("supply_settlement"), badge: 9 },
 	                              { name: "数据分析", icon: BarChart3, action: () => setActivePage("data_analysis") },
@@ -4579,7 +5501,7 @@ export function MiniAppRender({
                                   <>
                                     {renderItems(group.items)}
                                     
-                                    {/* 专业级解锁提示 - 仅代理角色显示 */}
+                                    {/* 专业级解锁提示 - 仅渠道商角色显示 */}
                                     {workspaceRole === "agent" && (
                                       <>
                                         {/* 方案C - STEP 4 专业级提示 */}
@@ -5529,16 +6451,27 @@ export function MiniAppRender({
               </div>
             ) : activePage === "order_processing" ? (
               <div className="h-full relative z-0">
-                 <MiniOrderProcessing
-                   onBack={() => setActivePage("workspace")}
-                   onNavigateToPurchase={(params) => {
-                     // 接收 CPS→囤货升级触发的跳转：把选中的 SKU 存起来
-                     if (params?.batchIds && params.batchIds.length) {
-                       setPendingPurchaseProductIds(params.batchIds);
-                     }
-                     setActivePage("s2b2c_purchase");
-                   }}
-                 />
+                <MiniOrderProcessing
+                  onBack={() => setActivePage("workspace")}
+                  onNavigateToPurchase={(params) => {
+                    // 接收 CPS→囤货升级触发的跳转：把选中的 SKU 存起来
+                    if (params?.batchIds && params.batchIds.length) {
+                      setPendingPurchaseProductIds(params.batchIds);
+                    }
+                    setActivePage("s2b2c_purchase");
+                  }}
+                />
+              </div>
+            ) : activePage === "platform_purchase_orders" ? (
+              <div className="h-full relative z-0">
+                <MiniPlatformPurchaseOrders onBack={() => setActivePage("supply_settlement")} />
+              </div>
+            ) : activePage === "platform_order_management" ? (
+              <div className="h-full relative z-0">
+                <MiniPlatformOrderManagement
+                  onBack={() => setActivePage("workspace")}
+                  onNavigate={(page) => setActivePage(page)}
+                />
               </div>
             ) : activePage === "data_analysis" ? (
               <div className="h-full relative z-0">
@@ -5604,7 +6537,7 @@ export function MiniAppRender({
               ROLE_OPERATION_PAGE_IDS.includes(activePage as (typeof ROLE_OPERATION_PAGE_IDS)[number]) ? (
                 <MiniRoleOperationsPage pageId={activePage} role={workspaceRole} />
               ) : <>
-                {/* 代理页面组件 */}
+                {/* 渠道商页面组件 */}
                 <AgentPages activePage={activePage} setActivePage={setActivePage} />
                 <AgentTeamPages activePage={activePage} setActivePage={setActivePage} />
                 <AgentDataPages activePage={activePage} setActivePage={setActivePage} />
@@ -5921,7 +6854,7 @@ export function MiniAppRender({
 
                 <div className="w-6 h-[1px] bg-gray-200"></div>
 
-                {/* 2. 代理模式 (Agent Mode) */}
+                {/* 2. 渠道模式 (Agent Mode) */}
                 <button 
                   onClick={() => {
                     setAiConfigTab('agent');
@@ -5931,11 +6864,11 @@ export function MiniAppRender({
                 >
                   <div className="absolute inset-0 rounded-2xl bg-blue-50 opacity-0 group-hover:opacity-100 transition-colors"></div>
                   <Users className="w-4 h-4 text-gray-600 group-hover:text-blue-600 transition-colors relative z-10" />
-                  <span className="text-[8px] text-gray-500 group-hover:text-blue-600 font-bold relative z-10 tracking-wider">代理</span>
+                  <span className="text-[8px] text-gray-500 group-hover:text-blue-600 font-bold relative z-10 tracking-wider">渠道商</span>
                   
                   {/* Tooltip */}
                   <div className="absolute right-[130%] top-1/2 -translate-y-1/2 px-3 py-2 bg-white border border-gray-200 text-gray-900 text-xs rounded-xl opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0 whitespace-nowrap pointer-events-none font-bold flex items-center gap-2 shadow-lg">
-                    代理模式 <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                    渠道模式 <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
                   </div>
                 </button>
 

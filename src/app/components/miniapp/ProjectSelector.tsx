@@ -16,7 +16,7 @@ export function ProjectSelector({
 }: ProjectSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
 
-  // 获取代理已加入的项目
+  // 获取渠道商已加入的项目
   const myProjects = getAgentApprovedProjects();
   
   // 获取当前选中的项目

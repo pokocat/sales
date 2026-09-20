@@ -62,7 +62,7 @@ export function MiniTemplateSelection({ onBack }: MiniTemplateSelectionProps) {
       '正在分析朋友圈互动数据...',
       '检测到高频关键词: "开学", "宿舍"',
       '追踪小程序分享链接回流: +1200uv',
-      '对比往期校园代理投放转化率...',
+      '对比往期校园渠道商投放转化率...',
       '匹配成功: 锁定[高校宿舍]场景',
       '生成推荐方案: 大学生零食铺'
     ];
@@ -252,7 +252,7 @@ export function MiniTemplateSelection({ onBack }: MiniTemplateSelectionProps) {
                                 </div>
                                 <div className="min-w-0">
                                     <div className="text-[10px] text-gray-400 truncate">往期部署数据</div>
-                                    <div className="text-xs font-bold text-white truncate">校园代理点活跃95%</div>
+                                    <div className="text-xs font-bold text-white truncate">校园渠道商点活跃95%</div>
                                 </div>
                             </div>
                         </div>

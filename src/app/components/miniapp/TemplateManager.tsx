@@ -22,7 +22,7 @@ export interface SystemTemplate {
       autoSettle: boolean;
       features: string[];
     };
-    // 代理模式配置
+    // 渠道模式配置
     agentMode?: {
       levels: Array<{
         level: string;
@@ -50,15 +50,15 @@ const PRESET_TEMPLATES: SystemTemplate[] = [
   {
     id: "basic-1",
     name: "基础启动版",
-    description: "适合新手快速搭建，包含基础代理等级和简单运营工具",
+    description: "适合新手快速搭建，包含基础渠道等级和简单运营工具",
     category: "basic",
     isDefault: true,
     createdAt: "2024-01-01",
     config: {
       agentMode: {
         levels: [
-          { level: "普通代理", requirement: "月销售额 ≥ ¥1w", commission: "10%", benefits: ["基础服务"] },
-          { level: "银牌代理", requirement: "月销售额 ≥ ¥5w", commission: "15%", benefits: ["优先发货", "专属客服"] },
+          { level: "普通渠道", requirement: "月销售额 ≥ ¥1w", commission: "10%", benefits: ["基础服务"] },
+          { level: "银牌渠道", requirement: "月销售额 ≥ ¥5w", commission: "15%", benefits: ["优先发货", "专属客服"] },
         ],
         autoRecruit: true,
         autoSettle: true,
@@ -73,15 +73,15 @@ const PRESET_TEMPLATES: SystemTemplate[] = [
   {
     id: "advanced-1",
     name: "进阶成长版",
-    description: "三级代理体系 + 智能运营工具，适合快速扩张团队",
+    description: "三级渠道体系 + 智能运营工具，适合快速扩张团队",
     category: "advanced",
     createdAt: "2024-01-02",
     config: {
       agentMode: {
         levels: [
-          { level: "普通代理", requirement: "月销售额 ≥ ¥1w", commission: "10%", benefits: ["基础服务"] },
-          { level: "银牌代理", requirement: "月销售额 ≥ ¥5w", commission: "15%", benefits: ["优先发货", "专属客服"] },
-          { level: "金牌代理", requirement: "月销售额 ≥ ¥10w", commission: "20%", benefits: ["优先发货", "专属客服", "月度奖金"] },
+          { level: "普通渠道", requirement: "月销售额 ≥ ¥1w", commission: "10%", benefits: ["基础服务"] },
+          { level: "银牌渠道", requirement: "月销售额 ≥ ¥5w", commission: "15%", benefits: ["优先发货", "专属客服"] },
+          { level: "金牌渠道", requirement: "月销售额 ≥ ¥10w", commission: "20%", benefits: ["优先发货", "专属客服", "月度奖金"] },
         ],
         autoRecruit: true,
         autoSettle: true,
@@ -96,16 +96,16 @@ const PRESET_TEMPLATES: SystemTemplate[] = [
   {
     id: "premium-1",
     name: "豪华旗舰版",
-    description: "多级代理 + 全功能运营 + AI赋能，打造完整生态系统",
+    description: "多级渠道商 + 全功能运营 + AI赋能，打造完整生态系统",
     category: "premium",
     createdAt: "2024-01-03",
     config: {
       agentMode: {
         levels: [
-          { level: "普通代理", requirement: "月销售额 ≥ ¥1w", commission: "10%", benefits: ["基础服务"] },
-          { level: "银牌代理", requirement: "月销售额 ≥ ¥5w", commission: "15%", benefits: ["优先发货", "专属客服"] },
-          { level: "金牌代理", requirement: "月销售额 ≥ ¥10w", commission: "20%", benefits: ["优先发货", "专属客服", "月度奖金"] },
-          { level: "钻石代理", requirement: "月销售额 ≥ ¥50w", commission: "25%", benefits: ["所有权益", "股权激励", "战略合作"] },
+          { level: "普通渠道", requirement: "月销售额 ≥ ¥1w", commission: "10%", benefits: ["基础服务"] },
+          { level: "银牌渠道", requirement: "月销售额 ≥ ¥5w", commission: "15%", benefits: ["优先发货", "专属客服"] },
+          { level: "金牌渠道", requirement: "月销售额 ≥ ¥10w", commission: "20%", benefits: ["优先发货", "专属客服", "月度奖金"] },
+          { level: "钻石渠道商", requirement: "月销售额 ≥ ¥50w", commission: "25%", benefits: ["所有权益", "股权激励", "战略合作"] },
         ],
         autoRecruit: true,
         autoSettle: true,
@@ -347,7 +347,7 @@ export function TemplateManager({
                       <div className="flex items-center gap-2 text-[10px]">
                         <Users className="w-3 h-3 text-[#CCFF00]" />
                         <span className="text-gray-300">
-                          {template.config.agentMode?.levels.length || 0}级代理体系
+                          {template.config.agentMode?.levels.length || 0}级渠道体系
                         </span>
                       </div>
                       <div className="flex items-center gap-2 text-[10px]">
@@ -561,7 +561,7 @@ export function TemplateManager({
                 <div className="p-4 rounded-xl bg-white/5 border border-white/10">
                   <h4 className="font-bold text-sm text-[#CCFF00] mb-3 flex items-center gap-2">
                     <Users className="w-4 h-4" />
-                    代理等级配置
+                    渠道等级配置
                   </h4>
                   <div className="space-y-2">
                     {selectedTemplate.config.agentMode?.levels.map((level, i) => (
@@ -644,7 +644,7 @@ export function TemplateManager({
                 <div className="p-4 rounded-xl bg-white/5 border border-white/10">
                   <h4 className="font-bold text-sm text-[#CCFF00] mb-3 flex items-center gap-2">
                     <Users className="w-4 h-4" />
-                    代理等级配置
+                    渠道等级配置
                   </h4>
                   <div className="space-y-3">
                     {editingTemplate.config.agentMode?.levels.map((level, i) => (

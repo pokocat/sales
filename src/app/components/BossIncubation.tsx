@@ -51,17 +51,17 @@ export function BossIncubation() {
     },
     {
       level: 3,
-      title: "代理拓展期",
+      title: "渠道商拓展期",
       duration: "第15-21天",
       icon: Users,
       color: "from-purple-500 to-violet-600",
       tasks: [
-        "AI自动招募代理",
-        "智能分配代理权限",
+        "AI自动招募渠道商",
+        "智能分配经销权限",
         "设置多层级分润",
-        "AI培训代理团队"
+        "AI培训渠道团队"
       ],
-      milestone: "建立代理分销网络",
+      milestone: "建立渠道商分销网络",
       badge: "黄金管理者",
     },
     {
@@ -108,7 +108,7 @@ export function BossIncubation() {
     { label: "孵化成功率", value: "96.8%", icon: Target, color: "from-green-500 to-emerald-600" },
     { label: "平均孵化周期", value: "28天", icon: Zap, color: "from-blue-500 to-cyan-600" },
     { label: "首月平均收益", value: "¥18,500", icon: DollarSign, color: "from-purple-500 to-violet-600" },
-    { label: "代理平均数量", value: "47人", icon: Users, color: "from-amber-500 to-orange-600" },
+    { label: "渠道商平均数量", value: "47人", icon: Users, color: "from-amber-500 to-orange-600" },
   ];
 
   return (

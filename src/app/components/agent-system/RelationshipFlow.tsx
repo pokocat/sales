@@ -693,7 +693,7 @@ export function RelationshipFlow() {
                       </p>
                       <ul className="space-y-1 text-sm text-green-800">
                         <li>• 开通更多产品模式（CPS、跨境）</li>
-                        <li>• 增加二级代理配额</li>
+                        <li>• 增加二级渠道配额</li>
                         <li>• 提供专属运营支持</li>
                       </ul>
                     </div>
@@ -740,7 +740,7 @@ export function RelationshipFlow() {
                     <div>
                       <h3 className="font-medium mb-2 text-indigo-900">扩张建议</h3>
                       <p className="text-sm text-indigo-800 mb-2">
-                        待审核申请中的优质代理：
+                        待审核申请中的优质渠道商：
                       </p>
                       <ul className="space-y-1 text-sm text-indigo-800">
                         <li>• 广州健康医药（药品模式）- AI评分72</li>

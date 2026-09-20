@@ -74,7 +74,7 @@ export function EnhancedAIWorkspace() {
     {
       id: 'copywriter',
       title: 'AI文案大师',
-      description: '一键生成产品详情、种草文案、朋友圈素材、代理话术',
+      description: '一键生成产品详情、种草文案、朋友圈素材、渠道商话术',
       icon: FileText,
       gradient: 'from-blue-500 to-teal-500',
       features: ['产品文案', '种草内容', '招募话术', '营销邮件'],
@@ -85,7 +85,7 @@ export function EnhancedAIWorkspace() {
     {
       id: 'material-maker',
       title: 'AI素材工厂',
-      description: '智能生成产品海报、朋友圈配图、代理招募物料',
+      description: '智能生成产品海报、朋友圈配图、渠道招募物料',
       icon: Image,
       gradient: 'from-teal-500 to-green-500',
       features: ['产品海报', '朋友圈9图', '招募海报', '促销素材'],
@@ -128,8 +128,8 @@ export function EnhancedAIWorkspace() {
     },
     {
       id: 'agent-recruiter',
-      title: 'AI代理招募',
-      description: 'AI自动审核代理申请、生成招募素材、智能匹配',
+      title: 'AI渠道招募',
+      description: 'AI自动审核渠道申请、生成招募素材、智能匹配',
       icon: Users,
       gradient: 'from-indigo-500 to-blue-500',
       features: ['智能评分', '自动审核', '招募素材', '精准匹配'],
@@ -174,7 +174,7 @@ export function EnhancedAIWorkspace() {
     },
     {
       time: '10分钟前',
-      action: 'AI自动审核代理申请',
+      action: 'AI自动审核渠道申请',
       detail: '张三 - 评分95分，已通过',
       icon: Users,
       color: 'pink'
@@ -202,8 +202,8 @@ export function EnhancedAIWorkspace() {
       priority: 'medium'
     },
     {
-      title: '审核代理申请',
-      description: '5个代理申请待审核，AI已完成评分',
+      title: '审核渠道申请',
+      description: '5个渠道申请待审核，AI已完成评分',
       action: '查看详情',
       priority: 'high'
     },

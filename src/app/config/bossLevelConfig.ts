@@ -153,7 +153,7 @@ export const BOSS_LEVELS: LevelConfig[] = [
     level: 4,
     title: "探路先锋",
     subtitle: "破局境·开拓",
-    businessTitle: "区域代理Boss",
+    businessTitle: "区域渠道商Boss",
     wCoinThreshold: 10000,
     abilityThresholds: {
       learning: 55,
@@ -165,7 +165,7 @@ export const BOSS_LEVELS: LevelConfig[] = [
     },
     valueRequirements: [
       { description: "矩阵账号全网曝光", target: 100000, unit: "次" },
-      { description: "直属代理商拓展", target: 10, unit: "人" },
+      { description: "直属渠道商拓展", target: 10, unit: "人" },
       { description: "月度销售额突破", target: 50000, unit: "¥" },
       { description: "内容互动率提升", target: 500, unit: "次评论" },
     ],
@@ -229,7 +229,7 @@ export const BOSS_LEVELS: LevelConfig[] = [
       { description: "供应链完整闭环", target: 3, unit: "轮周转" },
       { description: "进货额度消耗", target: 200000, unit: "¥" },
       { description: "库存周转率", target: 85, unit: "%" },
-      { description: "代理网络扩展", target: 20, unit: "人" },
+      { description: "渠道商网络扩展", target: 20, unit: "人" },
     ],
     privileges: ["Boss形象-供应链指挥官", "智能补货系统", "优先上架权"],
     bossAppearance: {
@@ -259,7 +259,7 @@ export const BOSS_LEVELS: LevelConfig[] = [
       execution: 70,
     },
     valueRequirements: [
-      { description: "管理代理节点", target: 30, unit: "人" },
+      { description: "管理渠道商节点", target: 30, unit: "人" },
       { description: "团队累计GMV", target: 500000, unit: "¥" },
       { description: "SOP标准化流程", target: 5, unit: "套" },
       { description: "团队培训场次", target: 10, unit: "次" },
@@ -293,7 +293,7 @@ export const BOSS_LEVELS: LevelConfig[] = [
       { description: "月度被动收益", target: 10000, unit: "¥" },
       { description: "多平台矩阵账号", target: 10, unit: "个" },
       { description: "全网月曝光量", target: 1000000, unit: "次" },
-      { description: "孵化高级代理", target: 20, unit: "人" },
+      { description: "孵化高级渠道", target: 20, unit: "人" },
     ],
     privileges: ["Boss形象-矩阵高管", "小秘-全域操盘管家", "下级节点分润3%"],
     bossAppearance: {
@@ -714,7 +714,7 @@ export const getAbilityDescription = (role: WorkspaceRole): Record<keyof Ability
       learning: "营销技巧与销售话术学习",
       cognition: "客户需求洞察与市场分析",
       creativity: "营销创意与爆款内容制作",
-      leadership: "团队裂变与下级代理管理",
+      leadership: "团队裂变与下级渠道管理",
       organization: "客户资源管理与私域运营",
       execution: "销售转化与任务达成",
     },
@@ -744,14 +744,14 @@ export const getValueDescription = (role: WorkspaceRole): Record<keyof ValueMetr
       commercialization: "商品销售额与利润创造",
       supplyChain: "进货额度周转与库存优化",
       influence: "商品曝光度与品牌认知",
-      teamGrowth: "下级供应商发展与代理覆盖",
+      teamGrowth: "下级供应商发展与渠道商覆盖",
       executionPower: "发货速度与售后服务质量",
     },
     agent: {
       commercialization: "个人销售业绩与提成收益",
       supplyChain: "商品推广效率与复购率",
       influence: "社媒矩阵曝光与内容引流",
-      teamGrowth: "下级代理招募与团队裂变",
+      teamGrowth: "下级渠道招募与团队裂变",
       executionPower: "销售转化率与任务完成度",
     },
     saas: {

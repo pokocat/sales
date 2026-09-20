@@ -146,7 +146,7 @@ export function ApplicationList({ onApplicationSelect }: ApplicationListProps) {
     <div className="p-8">
       {/* 页面标题 */}
       <div className="mb-8">
-        <h1 className="text-3xl mb-2">代理申请审核中心</h1>
+        <h1 className="text-3xl mb-2">渠道申请审核中心</h1>
         <p className="text-gray-600">AI智能评分 · 快速审核</p>
       </div>
 

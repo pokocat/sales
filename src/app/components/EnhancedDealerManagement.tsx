@@ -37,7 +37,7 @@ export function EnhancedDealerManagement() {
       action: 'AI已评分'
     },
     {
-      title: '活跃代理',
+      title: '活跃渠道商',
       value: '247',
       subtitle: '+12 本月新增',
       icon: Users,
@@ -67,7 +67,7 @@ export function EnhancedDealerManagement() {
       id: '1',
       name: '张三',
       company: '北京科技有限公司',
-      type: '一级代理',
+      type: '一级渠道',
       aiScore: 95,
       creditScore: 'A+',
       experience: '5年',
@@ -81,7 +81,7 @@ export function EnhancedDealerManagement() {
       id: '2',
       name: '李四',
       company: '上海贸易公司',
-      type: '二级代理',
+      type: '二级渠道',
       aiScore: 88,
       creditScore: 'A',
       experience: '3年',
@@ -95,7 +95,7 @@ export function EnhancedDealerManagement() {
       id: '3',
       name: '王五',
       company: '广州商贸',
-      type: '一级代理',
+      type: '一级渠道',
       aiScore: 76,
       creditScore: 'B+',
       experience: '2年',
@@ -110,8 +110,8 @@ export function EnhancedDealerManagement() {
   const activeDealers = [
     {
       id: 'D001',
-      name: '华东区总代理',
-      level: '一级代理',
+      name: '华东区总渠道',
+      level: '一级渠道',
       members: 45,
       sales: '¥328,000',
       commission: '¥12,500',
@@ -121,8 +121,8 @@ export function EnhancedDealerManagement() {
     },
     {
       id: 'D002',
-      name: '华北区总代理',
-      level: '一级代理',
+      name: '华北区总渠道',
+      level: '一级渠道',
       members: 38,
       sales: '¥298,000',
       commission: '¥10,800',
@@ -132,8 +132,8 @@ export function EnhancedDealerManagement() {
     },
     {
       id: 'D003',
-      name: '华南区总代理',
-      level: '一级代理',
+      name: '华南区总渠道',
+      level: '一级渠道',
       members: 32,
       sales: '¥256,000',
       commission: '¥9,200',
@@ -143,8 +143,8 @@ export function EnhancedDealerManagement() {
     },
     {
       id: 'D004',
-      name: '西南区总代理',
-      level: '二级代理',
+      name: '西南区总渠道',
+      level: '二级渠道',
       members: 28,
       sales: '¥198,000',
       commission: '¥7,100',
@@ -172,7 +172,7 @@ export function EnhancedDealerManagement() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-bold text-gray-900">AI代理管理中心</h2>
+          <h2 className="text-3xl font-bold text-gray-900">AI渠道管理中心</h2>
           <p className="text-gray-600 mt-1">AI自动审核 · 智能分润 · 零人工成本</p>
         </div>
         <button className="group flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-teal-600 text-white font-semibold shadow-lg hover:shadow-xl transition-all">
@@ -328,7 +328,7 @@ export function EnhancedDealerManagement() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Users className="w-6 h-6 text-blue-600" />
-            <h3 className="text-xl font-bold text-gray-900">活跃代理</h3>
+            <h3 className="text-xl font-bold text-gray-900">活跃渠道商</h3>
           </div>
           
           <div className="flex items-center gap-3">
@@ -336,7 +336,7 @@ export function EnhancedDealerManagement() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
                 type="text"
-                placeholder="✨ AI智能搜索代理..."
+                placeholder="✨ AI智能搜索渠道商..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10 pr-4 py-2 rounded-xl border-2 border-purple-300 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 bg-gradient-to-r from-purple-50 to-blue-50 placeholder:text-purple-400"
@@ -353,7 +353,7 @@ export function EnhancedDealerManagement() {
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                  代理信息
+                  渠道商信息
                 </th>
                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                   级别

@@ -29,9 +29,9 @@ export function MiniAIConfigCenter({ onBack, initialTab = 'miniapp' }: { onBack:
 
   // States for SOP Tab
   const sopTasks = [
-    { id: '1', day: 1, time: '10:00', title: '新晋代理破冰', type: 'message', content: '恭喜加入！这是为您准备的新手起航指南，包含3个必看避坑视频。', target: 'Lv4 VIP创客' },
+    { id: '1', day: 1, time: '10:00', title: '新晋渠道商破冰', type: 'message', content: '恭喜加入！这是为您准备的新手起航指南，包含3个必看避坑视频。', target: 'Lv4 VIP创客' },
     { id: '2', day: 3, time: '14:30', title: '首单促活激励', type: 'commission', content: '发现您还未开单，限时24小时内首单佣金提升至20%！', target: 'Lv4 (未开单)' },
-    { id: '3', day: 7, time: '09:00', title: '周爆款素材', type: 'material', content: '本周转化率Top3的商品图文素材已生成，一键转发朋友圈即可锁粉。', target: '全量代理' },
+    { id: '3', day: 7, time: '09:00', title: '周爆款素材', type: 'material', content: '本周转化率Top3的商品图文素材已生成，一键转发朋友圈即可锁粉。', target: '全量渠道商' },
   ];
 
   // States for Wizard Tab
@@ -39,7 +39,7 @@ export function MiniAIConfigCenter({ onBack, initialTab = 'miniapp' }: { onBack:
 
   const tabs = [
     { id: 'miniapp', label: '页面装修', icon: Smartphone, color: 'text-[#CCFF00]', bg: 'bg-[#CCFF00]', border: 'border-[#CCFF00]' },
-    { id: 'agent', label: '代理模式', icon: Network, color: 'text-purple-400', bg: 'bg-purple-500', border: 'border-purple-500' },
+    { id: 'agent', label: '渠道模式', icon: Network, color: 'text-purple-400', bg: 'bg-purple-500', border: 'border-purple-500' },
     { id: 'sop', label: '操盘SOP', icon: CalendarDays, color: 'text-blue-400', bg: 'bg-blue-500', border: 'border-blue-500' },
     { id: 'wizard', label: '全局向导', icon: Rocket, color: 'text-orange-400', bg: 'bg-orange-500', border: 'border-orange-500' },
   ] as const;
@@ -166,7 +166,7 @@ export function MiniAIConfigCenter({ onBack, initialTab = 'miniapp' }: { onBack:
               </>
             )}
 
-            {/* === 2. 代理模式 (Agent) === */}
+            {/* === 2. 渠道模式 (Agent) === */}
             {activeTab === 'agent' && (
               <div className="space-y-6">
                 <div className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-2xl relative overflow-hidden">
@@ -236,7 +236,7 @@ export function MiniAIConfigCenter({ onBack, initialTab = 'miniapp' }: { onBack:
                     <CalendarDays className="w-4 h-4 text-blue-400" />
                     自动化执行引擎
                   </h3>
-                  <p className="text-[10px] text-gray-400">通过AI配置生命周期任务，实现代理及用户的自动促活与转化。</p>
+                  <p className="text-[10px] text-gray-400">通过AI配置生命周期任务，实现渠道商及用户的自动促活与转化。</p>
                 </div>
 
                 <div className="relative pl-6">
@@ -315,7 +315,7 @@ export function MiniAIConfigCenter({ onBack, initialTab = 'miniapp' }: { onBack:
                   <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider">系统初始化进度</h3>
                   {[
                     { step: 1, title: '底层商业架构', desc: '已构建 S2B2C 分布式节点' },
-                    { step: 2, title: '代理分润拓扑', desc: '已计算 4级 极差分润体系' },
+                    { step: 2, title: '渠道分润拓扑', desc: '已计算 4级 极差分润体系' },
                     { step: 3, title: '操盘SOP灵魂', desc: '已植入 12条 自动化动作' },
                     { step: 4, title: 'AI预演与发布', desc: '准备部署至现网环境' }
                   ].map((s) => (

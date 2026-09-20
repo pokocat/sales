@@ -42,14 +42,14 @@ export function ProductShareModal({ isOpen, onClose, product, userRole = "agent"
     { id: "preview", name: "商品预览链接", description: "仅供查看不可下单" },
   ];
 
-  // 分享给代理/下级的链接选项
+  // 分享给渠道商/下级的链接选项
   const agentLinks = userRole === "platform" ? [
-    { id: "agent-select", name: "代理选品链接", description: "代理查看并申请" },
+    { id: "agent-select", name: "渠道选品链接", description: "渠道商查看并申请" },
     { id: "auth-apply", name: "商品授权申请链接", description: "申请单个商品授权" },
     { id: "project-auth", name: "项目授权申请链接", description: "申请整个项目授权" },
-    { id: "recruit-poster", name: "招商海报", description: "代理招募宣传" },
+    { id: "recruit-poster", name: "招商海报", description: "渠道招募宣传" },
   ] : [
-    { id: "sub-agent-share", name: "分享给二级代理", description: "下级代理选品链接" },
+    { id: "sub-agent-share", name: "分享给二级渠道", description: "下级渠道选品链接" },
     { id: "auth-apply", name: "授权申请链接", description: "申请授权给下级" },
   ];
 
@@ -125,10 +125,10 @@ export function ProductShareModal({ isOpen, onClose, product, userRole = "agent"
                     </div>
                     <div className="flex-1">
                       <div className="text-[13px] font-bold text-black">
-                        分享给{userRole === "platform" ? "代理" : "下级代理"}
+                        分享给{userRole === "platform" ? "渠道商" : "下级渠道商"}
                       </div>
                       <div className="text-[10px] text-gray-500 mt-0.5">
-                        {userRole === "platform" ? "代理选品、授权申请链接" : "分享给二级代理"}
+                        {userRole === "platform" ? "渠道选品、授权申请链接" : "分享给二级渠道"}
                       </div>
                     </div>
                   </button>
@@ -196,7 +196,7 @@ export function ProductShareModal({ isOpen, onClose, product, userRole = "agent"
                   ))}
                 </div>
               ) : shareType === "agent" ? (
-                // 第二层：分享给代理/下级
+                // 第二层：分享给渠道商/下级
                 <div className="space-y-3">
                   <button
                     onClick={() => setShareType(null)}

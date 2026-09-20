@@ -95,7 +95,7 @@ export function ScoreDetailModal({ isOpen, onClose, productName, dimensionType, 
           color: 'emerald',
           items: [
             { label: '建议零售价', status: score >= 95 ? 'complete' : 'incomplete', description: '市场调研后的合理定价' },
-            { label: '代理价格', status: score >= 90 ? 'complete' : 'incomplete', description: '多级代理价格体系' },
+            { label: '渠道价格', status: score >= 90 ? 'complete' : 'incomplete', description: '多级渠道价格体系' },
             { label: '活动价格', status: score >= 85 ? 'complete' : 'incomplete', description: '促销活动价格方案' },
             { label: '利润分析', status: score >= 90 ? 'complete' : 'incomplete', description: '详细的利润空间计算' },
             { label: '竞品对比', status: score >= 80 ? 'complete' : 'incomplete', description: '与同类产品价格对比' },

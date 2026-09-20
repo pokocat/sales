@@ -1,0 +1,1 @@
+{"error":{"message":"模型 gpt-image-2 的价格尚未由管理员配置，暂时无法使用，请联系站点管理员开启该模型；Model gpt-image-2 has not been priced by the administrator yet. Please contact the site administrator to enable this model. (request id: 202609191254418423554268268d9d653b6czJo)","type":"new_api_error","param":"","code":"model_price_error"}}

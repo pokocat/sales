@@ -33,7 +33,7 @@ const productLines = [
     stats: [
       { label: "商品池", value: "128" },
       { label: "已上架", value: "46" },
-      { label: "授权代理", value: "1,286" },
+      { label: "授权渠道商", value: "1,286" },
     ],
   },
   {
@@ -55,7 +55,7 @@ const productLines = [
   {
     id: "knowledge",
     name: "知识付费线",
-    audience: "创业代理 / 会员成长",
+    audience: "创业渠道商 / 会员成长",
     demand: "交付、授权、分润和复购",
     forms: ["课程包", "会员包", "虚拟权益"],
     supply: ["自营上架", "独家授权", "平台CPS"],
@@ -74,8 +74,8 @@ const flow = [
   { title: "产品线规划", desc: "人群、需求、形态、供货、渠道、等级权益", icon: Target },
   { title: "商品池建档", desc: "审核通过后进入供品中心，不直接销售", icon: Package },
   { title: "平台选品", desc: "按产品线筛选商品，决定经营组合", icon: ShoppingBag },
-  { title: "上架配置", desc: "价格、佣金、代收、CPS链接、代理权限", icon: Settings },
-  { title: "授权销售", desc: "代理申请授权后选品、进货或推广", icon: ShieldCheck },
+  { title: "上架配置", desc: "价格、佣金、代收、CPS链接、经销权限", icon: Settings },
+  { title: "授权销售", desc: "渠道申请授权后选品、进货或推广", icon: ShieldCheck },
   { title: "履约结算", desc: "订单归因、履约切换、扣库存、分润提现", icon: Truck },
 ];
 
@@ -83,8 +83,8 @@ const quickActions = [
   { name: "商品审核", page: "product_audit", icon: CheckCircle2 },
   { name: "供品中心", page: "supply_center", icon: Package },
   { name: "选品上架", page: "platform_supply", icon: Store },
-  { name: "代理授权", page: "profit_config", icon: Users },
-  { name: "订单履约", page: "order_processing", icon: Truck },
+  { name: "渠道商授权", page: "profit_config", icon: Users },
+  { name: "订单管理", page: "platform_order_management", icon: Truck },
   { name: "结算复盘", page: "financial_settlement", icon: Wallet },
 ];
 

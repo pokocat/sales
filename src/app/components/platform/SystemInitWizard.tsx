@@ -66,7 +66,7 @@ export function SystemInitWizard({ onComplete }: SystemInitWizardProps) {
           </motion.div>
           <h1 className="text-3xl font-black text-white mb-3 tracking-wider">
             {step === 1 && "选择底层商业架构"}
-            {step === 2 && "构建代理分润拓扑"}
+            {step === 2 && "构建渠道分润拓扑"}
             {step === 3 && "注入操盘 SOP 灵魂"}
             {step === 4 && "AI 全局沙盘推演中..."}
           </h1>
@@ -92,7 +92,7 @@ export function SystemInitWizard({ onComplete }: SystemInitWizardProps) {
                 className="grid grid-cols-3 gap-6 w-full"
               >
                 {[
-                  { id: "s2b2c", title: "S2B2C 赋能模式", desc: "平台统一供货，赋能小B代理分销，掌控全盘供应链。", icon: Network, color: "text-[#CCFF00]", bg: "bg-[#CCFF00]/10", border: "border-[#CCFF00]" },
+                  { id: "s2b2c", title: "S2B2C 赋能模式", desc: "平台统一供货，赋能小B渠道商分销，掌控全盘供应链。", icon: Network, color: "text-[#CCFF00]", bg: "bg-[#CCFF00]/10", border: "border-[#CCFF00]" },
                   { id: "b2b2c", title: "B2B2C 平台模式", desc: "多商家入驻，平台抽佣，构建类似天猫/淘宝的超级生态。", icon: Globe, color: "text-purple-400", bg: "bg-purple-500/10", border: "border-purple-500" },
                   { id: "direct", title: "DTC 纯直销模式", desc: "品牌直达消费者，无中间环节，适合超级品牌私域运营。", icon: Zap, color: "text-blue-400", bg: "bg-blue-500/10", border: "border-blue-500" },
                 ].map(model => (
@@ -133,7 +133,7 @@ export function SystemInitWizard({ onComplete }: SystemInitWizardProps) {
                   
                   <div className="flex items-center justify-between mb-8 relative z-10">
                     <div>
-                      <h3 className="text-lg font-bold text-white mb-1">推荐代理分润架构</h3>
+                      <h3 className="text-lg font-bold text-white mb-1">推荐渠道分润架构</h3>
                       <p className="text-sm text-gray-400">基于 {selectedModel === 's2b2c' ? 'S2B2C' : '商业'} 模式为您生成的最佳实践</p>
                     </div>
                     <button className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-sm text-white transition-all flex items-center gap-2">
@@ -171,7 +171,7 @@ export function SystemInitWizard({ onComplete }: SystemInitWizardProps) {
                      <div className="flex items-center gap-4 bg-white/5 border border-white/10 p-4 rounded-xl ml-16">
                         <Network className="w-6 h-6 text-gray-400" />
                         <div className="flex-1">
-                           <h4 className="font-bold text-white">普通VIP代理</h4>
+                           <h4 className="font-bold text-white">普通VIP渠道商</h4>
                            <p className="text-xs text-gray-500 mt-1">直推分享佣金</p>
                         </div>
                         <div className="text-right">
@@ -197,7 +197,7 @@ export function SystemInitWizard({ onComplete }: SystemInitWizardProps) {
               >
                 {[
                   { id: "sop1", title: "🌟 新品上市连爆模型", desc: "7天预热+3天引爆+14天长尾。适合新SKU上架时的全网动员打法。", tasks: "包含 12 个自动化任务节点" },
-                  { id: "sop2", title: "💰 代理冲刺升级模型", desc: "每月最后5天启动，通过AI定点推送业绩差距与升降级预警，逼单成交。", tasks: "包含 5 个自动化任务节点" },
+                  { id: "sop2", title: "💰 渠道商冲刺升级模型", desc: "每月最后5天启动，通过AI定点推送业绩差距与升降级预警，逼单成交。", tasks: "包含 5 个自动化任务节点" },
                   { id: "sop3", title: "🎉 大促节日拉新模型", desc: "双11/618专属，侧重于素材裂变、红包雨发放与佣金临时翻倍。", tasks: "包含 24 个自动化任务节点" },
                   { id: "sop4", title: "自定义空白画板", desc: "从零开始自由绘制你的操盘时间轴。", tasks: "自由配置" },
                 ].map((sop, idx) => (
@@ -245,7 +245,7 @@ export function SystemInitWizard({ onComplete }: SystemInitWizardProps) {
                     <span className="text-[#CCFF00] font-mono">100%</span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-400">正在生成代理拓扑图...</span>
+                    <span className="text-gray-400">正在生成渠道商拓扑图...</span>
                     <span className="text-[#CCFF00] font-mono">100%</span>
                   </div>
                   <div className="flex items-center justify-between text-sm">

@@ -88,7 +88,7 @@ export const CodeManagement: React.FC = () => {
       status: 'used',
       createdAt: '2024-04-02 14:20:00',
       usedAt: '2024-04-05 16:30:00',
-      usedBy: '张伟（代理商）'
+      usedBy: '张伟（渠道商）'
     },
   ];
 

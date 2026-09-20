@@ -55,7 +55,7 @@ export function ProductDetailModal({
     { name: '详情页', score: 88, icon: FileText, color: 'indigo', items: ['展示图', '卖点图', '场景图', '成分图', '方法图', '故事图', '评价图', '保障图'] },
     { name: '朋友圈素材', score: 92, icon: MessageSquare, color: 'pink', items: ['种草文案', '促销文案', '使用心得'] },
     { name: '社群种草', score: 85, icon: Users, color: 'cyan', items: ['产品介绍', '成交话术', 'FAQ话术'] },
-    { name: '定价策略', score: 93, icon: DollarSign, color: 'green', items: ['成本价', '零售价', '代理价', '佣金设置'] },
+    { name: '定价策略', score: 93, icon: DollarSign, color: 'green', items: ['成本价', '零售价', '渠道价', '佣金设置'] },
     { name: '产品视频', score: 80, icon: Video, color: 'orange', items: ['展示视频', '教程视频', '直播脚本'] },
     { name: 'SKU信息', score: 87, icon: ShoppingCart, color: 'red', items: ['规格设置', '库存管理', '价格配置'] },
   ];
@@ -252,7 +252,7 @@ export function ProductDetailModal({
 
                   <div className="bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl shadow-lg p-6 text-white">
                     <div className="flex items-center justify-between mb-3">
-                      <p className="text-sm font-medium opacity-90">代理价格</p>
+                      <p className="text-sm font-medium opacity-90">渠道价格</p>
                       <Users className="w-5 h-5 opacity-70" />
                     </div>
                     <p className="text-3xl font-bold mb-1">¥{productData.agentPrice || 199}</p>
@@ -465,7 +465,7 @@ export function ProductDetailModal({
                       <span className="text-lg font-semibold text-green-600">¥{productData.price || 299}</span>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg border border-blue-200">
-                      <span className="text-sm text-blue-700">代理价格</span>
+                      <span className="text-sm text-blue-700">渠道价格</span>
                       <span className="text-lg font-semibold text-blue-600">¥{productData.agentPrice || 199}</span>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-orange-50 rounded-lg border border-orange-200">
@@ -480,21 +480,21 @@ export function ProductDetailModal({
                   <div className="space-y-4">
                     <div className="p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg border border-purple-200">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-purple-700">一级代理佣金</span>
+                        <span className="text-sm text-purple-700">一级渠道佣金</span>
                         <span className="text-xl font-semibold text-purple-600">15%</span>
                       </div>
                       <p className="text-xs text-purple-600">每单可得：¥{Math.round((productData.price || 299) * 0.15)}</p>
                     </div>
                     <div className="p-4 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-lg border border-blue-200">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-blue-700">二级代理佣金</span>
+                        <span className="text-sm text-blue-700">二级渠道佣金</span>
                         <span className="text-xl font-semibold text-blue-600">10%</span>
                       </div>
                       <p className="text-xs text-blue-600">每单可得：¥{Math.round((productData.price || 299) * 0.10)}</p>
                     </div>
                     <div className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-green-700">三级代理佣金</span>
+                        <span className="text-sm text-green-700">三级渠道佣金</span>
                         <span className="text-xl font-semibold text-green-600">5%</span>
                       </div>
                       <p className="text-xs text-green-600">每单可得：¥{Math.round((productData.price || 299) * 0.05)}</p>

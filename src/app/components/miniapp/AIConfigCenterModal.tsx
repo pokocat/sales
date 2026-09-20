@@ -34,9 +34,9 @@ export function AIConfigCenterModal({ onClose, previewComponent }: AIConfigCente
 
   // --- SOP States ---
   const [sopTasks, setSopTasks] = useState([
-    { id: "1", day: 1, time: "10:00", title: "首发预热宣发", type: "material", target: "所有代理", content: "下发悬念海报" },
+    { id: "1", day: 1, time: "10:00", title: "首发预热宣发", type: "material", target: "所有渠道商", content: "下发悬念海报" },
     { id: "2", day: 2, time: "14:00", title: "内部剧透", type: "message", target: "合伙人", content: "评测话术" },
-    { id: "3", day: 3, time: "20:00", title: "正式开售", type: "commission", target: "所有代理", content: "佣金限时翻倍" },
+    { id: "3", day: 3, time: "20:00", title: "正式开售", type: "commission", target: "所有渠道商", content: "佣金限时翻倍" },
   ]);
   const [activeSopId, setActiveSopId] = useState("3");
 
@@ -112,7 +112,7 @@ export function AIConfigCenterModal({ onClose, previewComponent }: AIConfigCente
                 }`}
               >
                 <Network className="w-4 h-4" />
-                代理模式
+                渠道模式
               </button>
               <button
                 onClick={() => setActiveDimension('sop')}
@@ -222,7 +222,7 @@ export function AIConfigCenterModal({ onClose, previewComponent }: AIConfigCente
                 <div className="p-4 border-b border-purple-500/20">
                   <h3 className="font-bold text-white mb-1 flex items-center gap-2">
                     <div className="w-1 h-4 bg-purple-500 rounded-full"></div>
-                    代理层级拓扑
+                    渠道层级拓扑
                   </h3>
                   <p className="text-xs text-gray-400">切换身份预览其手机端工作台</p>
                 </div>
@@ -314,7 +314,7 @@ export function AIConfigCenterModal({ onClose, previewComponent }: AIConfigCente
                 <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
                   {[
                     { step: 1, title: '底层商业架构', desc: 'S2B2C / B2B2C' },
-                    { step: 2, title: '代理分润拓扑', desc: '层级与利益分配' },
+                    { step: 2, title: '渠道分润拓扑', desc: '层级与利益分配' },
                     { step: 3, title: '操盘SOP灵魂', desc: '注入自动化引擎' },
                     { step: 4, title: 'AI预演与发布', desc: '模拟收益并上线' }
                   ].map((s) => (
@@ -562,7 +562,7 @@ export function AIConfigCenterModal({ onClose, previewComponent }: AIConfigCente
                              <Network className="w-10 h-10 text-purple-400 z-10" />
                              <div className="absolute inset-0 border-2 border-purple-400 rounded-2xl animate-[ping_2s_infinite]"></div>
                            </div>
-                           <h3 className="text-xl font-black text-white mb-2">代理利润分发</h3>
+                           <h3 className="text-xl font-black text-white mb-2">渠道商利润分发</h3>
                            <p className="text-sm text-gray-400 leading-relaxed">正在构建树状分润拓扑图，并自动计算极差算法...</p>
                          </motion.div>
                       )}

@@ -194,7 +194,7 @@ export function DeliveryOrderDemo() {
               <Package className="w-5 h-5 text-white rotate-45" />
             </button>
           </div>
-          <OrderList agentName="代理001" />
+          <OrderList agentName="渠道商001" />
         </div>
       )}
     </div>

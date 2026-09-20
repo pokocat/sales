@@ -27,8 +27,8 @@ export function FeatureCards() {
       features: ["AI自动填充", "素材自动生成", "零人工干预"]
     },
     {
-      title: "AI代理管理",
-      description: "AI自动审核代理申请，智能分配权限，自动计算分润，无需人工管理",
+      title: "AI渠道管理",
+      description: "AI自动审核渠道申请，智能分配权限，自动计算分润，无需人工管理",
       icon: Bot,
       image: "https://images.unsplash.com/photo-1666302707255-13651d539be5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHwzRCUyMGFic3RyYWN0JTIwZ2VvbWV0cmljfGVufDF8fHx8MTc2NDYyODE0NXww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
       gradient: "from-blue-500 to-teal-500",

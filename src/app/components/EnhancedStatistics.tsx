@@ -43,7 +43,7 @@ export function EnhancedStatistics() {
       chartData: [120, 145, 132, 178, 165, 198, 185, 225, 212, 248, 235, 267]
     },
     {
-      title: '活跃代理',
+      title: '活跃渠道商',
       value: '247',
       change: '+12.5%',
       trend: 'up',
@@ -135,8 +135,8 @@ export function EnhancedStatistics() {
 
   const topDealers = [
     {
-      name: '华东区总代理',
-      level: '一级代理',
+      name: '华东区总渠道',
+      level: '一级渠道',
       sales: '¥328,000',
       orders: 1847,
       members: 45,
@@ -144,8 +144,8 @@ export function EnhancedStatistics() {
       growth: '+35%'
     },
     {
-      name: '华北区总代理',
-      level: '一级代理',
+      name: '华北区总渠道',
+      level: '一级渠道',
       sales: '¥298,000',
       orders: 1623,
       members: 38,
@@ -153,8 +153,8 @@ export function EnhancedStatistics() {
       growth: '+28%'
     },
     {
-      name: '华南区总代理',
-      level: '一级代理',
+      name: '华南区总渠道',
+      level: '一级渠道',
       sales: '¥256,000',
       orders: 1456,
       members: 32,
@@ -162,8 +162,8 @@ export function EnhancedStatistics() {
       growth: '+22%'
     },
     {
-      name: '西南区总代理',
-      level: '二级代理',
+      name: '西南区总渠道',
+      level: '二级渠道',
       sales: '¥198,000',
       orders: 1145,
       members: 28,
@@ -199,8 +199,8 @@ export function EnhancedStatistics() {
     },
     {
       type: 'dealer',
-      title: '代理发展建议',
-      content: '华中地区潜力大，建议招募2-3个核心代理',
+      title: '渠道发展建议',
+      content: '华中地区潜力大，建议招募2-3个核心渠道',
       priority: 'medium',
       icon: Users,
       color: 'blue'
@@ -435,7 +435,7 @@ export function EnhancedStatistics() {
         {/* Top Dealers */}
         <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 border border-gray-200 shadow-lg">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-bold text-gray-900">优秀代理 TOP 4</h3>
+            <h3 className="text-xl font-bold text-gray-900">优秀渠道商 TOP 4</h3>
             <Users className="w-5 h-5 text-blue-600" />
           </div>
 

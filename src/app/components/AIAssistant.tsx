@@ -28,12 +28,12 @@ export function AIAssistant({ onBack }: AIAssistantProps) {
   const [inputValue, setInputValue] = useState('');
 
   const quickQuestions = [
-    '如何提升代理商积极性？',
+    '如何提升渠道商积极性？',
     '库存周转率低怎么办？',
     '如何制定有效的促销策略？',
     '新产品如何快速打开市场？',
     '如何提高复购率？',
-    '代理商培训应该讲什么？',
+    '渠道商培训应该讲什么？',
   ];
 
   const handleSend = () => {
@@ -62,13 +62,13 @@ export function AIAssistant({ onBack }: AIAssistantProps) {
   };
 
   const generateResponse = (question: string): string => {
-    if (question.includes('代理') || question.includes('积极性')) {
-      return `关于提升代理商积极性，我有以下建议：
+    if (question.includes('渠道商') || question.includes('积极性')) {
+      return `关于提升渠道商积极性，我有以下建议：
 
 **1. 激励机制优化**
 - 设置阶梯式返点：销售额越高，返点比例越高
 - 月度/季度奖励：超额完成目标给予额外奖励
-- 新品首发权：优秀代理商优先获得新品代理权
+- 新品首发权：优秀渠道商优先获得新品经销权
 
 **2. 培训支持**
 - 定期组织产品知识培训
@@ -77,14 +77,14 @@ export function AIAssistant({ onBack }: AIAssistantProps) {
 
 **3. 区域保护**
 - 严格的区域划分，避免价格冲突
-- 保护代理商的市场权益
+- 保护渠道商的市场权益
 
 **4. 情感维系**
 - 定期拜访和沟通
 - 节日问候和关怀
-- 组织代理商交流活动
+- 组织渠道商交流活动
 
-建议每季度评估一次代理商满意度，及时调整策略。`;
+建议每季度评估一次渠道商满意度，及时调整策略。`;
     }
 
     if (question.includes('库存') || question.includes('周转')) {
@@ -93,7 +93,7 @@ export function AIAssistant({ onBack }: AIAssistantProps) {
 **1. 促销清库**
 - 针对滞销产品设计限时优惠活动
 - 买赠活动：搭配滞销品和畅销品
-- 代理商激励：清库产品提高返点
+- 渠道商激励：清库产品提高返点
 
 **2. 数据分析**
 - 分析哪些产品周转慢
@@ -102,7 +102,7 @@ export function AIAssistant({ onBack }: AIAssistantProps) {
 
 **3. 灵活调配**
 - 区域间库存调拨，将库存转移到需求旺盛区域
-- 考虑退换货政策，帮助代理商减轻压力
+- 考虑退换货政策，帮助渠道商减轻压力
 
 **4. 预测优化**
 - 使用AI销售预测，更准确地规划库存
@@ -238,7 +238,7 @@ export function AIAssistant({ onBack }: AIAssistantProps) {
             <div className="p-4 bg-blue-50 rounded-lg">
               <h4 className="text-blue-900 mb-2">运营策略咨询</h4>
               <p className="text-sm text-blue-700">
-                提供代理商管理、产品运营、市场拓展等方面的专业建议
+                提供渠道商管理、产品运营、市场拓展等方面的专业建议
               </p>
             </div>
             <div className="p-4 bg-purple-50 rounded-lg">

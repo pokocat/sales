@@ -141,13 +141,13 @@ export function MultiRoleSupplyChainHub({ currentIdentity = 'super-eco' }: Multi
       description: '管理您的平台供应链，选择SAAS供应商',
       stats: [
         { title: '平台GMV', value: '¥2.3M', subtitle: '平台交易额', icon: TrendingUp },
-        { title: '代理商', value: '234', subtitle: '平台代理', icon: Users },
+        { title: '渠道商', value: '234', subtitle: '平台渠道商', icon: Users },
         { title: '平台订单', value: '5.6K', subtitle: '本平台订单', icon: ShoppingCart },
         { title: '在售产品', value: '892', subtitle: 'SKU数量', icon: Package },
       ],
       features: [
         '从SAAS选品',
-        '管理代理体系',
+        '管理渠道体系',
         '查看销售数据',
         '库存预警提醒',
         '订单自动处理',

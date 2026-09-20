@@ -733,8 +733,8 @@ export function ProductCardForSelection({
                           </div>
                           <div className="space-y-0.5">
                             <div className="text-gray-700 text-[10px] mb-0.5">线下渠道</div>
-                            <div className="text-gray-600 text-[10px]">一级代理: 30%</div>
-                            <div className="text-gray-600 text-[10px]">二级代理: 20%</div>
+                            <div className="text-gray-600 text-[10px]">一级渠道: 30%</div>
+                            <div className="text-gray-600 text-[10px]">二级渠道: 20%</div>
                             <div className="text-gray-600 text-[10px]">终端零售: 40%</div>
                           </div>
                         </div>
@@ -1057,8 +1057,8 @@ export function ProductCardForSelection({
                         <div>
                           <p className="font-semibold text-gray-700 mb-2">线下渠道</p>
                           <ul className="space-y-1">
-                            <li>一级代理：30%利润</li>
-                            <li>二级代理：20%利润</li>
+                            <li>一级渠道：30%利润</li>
+                            <li>二级渠道：20%利润</li>
                             <li>终端零售：40%利润</li>
                           </ul>
                         </div>

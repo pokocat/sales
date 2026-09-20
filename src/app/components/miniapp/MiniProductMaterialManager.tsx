@@ -1,4 +1,4 @@
-// 商品营销素材管理页面 - 混合模式（供应商/平台/代理协同）
+// 商品营销素材管理页面 - 混合模式（供应商/平台/渠道商协同）
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -164,7 +164,7 @@ export function MiniProductMaterialManager({
       status: "approved",
       downloads: 89,
       views: 145,
-      tags: ["培训", "代理"],
+      tags: ["培训", "渠道商"],
     },
     {
       id: "M005",
@@ -256,7 +256,7 @@ export function MiniProductMaterialManager({
     const badges = {
       supplier: { text: "供应商", color: "bg-blue-500" },
       platform: { text: "平台", color: "bg-purple-500" },
-      agent: { text: "代理", color: "bg-green-500" },
+      agent: { text: "渠道商", color: "bg-green-500" },
     };
     const badge = badges[uploadBy as keyof typeof badges];
     return (

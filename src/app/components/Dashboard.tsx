@@ -42,17 +42,17 @@ export function Dashboard() {
   ];
 
   const recentOrders = [
-    { id: 'ORD-001', dealer: '华东区代理商A', amount: '¥45,600', status: '已发货', date: '2025-11-10' },
-    { id: 'ORD-002', dealer: '华北区代理商B', amount: '¥32,800', status: '处理中', date: '2025-11-11' },
-    { id: 'ORD-003', dealer: '华南区代理商C', amount: '¥58,200', status: '已完成', date: '2025-11-09' },
-    { id: 'ORD-004', dealer: '西南区代理商D', amount: '¥28,500', status: '待审核', date: '2025-11-12' },
+    { id: 'ORD-001', dealer: '华东区渠道商A', amount: '¥45,600', status: '已发货', date: '2025-11-10' },
+    { id: 'ORD-002', dealer: '华北区渠道商B', amount: '¥32,800', status: '处理中', date: '2025-11-11' },
+    { id: 'ORD-003', dealer: '华南区渠道商C', amount: '¥58,200', status: '已完成', date: '2025-11-09' },
+    { id: 'ORD-004', dealer: '西南区渠道商D', amount: '¥28,500', status: '待审核', date: '2025-11-12' },
   ];
 
   const topDealers = [
-    { name: '华东区代理商A', sales: '¥328,000', orders: 45, growth: '+15%' },
-    { name: '华北区代理商B', sales: '¥298,000', orders: 38, growth: '+12%' },
-    { name: '华南区代理商C', sales: '¥256,000', orders: 32, growth: '+8%' },
-    { name: '西南区代理商D', sales: '¥198,000', orders: 28, growth: '+5%' },
+    { name: '华东区渠道商A', sales: '¥328,000', orders: 45, growth: '+15%' },
+    { name: '华北区渠道商B', sales: '¥298,000', orders: 38, growth: '+12%' },
+    { name: '华南区渠道商C', sales: '¥256,000', orders: 32, growth: '+8%' },
+    { name: '西南区渠道商D', sales: '¥198,000', orders: 28, growth: '+5%' },
   ];
 
   return (
@@ -62,7 +62,7 @@ export function Dashboard() {
         <p className="text-gray-600 mt-1">实时业务指标统计</p>
       </div>
 
-      {/* 代理系统管理快捷入口 - 新增 */}
+      {/* 渠道商系统管理快捷入口 - 新增 */}
       <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 rounded-xl shadow-lg overflow-hidden">
         <div className="p-6 text-white rounded-[2px]">
           <div className="flex items-start justify-between">
@@ -71,7 +71,7 @@ export function Dashboard() {
                 <GitBranch className="w-6 h-6" />
                 <span className="px-2 py-1 bg-white/20 backdrop-blur-sm rounded-full text-xs">NEW</span>
               </div>
-              <h3 className="text-2xl mb-2">代理系统管理中心</h3>
+              <h3 className="text-2xl mb-2">渠道商系统管理中心</h3>
               <p className="text-white/90 mb-4">
                 AI驱动的多层级SAAS生态系统，智能审核、系统配置、关系管理一站式解决方案
               </p>

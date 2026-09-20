@@ -10,7 +10,7 @@ export function Navigation({ activeSection, setActiveSection }: NavigationProps)
   const navItems = [
     { id: "home", label: "首页", icon: Home },
     { id: "products", label: "AI上货", icon: Zap },
-    { id: "dealers", label: "代理", icon: Users },
+    { id: "dealers", label: "渠道商", icon: Users },
     { id: "orders", label: "订单", icon: ShoppingCart },
     { id: "analytics", label: "数据", icon: BarChart3 },
   ];

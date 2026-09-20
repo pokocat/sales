@@ -540,7 +540,7 @@ export function ProductDetailPage({
                   <p className="text-2xl font-bold text-blue-600">¥{product.pricing.retailPrice}</p>
                 </div>
                 <div className="p-4 bg-green-50 rounded-lg border border-green-200">
-                  <p className="text-xs text-green-600 mb-1">代理价格</p>
+                  <p className="text-xs text-green-600 mb-1">渠道价格</p>
                   <p className="text-2xl font-bold text-green-600">¥{product.pricing.agentPrice}</p>
                 </div>
                 <div className="p-4 bg-orange-50 rounded-lg border border-orange-200">
@@ -582,15 +582,15 @@ export function ProductDetailPage({
                 <h3 className="text-sm font-semibold text-gray-900 mb-3">分销佣金</h3>
                 <div className="grid grid-cols-3 gap-4">
                   <div className="p-4 bg-yellow-50 rounded-lg border border-yellow-200 text-center">
-                    <p className="text-xs text-gray-500 mb-1">一级代理</p>
+                    <p className="text-xs text-gray-500 mb-1">一级渠道</p>
                     <p className="text-2xl font-bold text-yellow-600">{product.pricing.commission.level1}</p>
                   </div>
                   <div className="p-4 bg-yellow-50 rounded-lg border border-yellow-200 text-center">
-                    <p className="text-xs text-gray-500 mb-1">二级代理</p>
+                    <p className="text-xs text-gray-500 mb-1">二级渠道</p>
                     <p className="text-2xl font-bold text-yellow-600">{product.pricing.commission.level2}</p>
                   </div>
                   <div className="p-4 bg-yellow-50 rounded-lg border border-yellow-200 text-center">
-                    <p className="text-xs text-gray-500 mb-1">三级代理</p>
+                    <p className="text-xs text-gray-500 mb-1">三级渠道</p>
                     <p className="text-2xl font-bold text-yellow-600">{product.pricing.commission.level3}</p>
                   </div>
                 </div>

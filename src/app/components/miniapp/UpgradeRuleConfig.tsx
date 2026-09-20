@@ -16,9 +16,9 @@ interface UpgradeCondition {
   enableActiveCycle: boolean;
   enableRiskClear: boolean;   // 风控状态：无严重违规
   
-  // 团队维度 - 代理数
-  directAgents: number;       // 直属下级代理数
-  teamTotalAgents: number;    // 团队总代理数
+  // 团队维度 - 渠道商数
+  directAgents: number;       // 直属下级渠道商数
+  teamTotalAgents: number;    // 团队总渠道数
   enableDirectAgents: boolean;
   enableTeamTotalAgents: boolean;
   
@@ -676,10 +676,10 @@ export function UpgradeRuleConfigModal({
                       </div>
                       
                       <div className="grid grid-cols-2 gap-1">
-                        {/* 直属下级代理数 */}
+                        {/* 直属下级渠道商数 */}
                         {condition.enableDirectAgents && (
                           <CompactConditionField
-                            label="直属下级代理"
+                            label="直属下级渠道商"
                             value={condition.directAgents}
                             unit="个"
                             min={0}
@@ -690,17 +690,17 @@ export function UpgradeRuleConfigModal({
                               })
                             }
                             onRemove={() =>
-                              requestRemoveCondition(levelIndex, '直属下级代理', {
+                              requestRemoveCondition(levelIndex, '直属下级渠道商', {
                                 enableDirectAgents: false,
                               })
                             }
                           />
                         )}
 
-                        {/* 团队总代理数 */}
+                        {/* 团队总渠道数 */}
                         {condition.enableTeamTotalAgents && (
                           <CompactConditionField
-                            label="团队总代理"
+                            label="团队总渠道"
                             value={condition.teamTotalAgents}
                             unit="个"
                             min={0}
@@ -711,7 +711,7 @@ export function UpgradeRuleConfigModal({
                               })
                             }
                             onRemove={() =>
-                              requestRemoveCondition(levelIndex, '团队总代理', {
+                              requestRemoveCondition(levelIndex, '团队总渠道', {
                                 enableTeamTotalAgents: false,
                               })
                             }
@@ -867,7 +867,7 @@ export function UpgradeRuleConfigModal({
                       )}
                       {!condition.enableTeamTotalAgents && (
                         <AddConditionButton
-                          label="团队代理"
+                          label="团队渠道商"
                           onClick={() => updateCondition(levelIndex, { enableTeamTotalAgents: true })}
                         />
                       )}

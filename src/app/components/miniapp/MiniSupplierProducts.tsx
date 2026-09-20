@@ -81,7 +81,7 @@ const initialProducts: Product[] = [
     updatedAt: '今日 10:28',
     platformLinks: [
       { channel: '平台小店', status: '在售', sales: 28 },
-      { channel: '代理选品池', status: '在售', sales: 17 },
+      { channel: '渠道选品池', status: '在售', sales: 17 },
       { channel: '快团团', status: '待审核', sales: 0 },
     ],
     stockRecords: [
@@ -115,7 +115,7 @@ const initialProducts: Product[] = [
     updatedAt: '昨日 18:12',
     platformLinks: [
       { channel: '平台小店', status: '在售', sales: 19 },
-      { channel: '代理选品池', status: '在售', sales: 9 },
+      { channel: '渠道选品池', status: '在售', sales: 9 },
     ],
     stockRecords: [
       { type: '锁定', quantity: 8, time: '今日 11:02' },

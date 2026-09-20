@@ -275,12 +275,12 @@ const profitMethods: ProfitMethodConfig[] = [
     name: '服务费分润',
     icon: '💳',
     description: '对订单服务费/手续费分润',
-    example: '订单手续费3%，分给代理50%',
+    example: '订单手续费3%，分给渠道商50%',
     calculation: '服务费维度',
     complexity: 2,
     configFields: [
       { label: '订单手续费', key: 'serviceFee', type: 'percentage', unit: '%', placeholder: '3' },
-      { label: '代理分润比例', key: 'agentRate', type: 'percentage', unit: '%', placeholder: '50' }
+      { label: '渠道分润比例', key: 'agentRate', type: 'percentage', unit: '%', placeholder: '50' }
     ]
   },
   {
@@ -337,7 +337,7 @@ const templates: Template[] = [
     id: 'standard',
     name: '标准模式',
     icon: '📦',
-    description: '公司3级 + 代理2级，固定比例分润',
+    description: '公司3级 + 渠道商2级，固定比例分润',
     badge: '推荐',
     category: 'basic',
     levels: [
@@ -489,7 +489,7 @@ const templates: Template[] = [
     levels: [
       { id: '3', name: '省级合伙人', minRevenue: 1000000, commissionRate: 12, roleCategory: 'company', upgradeCondition: '省级独家', iconName: 'Crown', profitMethod: 'regional_dividend', methodConfig: { region: '省', poolRate: 25, rankWeight: 10 } },
       { id: '2', name: '市级合伙人', minRevenue: 500000, commissionRate: 10, roleCategory: 'company', upgradeCondition: '市级独家', iconName: 'Star', profitMethod: 'regional_dividend', methodConfig: { region: '市', poolRate: 20, rankWeight: 8 } },
-      { id: '1', name: '区级合伙人', minRevenue: 100000, commissionRate: 8, roleCategory: 'agent', upgradeCondition: '区级代理', iconName: 'MapPin', profitMethod: 'regional_dividend', methodConfig: { region: '区', poolRate: 15, rankWeight: 5 } }
+      { id: '1', name: '区级合伙人', minRevenue: 100000, commissionRate: 8, roleCategory: 'agent', upgradeCondition: '区级渠道', iconName: 'MapPin', profitMethod: 'regional_dividend', methodConfig: { region: '区', poolRate: 15, rankWeight: 5 } }
     ]
   },
   // 零售类
@@ -502,9 +502,9 @@ const templates: Template[] = [
     category: 'retail',
     levels: [
       { id: '4', name: '创始合伙人', minRevenue: 500000, commissionRate: 50, roleCategory: 'company', upgradeCondition: '拿货5折，卖原价赚50%', iconName: 'Crown', profitMethod: 'tier_difference', methodConfig: { myDiscount: 50, subDiscount: 60 } },
-      { id: '3', name: '核心代理', minRevenue: 200000, commissionRate: 40, roleCategory: 'company', upgradeCondition: '拿货6折，卖原价赚40%', iconName: 'Star', profitMethod: 'tier_difference', methodConfig: { myDiscount: 60, subDiscount: 70 } },
-      { id: '2', name: '高级代理', minRevenue: 50000, commissionRate: 30, roleCategory: 'agent', upgradeCondition: '拿货7折，卖原价赚30%', iconName: 'Award', profitMethod: 'tier_difference', methodConfig: { myDiscount: 70, subDiscount: 80 } },
-      { id: '1', name: '普通代理', minRevenue: 0, commissionRate: 20, roleCategory: 'agent', upgradeCondition: '拿货8折，卖原价赚20%', iconName: 'Users', profitMethod: 'tier_difference', methodConfig: { myDiscount: 80, subDiscount: 90 } }
+      { id: '3', name: '核心渠道', minRevenue: 200000, commissionRate: 40, roleCategory: 'company', upgradeCondition: '拿货6折，卖原价赚40%', iconName: 'Star', profitMethod: 'tier_difference', methodConfig: { myDiscount: 60, subDiscount: 70 } },
+      { id: '2', name: '高级渠道', minRevenue: 50000, commissionRate: 30, roleCategory: 'agent', upgradeCondition: '拿货7折，卖原价赚30%', iconName: 'Award', profitMethod: 'tier_difference', methodConfig: { myDiscount: 70, subDiscount: 80 } },
+      { id: '1', name: '普通渠道', minRevenue: 0, commissionRate: 20, roleCategory: 'agent', upgradeCondition: '拿货8折，卖原价赚20%', iconName: 'Users', profitMethod: 'tier_difference', methodConfig: { myDiscount: 80, subDiscount: 90 } }
     ]
   },
   {
@@ -972,7 +972,7 @@ export function MiniProfitConfig({
                                         <div className={`text-[9px] font-medium ${
                                           level.roleCategory === 'company' ? 'text-orange-600' : 'text-blue-600'
                                         }`}>
-                                          {level.roleCategory === 'company' ? '公司' : '代理'}
+                                          {level.roleCategory === 'company' ? '公司' : '渠道商'}
                                         </div>
                                       </div>
                                     </label>
@@ -1120,7 +1120,7 @@ export function MiniProfitConfig({
             >
               <div className="flex items-center gap-2">
                 <Briefcase className="w-4 h-4" />
-                <span className="font-black text-sm">代理角色</span>
+                <span className="font-black text-sm">渠道商角色</span>
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                   activeTab === 'agent' 
                     ? 'bg-[#CCFF00]/20 text-[#CCFF00]' 
@@ -1132,7 +1132,7 @@ export function MiniProfitConfig({
               <span className={`text-[9px] ${
                 activeTab === 'agent' ? 'text-[#CCFF00]/70' : 'text-gray-400'
               }`}>
-                推广代理，负责市场拓展
+                推广渠道商，负责市场拓展
               </span>
             </button>
           </div>
@@ -1152,10 +1152,10 @@ export function MiniProfitConfig({
                 )}
               </div>
               <h3 className="font-bold text-gray-900 text-base mb-2">
-                暂无{activeTab === 'company' ? '公司' : '代理'}角色配置
+                暂无{activeTab === 'company' ? '公司' : '渠道商'}角色配置
               </h3>
               <p className="text-sm text-gray-500 mb-5">
-                点击下方按钮添加第一个{activeTab === 'company' ? '公司' : '代理'}等级
+                点击下方按钮添加第一个{activeTab === 'company' ? '公司' : '渠道商'}等级
               </p>
               <button
                 onClick={handleAddLevel}
@@ -1451,7 +1451,7 @@ export function MiniProfitConfig({
                                 ? 'bg-orange-100 text-orange-600' 
                                 : 'bg-blue-100 text-blue-600'
                             }`}>
-                              {level.roleCategory === 'company' ? '公司' : '代理'}
+                              {level.roleCategory === 'company' ? '公司' : '渠道商'}
                             </span>
                           </div>
                           <div className="flex items-center gap-3 text-xs text-gray-500">
@@ -1733,7 +1733,7 @@ export function MiniProfitConfig({
                           <span className="font-black text-gray-900">
                             共 {template.levels.length} 级 |
                             公司 {template.levels.filter(l => l.roleCategory === 'company').length} 级 |
-                            代理 {template.levels.filter(l => l.roleCategory === 'agent').length} 级
+                            渠道商 {template.levels.filter(l => l.roleCategory === 'agent').length} 级
                           </span>
                         </div>
                         <div className="space-y-1.5">
@@ -1802,7 +1802,7 @@ export function MiniProfitConfig({
                       <p className="text-[11px] text-[#CCFF00]/80 leading-relaxed">
                         当前配置：<span className="font-black text-[#CCFF00]">共 {levels.length} 级</span>（
                         公司 {levels.filter(l => l.roleCategory === 'company').length} 级 |
-                        代理 {levels.filter(l => l.roleCategory === 'agent').length} 级）
+                        渠道商 {levels.filter(l => l.roleCategory === 'agent').length} 级）
                       </p>
                     </div>
                     <button

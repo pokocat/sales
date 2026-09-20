@@ -286,7 +286,7 @@ export function OrderDetail({ open, onClose, order }: OrderDetailProps) {
                       <div className="p-2.5 bg-black/30 rounded-lg">
                         <div className="flex items-center gap-2 mb-1">
                           <MapPin className="w-3.5 h-3.5 text-blue-400" />
-                          <span className="text-[11px] text-gray-400">代理地址</span>
+                          <span className="text-[11px] text-gray-400">渠道商地址</span>
                         </div>
                         <div className="text-white text-[13px] leading-relaxed">
                           {order.agentAddress}

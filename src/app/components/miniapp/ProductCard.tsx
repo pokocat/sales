@@ -582,7 +582,7 @@ export function ProductCard({
   const stockData = getStockData();
   const priceData = getPriceData();
   // ====== 平台身份门禁：平台是「发布者/补货者」不是「推广赚佣者」 ======
-  // 所有代理专属 UI（CPS推广赚佣按钮、CpsPromotionDialog、入口路由选择）在这里统一判断
+  // 所有渠道商专属 UI（CPS推广赚佣按钮、CpsPromotionDialog、入口路由选择）在这里统一判断
   const isPlatformRole = role === 'platform';
   const hasCps = Boolean(
     product.productType === 'cps' ||
@@ -2261,7 +2261,7 @@ export function ProductCard({
                       <ClipboardList className={`w-3.5 h-3.5 stroke-[1.5] ${isInList ? 'text-black fill-[#CCFF00]' : 'text-gray-400'}`} />
                     </button>
 
-                    {/* CPS-only 商品：平台端 → 显示「上架配置」；代理端 → 显示「推广赚佣」 */}
+                    {/* CPS-only 商品：平台端 → 显示「上架配置」；渠道端 → 显示「推广赚佣」 */}
                     {isPureCps && !isAuthBlocked && (
                       isPlatformRole ? (
                         <button
@@ -2468,7 +2468,7 @@ export function ProductCard({
                         <div className="flex items-center gap-1">
                           <span className="text-[8px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 font-bold">
                             {record.orderType === 'procurement' ? '进货订单' :
-                             record.orderType === 'agent' ? '代理订单' : '客户订单'}
+                             record.orderType === 'agent' ? '渠道订单' : '客户订单'}
                           </span>
                           <ChevronDown className="w-3 h-3 text-gray-400 -rotate-90 flex-shrink-0" />
                         </div>
@@ -2487,7 +2487,7 @@ export function ProductCard({
                             <span className="text-gray-500">
                               {record.addressType === 'cloud' ? '云仓' :
                                record.addressType === 'physical' ? '实体仓' :
-                               record.addressType === 'agent' ? '代理' : '客户'}:
+                               record.addressType === 'agent' ? '渠道商' : '客户'}:
                             </span>
                             <span className="text-gray-700 font-medium truncate max-w-[100px]">
                               {record.recipientName}
@@ -2812,7 +2812,7 @@ export function ProductCard({
         }}
       />
 
-      {/* CPS 推广 Dialog：平台身份是发布者不做代理推广 → 强制不挂载 */}
+      {/* CPS 推广 Dialog：平台身份是发布者不做渠道商推广 → 强制不挂载 */}
       {!isPlatformRole && (
         <CpsPromotionDialog
           open={isCpsPromotionDialogOpen}

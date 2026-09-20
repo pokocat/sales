@@ -41,7 +41,7 @@ export function AccountSwitcher({ currentAccount, onAccountChange }: AccountSwit
       id: '3',
       name: '李四',
       role: 'platform-admin',
-      company: '深圳优选代理',
+      company: '深圳优选渠道商',
       avatar: 'L',
       permissions: ['product-manage', 'order-manage', 'data-view'],
     },

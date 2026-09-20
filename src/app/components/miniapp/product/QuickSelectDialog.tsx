@@ -93,7 +93,7 @@ const SKU_OPTIONS = [
 ];
 /** 规则③：批发价无起量门槛，1件也是批发价
  *  - 平台身份（大批量采货）：min=1（允许 1 件试采）
- *  - 代理身份（传统小B）：min=10（保持原有 10 件起批）
+ *  - 渠道身份（传统小B）：min=10（保持原有 10 件起批）
  *  - CPS 模式：不锁起订（min=0，纯推广单数）
  */
 const SKU_MIN_ORDER_AGENT = 10;
@@ -137,7 +137,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
   const [showRecommendation, setShowRecommendation] = useState(false);
   const [recommendReason, setRecommendReason] = useState('');
   
-  // 新增状态：代理相关
+  // 新增状态：渠道商相关
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedAgents, setExpandedAgents] = useState<string[]>([]);
   const [agentDeliveryType, setAgentDeliveryType] = useState<'agent' | 'agent-customer'>('agent');
@@ -205,7 +205,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
     }
   ]);
 
-  // 代理地址管理状态
+  // 渠道商地址管理状态
   const [selectedAgentAddress, setSelectedAgentAddress] = useState("addr1");
   const [showAddAddressDialog, setShowAddAddressDialog] = useState(false);
   const [addAddressMode, setAddAddressMode] = useState<'agent' | 'physical'>('agent');
@@ -420,7 +420,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
     confidence: number;
   } | null>(null);
 
-  // Mock 代理地址列表
+  // Mock 渠道商地址列表
   const agentAddresses = [
     {
       id: "addr1",
@@ -658,12 +658,12 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
     },
   ];
 
-  // Mock agents - 树形结构的代理数据
+  // Mock agents - 树形结构的渠道数据
   const agentsTree = [
     {
       id: "a1",
-      name: "张伟 (金牌代理)",
-      level: "Lv18 金牌代理",
+      name: "张伟 (金牌渠道)",
+      level: "Lv18 金牌渠道",
       bossLevel: "D2",
       phone: "138****1234",
       address: "广东省广州市天河区珠江新城花城大道123号",
@@ -680,8 +680,8 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
       children: [
         {
           id: "a1-1",
-          name: "王芳 (银牌代理)",
-          level: "Lv12 银牌代理",
+          name: "王芳 (银牌渠道)",
+          level: "Lv12 银牌渠道",
           bossLevel: "D3",
           phone: "139****5678",
           address: "广东省深圳市南山区科技园南区",
@@ -698,8 +698,8 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
           children: [
             {
               id: "a1-1-1",
-              name: "刘洋 (铜牌代理)",
-              level: "Lv6 铜牌代理",
+              name: "刘洋 (铜牌渠道)",
+              level: "Lv6 铜牌渠道",
               bossLevel: "D5",
               phone: "137****9012",
               address: "广东省深圳市福田区华强北路",
@@ -719,8 +719,8 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
         },
         {
           id: "a1-2",
-          name: "李娜 (银牌代理)",
-          level: "Lv10 银牌代理",
+          name: "李娜 (银牌渠道)",
+          level: "Lv10 银牌渠道",
           bossLevel: "D4",
           phone: "136****3456",
           address: "广东省广州市海珠区琶洲电商园",
@@ -740,8 +740,8 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
     },
     {
       id: "a2",
-      name: "陈明 (银牌代理)",
-      level: "Lv14 银牌代理",
+      name: "陈明 (银牌渠道)",
+      level: "Lv14 银牌渠道",
       bossLevel: "D2",
       phone: "135****7890",
       address: "广东省东莞市南城区鸿福路",
@@ -758,8 +758,8 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
       children: [
         {
           id: "a2-1",
-          name: "赵丽 (铜牌代理)",
-          level: "Lv8 铜牌代理",
+          name: "赵丽 (铜牌渠道)",
+          level: "Lv8 铜牌渠道",
           bossLevel: "D5",
           phone: "134****2345",
           address: "广东省佛山市顺德区大良街道",
@@ -779,8 +779,8 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
     },
     {
       id: "a3",
-      name: "周杰 (铜牌代理)",
-      level: "Lv9 铜牌代理",
+      name: "周杰 (铜牌渠道)",
+      level: "Lv9 铜牌渠道",
       bossLevel: "D4",
       phone: "133****6789",
       address: "广东省珠海市香洲区吉大街道",
@@ -798,7 +798,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
     }
   ];
 
-  // 扁平化代理树
+  // 扁平化渠道商树
   const flattenAgents = (agents: any[]): any[] => {
     const results: any[] = [];
     for (const agent of agents) {
@@ -812,7 +812,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
 
   const mockAgents = flattenAgents(agentsTree);
 
-  // 递归搜索代理
+  // 递归搜索渠道商
   const searchAgents = (agents: any[], query: string): any[] => {
     if (!query.trim()) return agents;
     
@@ -837,7 +837,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
     return results;
   };
 
-  // 递归查找代理
+  // 递归查找渠道商
   const findAgentById = (agents: any[], agentId: string): any => {
     for (const agent of agents) {
       if (agent.id === agentId) {
@@ -874,13 +874,13 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
     },
     D4: {
       name: "分公司负责人",
-      role: "代理层",
+      role: "渠道层",
       badgeClass: "bg-amber-50 text-amber-700 border-amber-100",
       dotClass: "bg-amber-500"
     },
     D5: {
       name: "分公司合伙人",
-      role: "代理层",
+      role: "渠道层",
       badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-100",
       dotClass: "bg-emerald-500"
     }
@@ -888,7 +888,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
 
   const getPlatformLevelMeta = (level: string) => platformLevelMeta[level] || platformLevelMeta.D5;
 
-  // 渲染代理树节点
+  // 渲染渠道商树节点
   const renderAgentNode = (agent: any, depth: number = 0) => {
     const isExpanded = expandedAgents.includes(agent.id);
     const isSelected = selectedAgent === agent.id;
@@ -904,7 +904,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
         <button
           onClick={() => {
             setSelectedAgent(agent.id);
-            // 选中代理后重置发货类型
+            // 选中渠道商后重置发货类型
             setAgentDeliveryType('agent');
             setAgentCustomerAddress({ name: "", phone: "", address: "" });
           }}
@@ -944,7 +944,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
               <span className={`text-[11px] font-black ${isSelected ? "text-[#CCFF00]" : "text-gray-800"}`}>{displayName.slice(0, 1)}</span>
             </div>
             
-            {/* 代理信息 */}
+            {/* 渠道商信息 */}
             <div className="flex-1 min-w-0">
               {/* 第一行：姓名 + Boss等级 + 项目等级 */}
               <div className="flex items-center gap-1 min-w-0 whitespace-nowrap overflow-hidden">
@@ -987,7 +987,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
           </div>
         </button>
         
-        {/* 选中后显示收货方式选择 - 紧跟在该代理卡片下方 */}
+        {/* 选中后显示收货方式选择 - 紧跟在该渠道商卡片下方 */}
         {isSelected && (
           <div className="mt-1.5 ml-5 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
@@ -1000,7 +1000,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
             
             {/* 两个收货方式卡片 - 横向布局 */}
             <div className="grid grid-cols-2 gap-1.5">
-              {/* 发到代理地址（囤货价） */}
+              {/* 发到渠道商地址（囤货价） */}
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -1016,7 +1016,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] font-black text-gray-900 whitespace-nowrap">代理地址</span>
+                      <span className="text-[11px] font-black text-gray-900 whitespace-nowrap">渠道商地址</span>
                       <span className="px-1.5 py-0.5 bg-black text-[#CCFF00] rounded font-bold text-[9px] whitespace-nowrap border border-black shadow-sm">囤货价</span>
                     </div>
                   </div>
@@ -1032,7 +1032,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                 </div>
               </button>
               
-              {/* 发到代理客户地址（代客下单/一件代发） */}
+              {/* 发到渠道商客户地址（代客下单/一件代发） */}
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -1064,13 +1064,13 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
               </button>
             </div>
             
-            {/* 发到代理地址 - 显示代理的收货地址列表 */}
+            {/* 发到渠道商地址 - 显示渠道商的收货地址列表 */}
             {agentDeliveryType === 'agent' && (
               <div className="mt-2 space-y-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-[11px] font-black text-gray-900">代理常用地址</div>
-                    <div className="text-[9px] text-gray-500">默认使用代理地址，按囤货价补货入库</div>
+                    <div className="text-[11px] font-black text-gray-900">渠道商常用地址</div>
+                    <div className="text-[9px] text-gray-500">默认使用渠道商地址，按囤货价补货入库</div>
                   </div>
                   <button
                     onClick={(e) => {
@@ -1085,7 +1085,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                   </button>
                 </div>
 
-                {/* 代理地址列表 */}
+                {/* 渠道商地址列表 */}
                 <div className="space-y-1.5">
                   {agentAddresses.map((addr) => (
                     <button
@@ -1149,7 +1149,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                 {/* 囤货价提示 */}
                 <div className="rounded-xl bg-[#F6FFE3] border border-[#CCFF00]/60 px-3 py-2 text-[10px] text-gray-700 leading-relaxed">
                   <span className="font-black text-black">囤货价模式：</span>
-                  货物发送至代理本人地址，计入代理库存与补货记录。
+                  货物发送至渠道商本人地址，计入渠道库存与补货记录。
                 </div>
               </div>
             )}
@@ -1160,7 +1160,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                 {/* 警告提示 */}
                 <div className="flex items-start gap-2 rounded-lg bg-orange-50 px-3 py-2 text-orange-700 text-[11px]">
                   <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                  <p>货物将直接发给代理的客户，请核实客户收货信息</p>
+                  <p>货物将直接发给渠道商的客户，请核实客户收货信息</p>
                 </div>
                 
                 {/* 历史客户地址选择模式 */}
@@ -1629,10 +1629,10 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                     <div>
                       <div className="flex items-center justify-between mb-2">
                         <label className="block text-[11px] font-black text-gray-900">运费支付方式</label>
-                        <span className="text-[10px] text-gray-500">直发代理客户时生效</span>
+                        <span className="text-[10px] text-gray-500">直发渠道商客户时生效</span>
                       </div>
                       <div className="space-y-2">
-                        {/* 扣代理运费账户 */}
+                        {/* 扣渠道商运费账户 */}
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -1654,8 +1654,8 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                                 {shippingPaymentMethod === 'account' && <Check className="w-3 h-3 text-[#CCFF00]" />}
                               </div>
                               <div>
-                                <div className="text-[12px] font-bold text-gray-900 mb-0.5">扣代理运费账户</div>
-                                <div className="text-[10px] text-gray-500">从该代理运费余额中扣除</div>
+                                <div className="text-[12px] font-bold text-gray-900 mb-0.5">扣渠道商运费账户</div>
+                                <div className="text-[10px] text-gray-500">从该渠道商运费余额中扣除</div>
                               </div>
                             </div>
                             <div className="text-right">
@@ -1703,7 +1703,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
           </div>
         )}
         
-        {/* 子代理 */}
+        {/* 子渠道商 */}
         {hasChildren && isExpanded && (
           <div className="space-y-1">
             {agent.children.map((child: any) => renderAgentNode(child, depth + 1))}
@@ -1792,7 +1792,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
     : addressMode === "physical"
       ? physicalWarehouses.find((warehouse) => warehouse.id === selectedPhysicalWarehouse)?.name || "待选择实体仓"
       : addressMode === "agent"
-        ? mockAgents.find((agent) => agent.id === selectedAgent)?.name || "待选择代理"
+        ? mockAgents.find((agent) => agent.id === selectedAgent)?.name || "待选择渠道商"
         : selectedCustomer
           ? customerDatabase.find((customer) => customer.id === selectedCustomer)?.address || "待确认客户地址"
           : "待填写客户地址";
@@ -2409,7 +2409,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
               </div>
             )}
 
-            {/* 三选一平铺：① CPS推广 / ② 一件代发 / ③ 批发囤货（平台/代理都能看到3个Tab） */}
+            {/* 三选一平铺：① CPS推广 / ② 一件代发 / ③ 批发囤货（平台/渠道商都能看到3个Tab） */}
             <div className="space-y-2">
               <div className="flex rounded-2xl bg-gray-50 p-1.5 shadow-sm border border-gray-200 gap-1" role="tablist" aria-label="经营方式">
                 {/* ① CPS推广 · 平台也可见；若 canPromote=false 则显示「暂不可用」灰态（平台若未配置CPS参数不可选） */}
@@ -3453,7 +3453,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
 	                  <div className="space-y-1.5 text-[10px] leading-relaxed text-gray-700">
 	                    <p><span className="font-bold text-gray-950">补充到云仓：</span>货物进入平台云仓库存，适合统一库存管理和后续多渠道调度。</p>
 	                    <p><span className="font-bold text-gray-950">发到我的实体仓：</span>自己的每个收货地址都可作为实体仓，可新增地址并作为后续发货仓。</p>
-	                    <p><span className="font-bold text-gray-950">发送到我代理的地址：</span>给下级代理补货，可选择代理本人地址或代理客户地址（平台可代代理发货）。</p>
+	                    <p><span className="font-bold text-gray-950">发送到我渠道商的地址：</span>给下级渠道商补货，可选择渠道商本人地址或渠道商客户地址（平台可代渠道商发货）。</p>
 	                    <p><span className="font-bold text-gray-950">发送到我的客户地址：</span>适合代客下单或一件代发，需填写终端客户收货信息（平台可直发客户）。</p>
 	                  </div>
 	                </div>
@@ -3646,7 +3646,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
 	                  )}
                 </div>
 
-                {/* Agent Address - 完整的代理选择交互（平台可代代理发货·代理也可用）*/}
+                {/* Agent Address - 完整的渠道商选择交互（平台可代渠道商发货·渠道商也可用）*/}
                 <div
                   onClick={() => { setAddressMode("agent"); setAutoShip(false); }}
 	                  className={`w-full p-3 rounded-xl border-2 transition-all text-left cursor-pointer ${
@@ -3658,7 +3658,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
 		                  <div className="flex items-start justify-between mb-1.5">
 		                    <div className="flex items-center gap-1.5">
 		                      <Users className="w-4 h-4 text-black" />
-		                      <h5 className="text-[13px] font-black text-gray-900">发送到我代理的地址</h5>
+		                      <h5 className="text-[13px] font-black text-gray-900">发送到我渠道商的地址</h5>
 		                    </div>
 		                    <div className="flex items-center gap-1.5">
 		                      {selectedAgent && (
@@ -3677,14 +3677,14 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
 	                      </div>
 	                    </div>
 	                  </div>
-		                  <p className="text-[10px] text-gray-500">选择下级代理，可发代理本人地址或代理客户地址。</p>
+		                  <p className="text-[10px] text-gray-500">选择下级渠道商，可发渠道商本人地址或渠道商客户地址。</p>
 	                  
-	                  {/* 代理选择展开内容 */}
+	                  {/* 渠道商选择展开内容 */}
 	                  {addressMode === "agent" && (
 	                    <div className="mt-2 pt-2 border-t border-gray-100 space-y-2">
 		                      <div className="rounded-lg bg-white border border-gray-100 p-2 space-y-1.5">
 		                        <div className="flex items-center justify-between">
-		                          <span className="text-[11px] font-black text-gray-900">选择代理</span>
+		                          <span className="text-[11px] font-black text-gray-900">选择渠道商</span>
 		                          <span className="text-[9px] text-gray-500">共 {filteredAgents.length} 位</span>
 		                        </div>
 		                      {/* 搜索框 */}
@@ -3692,7 +3692,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
 		                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
 		                        <input
 	                          type="text"
-	                          placeholder="搜索代理姓名、电话、地址..."
+	                          placeholder="搜索渠道商姓名、电话、地址..."
 	                          value={searchQuery}
 	                          onChange={(e) => setSearchQuery(e.target.value)}
 		                          className="w-full pl-8 pr-2.5 py-2 bg-white border border-gray-200 rounded-lg text-[12px] text-gray-900 placeholder-gray-400 focus:border-black focus:outline-none transition-colors"
@@ -3700,7 +3700,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
 		                      </div>
 		                      </div>
 		                      
-		                      {/* 代理列表 - 完整展开，无滚动限制 */}
+		                      {/* 渠道列表 - 完整展开，无滚动限制 */}
 		                      <div className="bg-gray-50 border border-gray-100 rounded-lg p-1.5">
 	                        <div className="space-y-1">
                           {filteredAgents.length > 0 ? (
@@ -3708,7 +3708,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                           ) : (
                             <div className="text-center py-8 text-gray-500 text-[12px]">
                               <Users className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                              <p>未找到匹配的代理</p>
+                              <p>未找到匹配的渠道商</p>
                             </div>
                           )}
                         </div>
@@ -3717,7 +3717,7 @@ export function QuickSelectDialog({ open, onClose, onCpsPromotion, initialIntent
                   )}
                 </div>
 
-                {/* Customer Address - 智能客户地址管理（平台可代客下单·代理也可用）*/}
+                {/* Customer Address - 智能客户地址管理（平台可代客下单·渠道商也可用）*/}
                 <div
                   onClick={() => { setAddressMode("customer"); setAutoShip(true); }}
                   className={`w-full p-3 rounded-xl border-2 transition-all text-left cursor-pointer ${

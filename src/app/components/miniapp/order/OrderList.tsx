@@ -96,7 +96,7 @@ const mockOrders = [
     shippingFee: 0,
     createdAt: "2024-04-08 11:30",
     updatedAt: "2024-04-08 14:20",
-    cancelReason: "代理取消订单",
+    cancelReason: "渠道商取消订单",
   },
 ];
 
@@ -138,7 +138,7 @@ const statusConfig = {
   },
 };
 
-export function OrderList({ agentName = "代理001" }: OrderListProps) {
+export function OrderList({ agentName = "渠道商001" }: OrderListProps) {
   const [selectedStatus, setSelectedStatus] = useState<OrderStatus | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
@@ -313,7 +313,7 @@ export function OrderList({ agentName = "代理001" }: OrderListProps) {
                     {order.deliveryType === "agent-self" && (
                       <div className="flex items-start gap-2 text-[11px]">
                         <MapPin className="w-3.5 h-3.5 text-blue-400 mt-0.5" />
-                        <span className="text-gray-400">发至代理:</span>
+                        <span className="text-gray-400">发至渠道商:</span>
                         <span className="text-white flex-1">{order.agentAddress}</span>
                       </div>
                     )}

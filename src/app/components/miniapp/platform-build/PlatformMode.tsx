@@ -1,5 +1,5 @@
 /**
- * 平台模式配置页面 (D1-D5 渠道代理体系)
+ * 平台模式配置页面 (D1-D5 渠道体系)
  * 复用MiniProfitConfigNew组件，通过props传递D1-D5配置
  */
 
@@ -24,7 +24,7 @@ const D_LEVEL_CONFIG = [
     discount: 88,
     team: "≥5人",
     conditions: "分公司合伙股东",
-    benefits: "分公司分红权 · 区域代理权 · 团队招募权",
+    benefits: "分公司分红权 · 区域经销权 · 团队招募权",
   },
   {
     id: "D4",
@@ -33,7 +33,7 @@ const D_LEVEL_CONFIG = [
     discount: 80,
     team: "≥20人",
     conditions: "分公司全面管理者",
-    benefits: "分公司经营权 · 独家代理权 · 招募管理权",
+    benefits: "分公司经营权 · 独家经销权 · 招募管理权",
   },
   {
     id: "D3",
@@ -109,12 +109,12 @@ export function PlatformMode({
       onNavigate={onNavigate}
       directToProductConfig={directToProductConfig}
       // 传递模式标识
-      mode="distribution" // D1-D5渠道代理模式
+      mode="distribution" // D1-D5渠道模式
       pageTitle="模式配置"
-      pageSubtitle="D1-D5渠道代理体系设置"
+      pageSubtitle="D1-D5渠道体系设置"
       levelPrefix="D" // 使用D前缀
       tabCompanyLabel="公司角色 (D1-D3)"
-      tabAgentLabel="代理等级 (D4-D5)"
+      tabAgentLabel="渠道等级 (D4-D5)"
       levelNames={D_LEVEL_NAMES}
     />
   );

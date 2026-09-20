@@ -179,7 +179,7 @@ export function Statistics() {
   // 社群运营数据
   const communityData = [
     {
-      name: '华东代理群',
+      name: '华东渠道商群',
       members: 456,
       activeRate: '78%',
       conversionRate: '34%',
@@ -188,7 +188,7 @@ export function Statistics() {
       aiSuggestion: '活跃度高，适合推广高端产品',
     },
     {
-      name: '华北代理群',
+      name: '华北渠道商群',
       members: 382,
       activeRate: '65%',
       conversionRate: '28%',

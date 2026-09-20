@@ -27,7 +27,7 @@ export function AICopywriter({ onBack }: AICopywriterProps) {
   const copyTypes = [
     { value: 'product', label: '产品描述文案' },
     { value: 'seeding', label: '种草推荐文案' },
-    { value: 'recruitment', label: '代理招募文案' },
+    { value: 'recruitment', label: '渠道招募文案' },
     { value: 'promotion', label: '促销活动文案' },
     { value: 'email', label: '营销邮件文案' },
   ];
@@ -81,11 +81,11 @@ export function AICopywriter({ onBack }: AICopywriterProps) {
 📦 完善的产品供应链和物流体系
 🎓 系统的培训支持和营销指导
 🛡️ 区域保护政策，确保您的市场权益
-📱 专属的代理管理系统和数据支持
+📱 专属的渠道管理系统和数据支持
 
 【成功案例】
 王总（华东区）：3个月回本，月收入稳定在8万+
-李总（华北区）：从0开始，1年发展下级代理15家
+李总（华北区）：从0开始，1年发展下级渠道商15家
 
 【合作门槛】
 首批进货：5万元起

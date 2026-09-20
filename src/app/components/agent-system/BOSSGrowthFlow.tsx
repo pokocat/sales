@@ -32,11 +32,11 @@ const LEVELS = {
   L2: { name: '一级推广员', icon: Users, color: 'from-blue-500 to-cyan-500' },
   L3: { name: '二级推广员', icon: Users, color: 'from-cyan-500 to-teal-500' },
   L4: { name: 'SAAS系统主', icon: Briefcase, color: 'from-green-500 to-emerald-500' },
-  L5: { name: '一级代理', icon: Award, color: 'from-indigo-500 to-purple-500' },
-  L6: { name: '二级代理', icon: Target, color: 'from-purple-500 to-pink-500' },
+  L5: { name: '一级渠道', icon: Award, color: 'from-indigo-500 to-purple-500' },
+  L6: { name: '二级渠道', icon: Target, color: 'from-purple-500 to-pink-500' },
   L7: { name: '平台主', icon: Store, color: 'from-pink-500 to-rose-500' },
-  L8: { name: '一级代理', icon: TrendingUp, color: 'from-orange-500 to-amber-500' },
-  L9: { name: '二级代理/收单', icon: ShoppingCart, color: 'from-amber-500 to-yellow-500' },
+  L8: { name: '一级渠道', icon: TrendingUp, color: 'from-orange-500 to-amber-500' },
+  L9: { name: '二级渠道/收单', icon: ShoppingCart, color: 'from-amber-500 to-yellow-500' },
 };
 
 // 收单渠道类型
@@ -318,11 +318,11 @@ export function BOSSGrowthFlow() {
             </div>
             <ArrowRight className="w-5 h-5 text-gray-400" />
             <div className="flex-1 text-sm text-gray-600">
-              招募代理 → 扩展业务
+              招募渠道商 → 扩展业务
             </div>
           </div>
 
-          {/* L5/L6 代理 */}
+          {/* L5/L6 渠道商 */}
           <div className="flex items-center gap-4">
             <div className="flex-shrink-0 flex gap-2">
               <div
@@ -363,11 +363,11 @@ export function BOSSGrowthFlow() {
             </div>
             <ArrowRight className="w-5 h-5 text-gray-400" />
             <div className="flex-1 text-sm text-gray-600">
-              招募代理 → 多渠道收单
+              招募渠道商 → 多渠道收单
             </div>
           </div>
 
-          {/* L8/L9 收单代理 */}
+          {/* L8/L9 收单渠道商 */}
           <div className="flex items-center gap-4">
             <div className="flex-shrink-0 flex gap-2">
               <div

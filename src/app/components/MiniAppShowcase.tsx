@@ -118,14 +118,14 @@ export function MiniAppShowcase({ onBackToHome }: MiniAppShowcaseProps) {
     },
     {
       id: "traditional_agent",
-      name: "传统代理系统",
-      description: "经典三级代理分销模式",
+      name: "传统渠道商系统",
+      description: "经典三级渠道分销模式",
       color: "#FF8C00",
       bgGradient: "from-orange-900 via-amber-900 to-black",
       icon: "📦",
       category: "b2b",
       features: [
-        "三级代理分销",
+        "三级渠道分销",
         "固定佣金比例",
         "经典推广模式",
         "成熟运营体系",
@@ -167,14 +167,14 @@ export function MiniAppShowcase({ onBackToHome }: MiniAppShowcaseProps) {
     {
       id: "amazing_ai",
       name: "惊艳AI知识合伙人",
-      description: "AI教育项目·三级代理",
+      description: "AI教育项目·三级渠道",
       color: "#CCFF00",
       bgGradient: "from-purple-900 via-black to-black",
       icon: "🤖",
       category: "b2c",
       features: [
         "AI课程分销",
-        "三级代理体系",
+        "三级渠道体系",
         "实时收益结算",
         "丰富营销素材",
         "完善培训体系"

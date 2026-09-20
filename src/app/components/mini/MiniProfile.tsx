@@ -25,7 +25,7 @@ export function MiniProfile() {
 
   const userInfo = {
     name: '张经理',
-    level: '金牌代理',
+    level: '金牌渠道',
     avatar: '👨‍💼',
     id: 'DL-2024-001',
     phone: '138****8888',

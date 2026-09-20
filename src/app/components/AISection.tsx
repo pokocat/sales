@@ -74,7 +74,7 @@ export function AISection() {
             让AI成为你的数字员工
           </h2>
           <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            从产品到营销，从代理到分润，AI全自动化，你只需专注战略
+            从产品到营销，从渠道商到分润，AI全自动化，你只需专注战略
           </p>
         </motion.div>
 
@@ -230,7 +230,7 @@ export function AISection() {
                 一个人 = 完整的商业系统
               </h3>
               <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
-                AI自动处理产品、代理、订单、分润，你只需要做决策
+                AI自动处理产品、渠道商、订单、分润，你只需要做决策
               </p>
               
               <motion.button

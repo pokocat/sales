@@ -83,7 +83,7 @@ export function MiniWithdrawalAudit({
                 </div>
                 <div>
                   <div className="text-sm font-bold text-gray-900">
-                    代理{i}号
+                    渠道商{i}号
                   </div>
                   <div className="text-[10px] text-gray-400 font-bold">
                     申请时间: 2024-04-{10 + i}

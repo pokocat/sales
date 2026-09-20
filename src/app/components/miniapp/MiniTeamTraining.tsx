@@ -60,7 +60,7 @@ export function MiniTeamTraining({ onBack }: MiniTeamTrainingProps) {
   const courses: TrainingCourse[] = [
     {
       id: "1",
-      title: "新人入门指南：快速上手代理系统",
+      title: "新人入门指南：快速上手渠道商系统",
       type: "video",
       category: "basic",
       instructor: "王导师",
@@ -124,7 +124,7 @@ export function MiniTeamTraining({ onBack }: MiniTeamTrainingProps) {
     },
     {
       id: "5",
-      title: "代理等级考核测试",
+      title: "渠道等级考核测试",
       type: "test",
       category: "basic",
       instructor: "系统",
@@ -133,7 +133,7 @@ export function MiniTeamTraining({ onBack }: MiniTeamTrainingProps) {
       rating: 4.6,
       progress: 0,
       thumbnail: "✅",
-      description: "通过测试可升级代理等级",
+      description: "通过测试可升级渠道等级",
       isCompleted: false,
       isLocked: true,
       tags: ["考核", "必考"],

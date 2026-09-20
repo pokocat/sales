@@ -26,7 +26,7 @@ export function ProfilePageTest({ workspaceRole, robotImage }: ProfilePageProps)
     phone: "13812345678",
     phoneDisplay: "138****5678",
     inviteCode: "ABC888",
-    role: workspaceRole === "platform" ? "平台运营" : workspaceRole === "supplier" ? "优质供应商" : "金牌代理",
+    role: workspaceRole === "platform" ? "平台运营" : workspaceRole === "supplier" ? "优质供应商" : "金牌渠道",
     level: 1,
     levelName: "见习创客",
     realm: "觉醒境·初阶",

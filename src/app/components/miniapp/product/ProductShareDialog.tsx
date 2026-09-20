@@ -142,7 +142,7 @@ export function ProductShareDialog({ open, onClose, product }: ProductShareDialo
       };
     });
 
-  // 代理分享形式配置
+  // 渠道商分享形式配置
   const agentShareFormats = [
     {
       id: 'agent-link',
@@ -219,7 +219,7 @@ export function ProductShareDialog({ open, onClose, product }: ProductShareDialo
       setSelectedProject(null);
       setShowQRCode(false);
       
-      // 自动生成代理分享内容
+      // 自动生成渠道商分享内容
       if (type === 'agent') {
         const agentLink = `https://b2b.platform.com/share/agent/${product.id}?ref=YOUR_AGENT_ID`;
         const agentCopywriting = `🔥【爆款推荐】${product.name}\n\n💰 进货价：¥${product.sourceOriginalPrice}\n📦 现货充足，质量保证\n🚀 多渠道销售，利润可观\n\n👉 立即进货：${agentLink}`;
@@ -405,7 +405,7 @@ export function ProductShareDialog({ open, onClose, product }: ProductShareDialo
                   <div className="space-y-2">
                     <h4 className="text-xs font-bold text-gray-400 px-1">选择分享对象</h4>
                     <div className="grid grid-cols-2 gap-2">
-                      {/* 分享给代理 */}
+                      {/* 分享给渠道商 */}
                       <button
                         onClick={() => handleSelectAudience('agent')}
                         className={`relative p-2.5 rounded-xl border-2 transition-all ${
@@ -418,7 +418,7 @@ export function ProductShareDialog({ open, onClose, product }: ProductShareDialo
                           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center shrink-0 shadow-lg">
                             <Users className="w-4 h-4 text-white" />
                           </div>
-                          <div className="font-bold text-sm text-white text-left">分享给代理</div>
+                          <div className="font-bold text-sm text-white text-left">分享给渠道商</div>
                           {audienceType === 'agent' && (
                             <div className="ml-auto w-4 h-4 rounded-full bg-[#CCFF00] flex items-center justify-center shadow-lg shadow-[#CCFF00]/50">
                               <Check className="w-2.5 h-2.5 text-black" />
@@ -451,7 +451,7 @@ export function ProductShareDialog({ open, onClose, product }: ProductShareDialo
                     </div>
                   </div>
 
-                  {/* 代理分享 - 分享内容直接展示 */}
+                  {/* 渠道商分享 - 分享内容直接展示 */}
                   <AnimatePresence>
                     {audienceType === 'agent' && (
                       <motion.div
@@ -463,7 +463,7 @@ export function ProductShareDialog({ open, onClose, product }: ProductShareDialo
                       >
                         <div className="flex items-center gap-2">
                           <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#CCFF00]/30 to-transparent" />
-                          <span className="text-xs font-bold text-gray-400 px-2">代理分享内容</span>
+                          <span className="text-xs font-bold text-gray-400 px-2">渠道商分享内容</span>
                           <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#CCFF00]/30 to-transparent" />
                         </div>
                       </motion.div>

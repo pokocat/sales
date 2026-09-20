@@ -1108,8 +1108,8 @@ export function SupplyCenterCard() {
                                       <div>
                                         <div className="text-black font-semibold leading-none text-[12px]">🏪 线下渠道</div>
                                         <div>
-                                          <div className="text-black leading-none text-[8px] mx-[0px] my-[2px] px-[0px] py-[2px]">一级代理: 30% 利润</div>
-                                          <div className="text-black leading-none text-[8px] px-[0px] py-[2px]">二级代理: 20% 利润</div>
+                                          <div className="text-black leading-none text-[8px] mx-[0px] my-[2px] px-[0px] py-[2px]">一级渠道: 30% 利润</div>
+                                          <div className="text-black leading-none text-[8px] px-[0px] py-[2px]">二级渠道: 20% 利润</div>
                                           <div className="text-black leading-none text-[8px] px-[0px] py-[2px]">终端零售: 40% 利润</div>
                                         </div>
                                       </div>

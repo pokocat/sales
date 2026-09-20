@@ -8,7 +8,7 @@ import type { DistributionLevel, ProfitLevel } from '../config/levelConfig';
 import { DISTRIBUTION_LEVELS, PROFIT_LEVELS } from '../config/levelConfig';
 
 interface LevelContextType {
-  // D1-D5 渠道代理等级
+  // D1-D5 渠道等级
   distributionLevels: DistributionLevel[];
   updateDistributionLevel: (id: string, updates: Partial<DistributionLevel>) => void;
   resetDistributionLevels: () => void;
@@ -25,7 +25,7 @@ export const LevelProvider = ({ children }: { children: ReactNode }) => {
   const [distributionLevels, setDistributionLevels] = useState<DistributionLevel[]>(DISTRIBUTION_LEVELS);
   const [profitLevels, setProfitLevels] = useState<ProfitLevel[]>(PROFIT_LEVELS);
 
-  // 更新渠道代理等级
+  // 更新渠道等级
   const updateDistributionLevel = (id: string, updates: Partial<DistributionLevel>) => {
     setDistributionLevels(prev =>
       prev.map(level =>
@@ -34,7 +34,7 @@ export const LevelProvider = ({ children }: { children: ReactNode }) => {
     );
   };
 
-  // 重置渠道代理等级
+  // 重置渠道等级
   const resetDistributionLevels = () => {
     setDistributionLevels(DISTRIBUTION_LEVELS);
   };
@@ -69,7 +69,7 @@ export const LevelProvider = ({ children }: { children: ReactNode }) => {
   );
 };
 
-// 自定义Hook：使用渠道代理等级配置
+// 自定义Hook：使用渠道等级配置
 export const useDistributionLevels = () => {
   const context = useContext(LevelContext);
   if (!context) {

@@ -156,7 +156,7 @@ export function MiniProductMaterialManagerV2({
       status: "approved",
       downloads: 89,
       views: 145,
-      tags: ["培训", "代理"],
+      tags: ["培训", "渠道商"],
     },
     {
       id: "M005",
@@ -221,7 +221,7 @@ export function MiniProductMaterialManagerV2({
     const badges = {
       supplier: { text: "供应商", color: "bg-blue-500" },
       platform: { text: "平台", color: "bg-purple-500" },
-      agent: { text: "代理", color: "bg-green-500" },
+      agent: { text: "渠道商", color: "bg-green-500" },
     };
     const badge = badges[uploadBy as keyof typeof badges];
     return (

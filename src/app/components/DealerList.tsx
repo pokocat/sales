@@ -40,7 +40,7 @@ export function DealerList() {
   const [dealers, setDealers] = useState<Dealer[]>([
     {
       id: 'D001',
-      name: '华东区代理商A',
+      name: '华东区渠道商A',
       contact: '张经理',
       phone: '138-0000-1111',
       email: 'zhang@dealer-a.com',
@@ -52,7 +52,7 @@ export function DealerList() {
     },
     {
       id: 'D002',
-      name: '华北区代理商B',
+      name: '华北区渠道商B',
       contact: '李经理',
       phone: '138-0000-2222',
       email: 'li@dealer-b.com',
@@ -64,7 +64,7 @@ export function DealerList() {
     },
     {
       id: 'D003',
-      name: '华南区代理商C',
+      name: '华南区渠道商C',
       contact: '王经理',
       phone: '138-0000-3333',
       email: 'wang@dealer-c.com',
@@ -76,7 +76,7 @@ export function DealerList() {
     },
     {
       id: 'D004',
-      name: '西南区代理商D',
+      name: '西南区渠道商D',
       contact: '赵经理',
       phone: '138-0000-4444',
       email: 'zhao@dealer-d.com',
@@ -88,7 +88,7 @@ export function DealerList() {
     },
     {
       id: 'D005',
-      name: '东北区代理商E',
+      name: '东北区渠道商E',
       contact: '刘经理',
       phone: '138-0000-5555',
       email: 'liu@dealer-e.com',

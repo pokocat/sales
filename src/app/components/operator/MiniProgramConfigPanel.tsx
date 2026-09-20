@@ -2682,7 +2682,7 @@ export function MiniProgramConfigPanel({ onClose, programId }: MiniProgramConfig
                                     {role === 'agent' && <Briefcase className="w-3.5 h-3.5" />}
                                     {role === 'supplier' && <Building className="w-3.5 h-3.5" />}
                                     {role === 'platform' && <Globe className="w-3.5 h-3.5" />}
-                                    {role === 'agent' ? '我是代理' : role === 'supplier' ? '我是供应商' : '我是平台'}
+                                    {role === 'agent' ? '我是渠道商' : role === 'supplier' ? '我是供应商' : '我是平台'}
                                  </button>
                               ))}
                            </div>
@@ -2779,14 +2779,14 @@ export function MiniProgramConfigPanel({ onClose, programId }: MiniProgramConfig
                                              { name: '下级进货', icon: TrendingUp },
                                              { name: '下级提货', icon: Share2, badge: 5 },
                                              { name: '店铺出货', icon: Building },
-                                             { name: '代理管理', icon: User }
+                                             { name: '渠道管理', icon: User }
                                           ]}
                                        ];
                                     } else if (workspaceRole === 'supplier') {
                                         return [
                                           { title: '商品管理', items: [
                                              { name: '商品上货', icon: Plus },
-                                             { name: '邀请代理', icon: Share2 },
+                                             { name: '邀请渠道商', icon: Share2 },
                                              { name: '订单管理', icon: FileText, badge: 8 },
                                              { name: '数据中心', icon: Monitor }
                                           ]}
@@ -2853,10 +2853,10 @@ export function MiniProgramConfigPanel({ onClose, programId }: MiniProgramConfig
                                                          '下级进货': 'agent_sub_purchase',
                                                          '下级提货': 'agent_sub_delivery',
                                                          '店铺出货': 'agent_shop',
-                                                         '代理管理': 'agent_mgr',
+                                                         '渠道管理': 'agent_mgr',
                                                          // Supplier
                                                          '商品上货': 'supplier_upload',
-                                                         '邀请代理': 'supplier_invite',
+                                                         '邀请渠道商': 'supplier_invite',
                                                          '订单管理': 'supplier_orders',
                                                          '数据中心': 'supplier_data'
                                                       };
@@ -2923,7 +2923,7 @@ export function MiniProgramConfigPanel({ onClose, programId }: MiniProgramConfig
                                              { name: '下级进货', icon: TrendingUp, color: 'text-green-600' },
                                              { name: '下级提货', icon: Share2, color: 'text-green-600' },
                                              { name: '店铺出货', icon: Building, color: 'text-purple-600' },
-                                             { name: '代理管理', icon: User, color: 'text-cyan-600' },
+                                             { name: '渠道管理', icon: User, color: 'text-cyan-600' },
                                              { name: '��的商品', icon: Grid, color: 'text-pink-600' }
                                           ].map((item, i) => (
                                              <div key={i} className="flex flex-col items-center gap-2 group cursor-pointer">
@@ -2954,7 +2954,7 @@ export function MiniProgramConfigPanel({ onClose, programId }: MiniProgramConfig
                                              <Share2 className="w-5 h-5" />
                                           </div>
                                           <div>
-                                             <div className="text-sm font-bold text-gray-900">邀请代理</div>
+                                             <div className="text-sm font-bold text-gray-900">邀请渠道商</div>
                                              <div className="text-[10px] text-gray-400">生成邀请码/海报</div>
                                           </div>
                                        </div>
@@ -3006,7 +3006,7 @@ export function MiniProgramConfigPanel({ onClose, programId }: MiniProgramConfig
                                        <div className="grid grid-cols-4 gap-3">
                                           {[
                                              { name: '会员列表', icon: User, color: 'text-cyan-600' },
-                                             { name: '代理等级', icon: Star, color: 'text-yellow-500' },
+                                             { name: '渠道等级', icon: Star, color: 'text-yellow-500' },
                                              { name: '营销活动', icon: Zap, color: 'text-red-500' },
                                              { name: '公告通知', icon: MessageSquare, color: 'text-green-600' },
                                              { name: '资金结算', icon: Wallet, color: 'text-indigo-600' },

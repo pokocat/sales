@@ -54,7 +54,7 @@ export function LevelConfigHelpModal({
               </button>
             </div>
             <div className="text-gray-500 mb-3 leading-relaxed text-[9px]">
-              配置招商代理的
+              配置招商渠道商的
               <span className="font-bold text-gray-900">
                 等级体系
               </span>
@@ -129,7 +129,7 @@ export function LevelConfigHelpModal({
                       <div className="text-gray-500 mt-1 text-[9px] leading-relaxed">
                         面向
                         <span className="font-bold text-[#6d8a00]">
-                          个人代理
+                          个人渠道商
                         </span>
                         ，G4-G5阶段，决定招商分润比例和招募权限
                       </div>
@@ -235,7 +235,7 @@ export function LevelConfigHelpModal({
                       G4
                     </span>
                     <span className="text-[9px] text-gray-400 mx-1">
-                      个人代理
+                      个人渠道商
                     </span>
                     <span className="text-gray-300">
                       →
@@ -407,7 +407,7 @@ export function LevelConfigHelpModal({
                           结算价
                         </span>
                         <span className="text-gray-400 ml-1 text-[9px]">
-                          （代理卖出价格）
+                          （渠道商卖出价格）
                         </span>
                       </div>
                       <span className="font-black text-gray-900">
@@ -540,7 +540,7 @@ export function LevelConfigHelpModal({
                         个人业绩
                       </span>
                       <div className="text-gray-500 mt-1 text-[9px] leading-relaxed">
-                        代理个人累计交易额（万元），可选开启
+                        渠道商个人累计交易额（万元），可选开启
                       </div>
                     </div>
                     <div className="text-[10px]">
@@ -548,7 +548,7 @@ export function LevelConfigHelpModal({
                         团队规模
                       </span>
                       <div className="text-gray-500 mt-1 text-[9px] leading-relaxed">
-                        直属代理数+团队总人数，衡量管理能力
+                        直属渠道商数+团队总人数，衡量管理能力
                       </div>
                     </div>
                     <div className="text-[10px]">
@@ -564,7 +564,7 @@ export function LevelConfigHelpModal({
                         达标下级
                       </span>
                       <div className="text-gray-500 mt-1 text-[9px] leading-relaxed">
-                        N个直属代理达到指定等级，确保梯队建设
+                        N个直属渠道商达到指定等级，确保梯队建设
                       </div>
                     </div>
                     <div className="text-[10px]">
@@ -606,7 +606,7 @@ export function LevelConfigHelpModal({
                         <span className="font-bold">
                           同等级
                         </span>
-                        的代理
+                        的渠道商
                       </div>
                     </div>
                     <div className="text-[10px]">
@@ -618,7 +618,7 @@ export function LevelConfigHelpModal({
                         <span className="font-bold">
                           更高等级
                         </span>
-                        的代理（越级招募）
+                        的渠道商（越级招募）
                       </div>
                     </div>
                     <div className="text-[10px]">
@@ -642,7 +642,7 @@ export function LevelConfigHelpModal({
                         <span className="font-bold">
                           低等级
                         </span>
-                        代理
+                        渠道商
                       </div>
                     </div>
                   </div>

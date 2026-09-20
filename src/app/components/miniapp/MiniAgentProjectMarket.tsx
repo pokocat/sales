@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { Megaphone } from 'lucide-react';
 import { projectMarketData, type Project } from './projectData';
 
-// 代理视角项目市场：选择可推广的项目小程序
+// 渠道商视角项目市场：选择可推广的项目小程序
 // 小程序 = 进货采购市场商品的销售货架：CPS / 一件代发 / 批发囤货三种卖法，商品全部源自进货采购市场
 // 准入两档：免授权直接推广 / 需开通项目授权（囤货等门槛）
 // 统一原则：所有交易通过项目小程序收单——推广单拿佣金，囤货单扣自己库存
@@ -26,7 +26,7 @@ export function MiniAgentProjectMarket({
         <div className="rounded-[22px] bg-black p-3.5 shadow-[0_10px_22px_rgba(15,23,42,0.16)]">
           <div className="flex items-center gap-2">
             <Megaphone className="h-4 w-4 shrink-0 text-[#CCFF00]" />
-            <p className="text-[13px] font-black text-white">代理项目市场</p>
+            <p className="text-[13px] font-black text-white">渠道项目市场</p>
             <span className="ml-auto rounded-lg bg-[#CCFF00] px-2 py-0.5 text-[10px] font-black text-black">{projectMarketData.length} 个可推广小程序</span>
           </div>
           <p className="mt-2 text-[11px] font-bold leading-5 text-white/60">
@@ -66,7 +66,7 @@ export function MiniAgentProjectMarket({
   );
 }
 
-// 代理项目卡：授权档位 + 货架三档佣金 + 收单说明 + CTA
+// 渠道项目卡：授权档位 + 货架三档佣金 + 收单说明 + CTA
 function AgentProjectCard({ project, onOpen, onAction }: { project: Project; onOpen: () => void; onAction: () => void }) {
   const gated = project.agentGate === 'authorized';
   return (

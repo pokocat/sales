@@ -91,7 +91,7 @@ export function MiniMarketingTasks({ onBack }: MiniMarketingTasksProps) {
     {
       id: "3",
       title: "邀请新成员",
-      description: "成功邀请1位新代理加入",
+      description: "成功邀请1位新渠道商加入",
       category: "weekly",
       reward: { type: "coin", amount: 500, description: "W-Coin + 经验值" },
       progress: { current: 0, target: 1 },

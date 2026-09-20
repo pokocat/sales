@@ -371,7 +371,7 @@ export function BossCustomizationPanel({ workspaceRole, onBack }: BossCustomizat
               核心能力指数
             </h3>
             <span className="text-[9px] text-gray-500 font-medium">
-              适配{workspaceRole === "platform" ? "平台" : workspaceRole === "supplier" ? "供应商" : workspaceRole === "agent" ? "代理" : "SaaS"}身份
+              适配{workspaceRole === "platform" ? "平台" : workspaceRole === "supplier" ? "供应商" : workspaceRole === "agent" ? "渠道商" : "SaaS"}身份
             </span>
           </div>
           {renderRadarChart()}

@@ -1,11 +1,11 @@
 /**
  * 等级配置统一管理
- * - D1-D5：渠道代理体系（平台模式）
+ * - D1-D5：渠道体系（平台模式）
  * - G1-G5：分润等级体系（分润配置）
  */
 
 // ============================================================
-// D1-D5 渠道代理体系配置（平台模式）
+// D1-D5 渠道体系配置（平台模式）
 // ============================================================
 
 export interface DistributionLevel {
@@ -115,7 +115,7 @@ export const DISTRIBUTION_LEVELS: DistributionLevel[] = [
     discount: 80,
     team: "≥20人",
     conditions: "分公司全面管理者",
-    benefits: "分公司经营权 · 独家代理权 · 招募管理权",
+    benefits: "分公司经营权 · 独家经销权 · 招募管理权",
     icon: "📊",
     emoji: "🔥",
   },
@@ -136,7 +136,7 @@ export const DISTRIBUTION_LEVELS: DistributionLevel[] = [
     discount: 88,
     team: "≥5人",
     conditions: "分公司合伙股东",
-    benefits: "分公司分红权 · 区域代理权 · 团队招募权",
+    benefits: "分公司分红权 · 区域经销权 · 团队招募权",
     icon: "🌱",
     emoji: "✨",
   },

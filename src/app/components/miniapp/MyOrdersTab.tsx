@@ -1201,7 +1201,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   onClick={() => {
                     setConfirmAction({
                       title: "从云仓发货",
-                      message: "确认从云仓发货给下级代理/客户？",
+                      message: "确认从云仓发货给下级渠道商/客户？",
                       onConfirm: () => toast.success("已确认从云仓发货")
                     });
                   }}
@@ -1213,7 +1213,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   onClick={() => {
                     setConfirmAction({
                       title: "从实体仓发货",
-                      message: "确认从实体仓发货给下级代理/客户？",
+                      message: "确认从实体仓发货给下级渠道商/客户？",
                       onConfirm: () => toast.success("已确认从实体仓发货")
                     });
                   }}
@@ -1237,7 +1237,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   onClick={() => {
                     setConfirmAction({
                       title: "递交上级履约",
-                      message: "确认将此订单递交给您的上级代理履约？",
+                      message: "确认将此订单递交给您的上级渠道商履约？",
                       onConfirm: () => toast.success("已递交上级，等待上级处理")
                     });
                   }}
@@ -1809,7 +1809,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 <p className="text-[9px] font-bold text-green-600">销售收单</p>
               </button>
               <button
-                onClick={() => toast.info("招募代理，拓展业务")}
+                onClick={() => toast.info("招募渠道商，拓展业务")}
                 className="bg-purple-50 border border-purple-200 rounded-lg p-3 hover:bg-purple-100 transition-all"
               >
                 <Users className="w-6 h-6 text-purple-500 mx-auto mb-1" />
@@ -1937,7 +1937,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               {subordinateOrders.length === 0 ? "还没有下级订单" : "暂无符合条件的订单"}
             </p>
             <p className="text-gray-400 text-sm mb-4">
-              {subordinateOrders.length === 0 ? "发展下级代理后订单将显示在这里" : "调整筛选条件试试"}
+              {subordinateOrders.length === 0 ? "发展下级渠道商后订单将显示在这里" : "调整筛选条件试试"}
             </p>
             {(filterStatus !== "all" || filterTags.length > 0 || filterPriority !== "all" || dateRange !== "all") && (
               <button

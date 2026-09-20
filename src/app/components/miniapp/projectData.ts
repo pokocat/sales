@@ -23,7 +23,7 @@ export interface Project {
   status: 'joined' | 'available' | 'locked'; // joined:已加入 available:可加入 locked:未解锁
   tags: string[];
   banner?: string;
-  joinedAgents: number; // 已加入代理数
+  joinedAgents: number; // 已加入渠道数
   // 上游项目预先配置的账号授权要求，平台仅负责绑定，不修改合作模式
   accountAuthorization?: {
     type: 'cps' | 'mcn' | 'leader' | 'supplier';
@@ -31,21 +31,21 @@ export interface Project {
     status: 'bound' | 'missing' | 'pending';
   };
 
-  // 申请的经营权限类型（申请的本质：代理权/开店权/小程序开通权）
+  // 申请的经营权限类型（申请的本质：经销权/开店权/小程序开通权）
   authorizationType: 'agency' | 'store' | 'miniapp';
-  authorizationLabel: string; // 权限展示名（区域代理权/开店权/小程序开通权）
+  authorizationLabel: string; // 权限展示名（区域经销权/开店权/小程序开通权）
 
   // 平台视角：项目小程序归属与开通成本
   ownership: 'self' | 'official'; // self:自营开通小程序 official:官方小程序·申请推广关系
   openFee?: number; // 自营路径1：系统费用（元/年）
   creditReward?: number; // 自营路径2：进货拿授权送的积分（抵扣系统费用）
 
-  // 代理视角：项目推广准入与货架佣金
+  // 渠道商视角：项目推广准入与货架佣金
   agentGate: 'free' | 'authorized'; // free:免授权直接推广 authorized:需开通项目授权
   shelf: {
     cps: number; // CPS 佣金产品佣金率%
     dropship: number; // 一件代发产品佣金率%
-    wholesale: number; // 批发囤货产品收益（收单扣库存，货款归代理）
+    wholesale: number; // 批发囤货产品收益（收单扣库存，货款归渠道商）
   };
 
   // 首批进货要求（部分项目申请授权的门槛）
@@ -63,15 +63,15 @@ export interface Project {
     monthlyIncome: [number, number]; // 预计月变现区间
   };
 
-  // 招募名额信息（稀缺名额逻辑，区分代理位与用户位）
+  // 招募名额信息（稀缺名额逻辑，区分渠道位与用户位）
   recruitment?: {
-    agentSlots: number; // 代理位限量
-    agentsJoined: number; // 已招募代理数
+    agentSlots: number; // 渠道位限量
+    agentsJoined: number; // 已招募渠道商数
     userSlots: number; // 用户位限量
     usersJoined: number; // 已招募用户数
   };
 
-  // 代理体系
+  // 渠道体系
   agentLevels: {
     level: number;
     name: string;
@@ -210,7 +210,7 @@ export const projectMarketData: Project[] = [
     supplier: '财运集团',
     supplierLogo: '💰',
     category: '24小时无人便利店',
-    description: '24小时无人便利店，智能零售，3级代理体系',
+    description: '24小时无人便利店，智能零售，3级渠道体系',
     productsCount: 1248,
     supportedChannels: ['wechat_video', 'douyin', 'caiyun_miniapp', 'private_domain'],
     supplyMethodRatio: {
@@ -250,7 +250,7 @@ export const projectMarketData: Project[] = [
     supplier: '考生星球',
     supplierLogo: '📚',
     category: '在线教育',
-    description: '在线教育 + 学习用品销售，4级代理体系，高佣金',
+    description: '在线教育 + 学习用品销售，4级渠道体系，高佣金',
     productsCount: 856,
     supportedChannels: ['wechat_video', 'kaosheng_miniapp', 'zhishixingqiu', 'private_domain'],
     supplyMethodRatio: {
@@ -291,7 +291,7 @@ export const projectMarketData: Project[] = [
     supplier: '营养健康集团',
     supplierLogo: '💊',
     category: '进口营养品',
-    description: '进口营养品直供，健康产业，5级代理体系',
+    description: '进口营养品直供，健康产业，5级渠道体系',
     productsCount: 1089,
     supportedChannels: ['wechat_video', 'xiaohongshu', 'nutrition_miniapp', 'private_domain'],
     supplyMethodRatio: {
@@ -308,7 +308,7 @@ export const projectMarketData: Project[] = [
     tags: ['已加入', '健康产业', '进口直供'],
     audience: { tags: ['健康养生号主', '私域店主'], customers: ['养生人群', '中老年客群'], matchRate: 58, followersBase: 10000, monthlyIncome: [4000, 10000] },
     accountAuthorization: { type: 'supplier', label: '供应商商品授权', status: 'bound' },
-    authorizationType: 'agency', authorizationLabel: '区域代理权',
+    authorizationType: 'agency', authorizationLabel: '区域经销权',
     ownership: 'self', openFee: 2600, creditReward: 2000,
     agentGate: 'authorized', shelf: { cps: 12, dropship: 20, wholesale: 40 },
     joinedAgents: 987,
@@ -388,7 +388,7 @@ export const projectMarketData: Project[] = [
     audience: { tags: ['音乐娱乐号主', '才艺主播'], customers: ['音乐爱好者', '泛娱乐粉丝'], matchRate: 76, followersBase: 10000, monthlyIncome: [2500, 6000] },
     recruitment: { agentSlots: 100, agentsJoined: 88, userSlots: 400, usersJoined: 310 },
     accountAuthorization: { type: 'mcn', label: 'MCN 账号', status: 'missing' },
-    authorizationType: 'agency', authorizationLabel: '区域代理权',
+    authorizationType: 'agency', authorizationLabel: '区域经销权',
     ownership: 'official',
     agentGate: 'free', shelf: { cps: 30, dropship: 38, wholesale: 45 },
     joinedAgents: 456,
@@ -422,7 +422,7 @@ export const projectMarketData: Project[] = [
     audience: { tags: ['商业咨询博主', '企业服务号主'], customers: ['中小企业主', '创业者'], matchRate: 81, followersBase: 10000, monthlyIncome: [5000, 15000] },
     recruitment: { agentSlots: 70, agentsJoined: 62, userSlots: 280, usersJoined: 210 },
     accountAuthorization: { type: 'leader', label: '团长账号', status: 'missing' },
-    authorizationType: 'agency', authorizationLabel: '区域代理权',
+    authorizationType: 'agency', authorizationLabel: '区域经销权',
     ownership: 'self', openFee: 5000, creditReward: 4000,
     agentGate: 'authorized', shelf: { cps: 20, dropship: 30, wholesale: 40 },
     firstPurchaseRequirement: { quantity: 200, unit: '件' },
@@ -495,7 +495,7 @@ export const projectMarketData: Project[] = [
     audience: { tags: ['创始人IP博主', '专业顾问'], customers: ['高净值人群', '企业决策者'], matchRate: 70, followersBase: 10000, monthlyIncome: [8000, 20000] },
     recruitment: { agentSlots: 20, agentsJoined: 0, userSlots: 80, usersJoined: 0 },
     accountAuthorization: { type: 'mcn', label: 'MCN 账号', status: 'missing' },
-    authorizationType: 'agency', authorizationLabel: '创始人代理权',
+    authorizationType: 'agency', authorizationLabel: '创始人经销权',
     ownership: 'self', openFee: 12000, creditReward: 8000,
     agentGate: 'authorized', shelf: { cps: 28, dropship: 35, wholesale: 42 },
     firstPurchaseRequirement: { quantity: 500, unit: '件' },
@@ -507,7 +507,7 @@ export const projectMarketData: Project[] = [
   }
 ];
 
-// 代理已加入的项目（Mock数据）
+// 渠道商已加入的项目（Mock数据）
 export const agentProjectsData: AgentProject[] = [
   {
     projectId: 'proj_caiyun',
@@ -539,7 +539,7 @@ export const agentProjectsData: AgentProject[] = [
   }
 ];
 
-// 工具函数：获取代理已加入的项目列表
+// 工具函数：获取渠道商已加入的项目列表
 export function getAgentApprovedProjects(): Project[] {
   const approvedProjectIds = agentProjectsData
     .filter(ap => ap.status === 'approved')
@@ -548,12 +548,12 @@ export function getAgentApprovedProjects(): Project[] {
   return projectMarketData.filter(p => approvedProjectIds.includes(p.id));
 }
 
-// 工具函数：获取代理项目状态
+// 工具函数：获取渠道项目状态
 export function getAgentProjectStatus(projectId: string): AgentProject | undefined {
   return agentProjectsData.find(ap => ap.projectId === projectId);
 }
 
-// 工具函数：检查代理是否可以申请项目
+// 工具函数：检查渠道商是否可以申请项目
 export function canApplyProject(project: Project, agentLevel: number): {
   canApply: boolean;
   reason?: string;
@@ -660,7 +660,7 @@ export interface ApplicationRecord {
   paidAmount?: number; // 申请时支付的授权费（元）
 }
 
-// 初始申请记录：由代理已加入/审核中数据生成
+// 初始申请记录：由渠道商已加入/审核中数据生成
 export const applicationRecords: ApplicationRecord[] = agentProjectsData
   .filter((ap) => ap.status === 'approved' || ap.status === 'pending')
   .map((ap) => ({ projectId: ap.projectId, status: ap.status as 'pending' | 'approved', submittedAt: ap.joinDate }));

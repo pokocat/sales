@@ -23,7 +23,7 @@ export function SystemDashboard({ onViewApplications }: SystemDashboardProps) {
       color: 'bg-orange-500',
     },
     {
-      label: '活跃代理',
+      label: '活跃渠道商',
       value: '456',
       change: '+28',
       trend: 'up',

@@ -114,7 +114,7 @@ export const mockProducts = [
   },
   {
     id: 'BIZ001',
-    name: '发明专利申请代理服务 全程托管',
+    name: '发明专利申请渠道服务 全程托管',
     image: 'https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=400',
     sku: 'SKU-PATENT-001',
     itemNumber: 'SKU-PATENT-001',
@@ -426,7 +426,7 @@ export const mockProducts = [
   },
   {
     id: 'BIZ003',
-    name: '商标注册代理 3个工作日加急',
+    name: '商标注册渠道商 3个工作日加急',
     image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=400',
     sku: 'SKU-TRADEMARK-003',
     itemNumber: 'SKU-TRADEMARK-003',

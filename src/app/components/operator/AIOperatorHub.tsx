@@ -136,7 +136,7 @@ export function AIOperatorHub() {
     conversionGoal: '引导购买',
     operationMode: 'B2B2C模式',
     commissionRate: 15,
-    agentLevel: '二级代理',
+    agentLevel: '二级渠道',
     settlementCycle: '每日结算',
   });
   const [customTemplates, setCustomTemplates] = useState<ConfigTemplate[]>([]);
@@ -167,7 +167,7 @@ export function AIOperatorHub() {
         conversionGoal: '直接成交',
         operationMode: 'B2B2C模式',
         commissionRate: 20,
-        agentLevel: '二级代理',
+        agentLevel: '二级渠道',
         settlementCycle: '每日结算',
       },
       createdAt: '2024-01-01',
@@ -192,7 +192,7 @@ export function AIOperatorHub() {
         conversionGoal: '种草转化',
         operationMode: '社交电商模式',
         commissionRate: 15,
-        agentLevel: '三级代理',
+        agentLevel: '三级渠道',
         settlementCycle: '每周结算',
       },
       createdAt: '2024-01-01',
@@ -217,7 +217,7 @@ export function AIOperatorHub() {
         conversionGoal: '建立信任',
         operationMode: '纯B2C模式',
         commissionRate: 12,
-        agentLevel: '二级代理',
+        agentLevel: '二级渠道',
         settlementCycle: '每月结算',
       },
       createdAt: '2024-01-01',
@@ -240,9 +240,9 @@ export function AIOperatorHub() {
         hashtagStrategy: '优惠信息+产品功能',
         interactionStrategy: '热情互动+限时优惠',
         conversionGoal: '直播转化',
-        operationMode: '分销代理模式',
+        operationMode: '分销渠道模式',
         commissionRate: 25,
-        agentLevel: '多级代理',
+        agentLevel: '多级渠道商',
         settlementCycle: '实时结算',
       },
       createdAt: '2024-01-01',
@@ -267,7 +267,7 @@ export function AIOperatorHub() {
         conversionGoal: '社群裂变',
         operationMode: 'B2B2C模式',
         commissionRate: 18,
-        agentLevel: '二级代理',
+        agentLevel: '二级渠道',
         settlementCycle: '每周结算',
       },
       createdAt: '2024-01-01',
@@ -292,7 +292,7 @@ export function AIOperatorHub() {
         conversionGoal: '销量最大化',
         operationMode: '纯B2C模式',
         commissionRate: 10,
-        agentLevel: '二级代理',
+        agentLevel: '二级渠道',
         settlementCycle: '每月结算',
       },
       createdAt: '2024-01-01',
@@ -351,7 +351,7 @@ export function AIOperatorHub() {
   const miniPrograms: MiniProgram[] = [
     {
       id: 'B2B-1',
-      name: '代理商管理中心',
+      name: '渠道商管理中心',
       type: 'B2B',
       status: 'active',
       template: 'classic',
@@ -742,7 +742,7 @@ export function AIOperatorHub() {
                   <option>B2B2C模式</option>
                   <option>纯B2C模式</option>
                   <option>社交电商模式</option>
-                  <option>分销代理模式</option>
+                  <option>分销渠道模式</option>
                 </select>
               </div>
 
@@ -760,15 +760,15 @@ export function AIOperatorHub() {
               </div>
 
               <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <label className="block text-sm font-medium text-gray-700 mb-2">代理等级</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">渠道等级</label>
                 <select
                   value={currentConfig.agentLevel}
                   onChange={(e) => setCurrentConfig({...currentConfig, agentLevel: e.target.value})}
                   className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500"
                 >
-                  <option>二级代理</option>
-                  <option>三级代理</option>
-                  <option>多级代理</option>
+                  <option>二级渠道</option>
+                  <option>三级渠道</option>
+                  <option>多级渠道商</option>
                 </select>
               </div>
 
@@ -1464,8 +1464,8 @@ export function AIOperatorHub() {
                       }`}
                     >
                       <Users className={`w-8 h-8 mx-auto mb-2 ${miniProgramType === 'B2B' ? 'text-blue-600' : 'text-gray-400'}`} />
-                      <p className="font-medium text-gray-900">B2B代理管理</p>
-                      <p className="text-xs text-gray-500 mt-1">面向代理商和分销商</p>
+                      <p className="font-medium text-gray-900">B2B渠道管理</p>
+                      <p className="text-xs text-gray-500 mt-1">面向渠道商和分销商</p>
                     </button>
                     <button
                       onClick={() => setMiniProgramType('B2C')}
@@ -1662,7 +1662,7 @@ export function AIOperatorHub() {
                 <span className="text-xs text-gray-500">256人</span>
               </div>
               <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                <span className="text-sm text-gray-700">代理商交流群</span>
+                <span className="text-sm text-gray-700">渠道商交流群</span>
                 <span className="text-xs text-gray-500">89人</span>
               </div>
               <div className="flex items-center justify-between p-2 bg-gray-50 rounded">

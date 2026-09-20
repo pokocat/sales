@@ -32,7 +32,7 @@ interface TopProduct {
   rank: number;
 }
 
-// 优秀代理
+// 优秀渠道商
 interface TopAgent {
   id: string;
   name: string;
@@ -92,7 +92,7 @@ export function SupplierDataCenter() {
     },
   ];
 
-  // 优秀代理TOP4
+  // 优秀渠道商TOP4
   const topAgents: TopAgent[] = [
     {
       id: "A001",
@@ -199,7 +199,7 @@ export function SupplierDataCenter() {
         {[
           { id: "overview", name: "总览" },
           { id: "products", name: "商品" },
-          { id: "agents", name: "代理" },
+          { id: "agents", name: "渠道商" },
           { id: "finance", name: "财务" },
         ].map((tab) => (
           <button
@@ -346,9 +346,9 @@ export function SupplierDataCenter() {
             </div>
           </div>
 
-          {/* 优秀代理TOP4 */}
+          {/* 优秀渠道商TOP4 */}
           <div className="space-y-2">
-            <h3 className="text-[13px] font-black text-black">优秀代理 TOP4</h3>
+            <h3 className="text-[13px] font-black text-black">优秀渠道商 TOP4</h3>
             <div className="space-y-2">
               {topAgents.map((agent, index) => (
                 <motion.div
@@ -370,7 +370,7 @@ export function SupplierDataCenter() {
                     className="w-10 h-10 rounded-full object-cover shrink-0"
                   />
 
-                  {/* 代理信息 */}
+                  {/* 渠道商信息 */}
                   <div className="flex-1 min-w-0">
                     <h4 className="text-[11px] font-bold text-black">{agent.name}</h4>
                     <div className="flex items-center gap-2 mt-0.5">
@@ -464,7 +464,7 @@ export function SupplierDataCenter() {
         </motion.div>
       )}
 
-      {/* 代理Tab */}
+      {/* 渠道商Tab */}
       {activeTab === "agents" && (
         <motion.div
           key="agents"
@@ -477,7 +477,7 @@ export function SupplierDataCenter() {
             <SupplierStatCard
               icon={Users}
               iconColor="text-blue-600"
-              label="合作代理"
+              label="合作渠道商"
               value="156"
               trend="up"
               trendValue="8%"
@@ -485,14 +485,14 @@ export function SupplierDataCenter() {
             <SupplierStatCard
               icon={Award}
               iconColor="text-purple-600"
-              label="优秀代理"
+              label="优秀渠道商"
               value={topAgents.length}
               subValue="位"
             />
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-[13px] font-black text-black">优秀代理榜单</h3>
+            <h3 className="text-[13px] font-black text-black">优秀渠道商榜单</h3>
             <div className="space-y-2">
               {topAgents.map((agent) => (
                 <div key={agent.id} className="bg-white rounded-xl p-3 shadow-sm">

@@ -119,8 +119,8 @@ const GROUP_DATA: Record<PageGroup, { icon: typeof Package; metrics: Array<[stri
     icon: Users,
     metrics: [['待跟进', '9'], ['活跃成员', '86'], ['本月贡献', '¥8.6万']],
     records: [
-      { id: 'TEAM-601', title: '华南代理组', subtitle: '12 人 · 本月新增 3 人', status: '进行中', value: '¥32,800' },
-      { id: 'TEAM-602', title: '新代理首单跟进', subtitle: '5 人待完成首单', status: '待处理', value: '5 人' },
+      { id: 'TEAM-601', title: '华南渠道商组', subtitle: '12 人 · 本月新增 3 人', status: '进行中', value: '¥32,800' },
+      { id: 'TEAM-602', title: '新渠道商首单跟进', subtitle: '5 人待完成首单', status: '待处理', value: '5 人' },
       { id: 'TEAM-603', title: '门店团长协作组', subtitle: '8 人 · 任务完成率 92%', status: '已完成', value: '92%' },
     ],
   },
@@ -138,7 +138,7 @@ const GROUP_DATA: Record<PageGroup, { icon: typeof Package; metrics: Array<[stri
     metrics: [['销售额', '¥12.8万'], ['转化率', '6.4%'], ['待关注', '4']],
     records: [
       { id: 'DATA-101', title: '微信私域渠道', subtitle: '询单 286 · 成交 42', status: '进行中', value: '14.7%' },
-      { id: 'DATA-102', title: '平台代理渠道', subtitle: '访问 2,840 · 成交 96', status: '已完成', value: '¥68,200' },
+      { id: 'DATA-102', title: '平台渠道商渠道', subtitle: '访问 2,840 · 成交 96', status: '已完成', value: '¥68,200' },
       { id: 'DATA-103', title: '库存周转预警', subtitle: '4 个商品高于 45 天', status: '待处理', value: '4 项' },
     ],
   },
@@ -154,7 +154,7 @@ const GROUP_DATA: Record<PageGroup, { icon: typeof Package; metrics: Array<[stri
 };
 
 const ROLE_LABELS: Record<WorkspaceRole, string> = {
-  agent: '代理经营端',
+  agent: '渠道经营端',
   supplier: '供应链经营端',
   platform: '平台运营端',
 };

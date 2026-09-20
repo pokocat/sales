@@ -91,10 +91,10 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
   const levelLimitedReason = !meetsBossLevel
     ? `当前 Boss Lv${applicantBossLevel}，项目要求 Boss Lv${projectInfo?.minLevel || 1}`
     : hiddenLevelCount > 0
-      ? `邀请人 ${inviterLevel} 仅开放其下级代理层级`
+      ? `邀请人 ${inviterLevel} 仅开放其下级渠道层级`
       : "";
 
-  // 代理申请资源类型
+  // 渠道申请资源类型
   const channels = [
     { id: "private_domain", name: "私域社群", icon: "私" },
     { id: "content", name: "内容矩阵", icon: "内" },
@@ -110,7 +110,7 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
     { id: "invite_review", title: "邀请人初审", role: `${inviterLevel} 邀请人`, status: "done", time: "06-10 16:35" },
     { id: "project_review", title: "项目方审核", role: product.authCurrentRole || "项目运营负责人", status: "current", time: "进行中" },
     { id: "platform_review", title: "平台复核", role: "平台风控/运营", status: "pending", time: "待处理" },
-    { id: "activate", title: "开通代理权益", role: `${progressRequestedLevel} ${progressRequestedLevelName}`, status: "pending", time: "待开通" },
+    { id: "activate", title: "开通经销权益", role: `${progressRequestedLevel} ${progressRequestedLevelName}`, status: "pending", time: "待开通" },
   ];
   const currentProgressIndex = progressSteps.findIndex(step => step.status === "current");
   const progressPercent = Math.max(8, ((currentProgressIndex + 1) / progressSteps.length) * 100);
@@ -180,7 +180,7 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
     }
 
     if (!reason.trim()) {
-      toast.error("请填写代理申请说明");
+      toast.error("请填写渠道申请说明");
       return;
     }
 
@@ -206,7 +206,7 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
     });
 
     onClose();
-    toast.success("项目代理层级申请已提交，等待审核");
+    toast.success("项目渠道层级申请已提交，等待审核");
   };
 
   const handleClose = () => {
@@ -251,7 +251,7 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
                 <div className="flex items-center gap-2">
                   <Lock className="w-5 h-5 text-[#6a8f00]" />
 	                  <h3 className="text-[15px] font-bold text-gray-900">
-	                    {isApplying ? "代理层级申请进度" : "申请项目代理层级"}
+	                    {isApplying ? "渠道层级申请进度" : "申请项目渠道层级"}
 	                  </h3>
                 </div>
                 <button
@@ -264,10 +264,10 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
 
               {!isApplying && (
                 <div className="px-5 pt-3 bg-white border-b border-gray-100">
-                  <div role="tablist" aria-label="代理申请步骤" className="grid grid-cols-2 gap-1 rounded-xl bg-gray-50 p-1">
+                  <div role="tablist" aria-label="渠道申请步骤" className="grid grid-cols-2 gap-1 rounded-xl bg-gray-50 p-1">
                     {[
                       { id: "intro" as const, label: "项目介绍" },
-                      { id: "apply" as const, label: "申请代理" },
+                      { id: "apply" as const, label: "申请渠道商" },
                     ].map(tab => (
                       <button
                         key={tab.id}
@@ -452,7 +452,7 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
                               <div className="text-[12px] font-black text-gray-900">{projectInfo.productsCount} 款</div>
                             </div>
                             <div className="rounded-lg bg-white p-2 border border-gray-100">
-                              <div className="text-[8px] text-gray-500">当前代理</div>
+                              <div className="text-[8px] text-gray-500">当前渠道商</div>
                               <div className="text-[12px] font-black text-gray-900">{projectInfo.joinedAgents} 人</div>
                             </div>
                           </div>
@@ -496,7 +496,7 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
 
 	                {activeTab === "apply" && (
 	                  <>
-	                {/* 项目代理申请对象 */}
+	                {/* 项目渠道申请对象 */}
 	                <div className="rounded-xl border border-gray-200 bg-white p-3">
 	                  <div className="flex items-center justify-between gap-2 mb-2">
 	                    <div className="text-[10px] text-gray-500 font-bold">申请项目</div>
@@ -519,7 +519,7 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
 	                    <div className="text-[13px] font-black text-gray-900 truncate">{projectName}</div>
 	                  )}
 	                  <div className="mt-2 text-[10px] text-gray-500 leading-relaxed">
-	                    通过审核后，获得该项目下商品经营权限；每个项目的代理层级独立申请、独立审核。
+	                    通过审核后，获得该项目下商品经营权限；每个项目的渠道层级独立申请、独立审核。
 	                  </div>
 	                  {isMultiProject && (
 	                    <div className="mt-2 text-[9px] text-gray-400">
@@ -528,11 +528,11 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
 	                  )}
 	                </div>
 
-		                {/* D1-D5 代理层级 */}
+		                {/* D1-D5 渠道层级 */}
 	                {!isApplying && (
                       <div>
 	                        <div className="flex items-center justify-between mb-2">
-	                          <label className="text-[11px] font-bold text-gray-700">申请代理层级 *</label>
+	                          <label className="text-[11px] font-bold text-gray-700">申请渠道层级 *</label>
 	                          <span className="text-[9px] text-gray-400">
                               可申请 {availableLevels.length} 个层级
                             </span>
@@ -573,7 +573,7 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
                               </span>
                               <span className="text-[12px] font-black text-gray-900 truncate">{selectedLevel.name}</span>
                             </div>
-                            <span className="text-[9px] text-gray-500">{selectedLevel.role === "company" ? "公司级" : "代理级"}</span>
+                            <span className="text-[9px] text-gray-500">{selectedLevel.role === "company" ? "公司级" : "渠道商级"}</span>
                           </div>
                           <div className="grid grid-cols-2 gap-2 text-[10px]">
                             <div className="bg-white rounded-lg p-2 border border-gray-100">
@@ -628,15 +628,15 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
                       </div>
                     )}
 
-	                {/* 代理申请说明 */}
+	                {/* 渠道申请说明 */}
 		                {!isApplying && <div>
 		                  <label className="text-[11px] font-bold text-gray-700 mb-2 block">
-	                    代理申请说明 *
+	                    渠道申请说明 *
 	                  </label>
 	                  <textarea
 	                    value={reason}
 	                    onChange={(e) => setReason(e.target.value)}
-	                    placeholder="说明你申请该项目代理层级的资源优势、团队基础、经营计划..."
+	                    placeholder="说明你申请该项目渠道层级的资源优势、团队基础、经营计划..."
 	                    className="w-full h-20 px-3 py-2 text-[11px] border border-gray-200 rounded-lg resize-none focus:border-black focus:outline-none transition-colors"
 	                    maxLength={200}
 	                  />
@@ -752,10 +752,10 @@ export function AuthApplyModal({ isOpen, onClose, product, projectContext, userR
 	                  onClick={handleConfirm}
 	                  className={`${isApplying ? "h-10" : "h-12"} w-full rounded-xl bg-black text-[#CCFF00] text-[14px] font-bold transition-all active:scale-95 hover:shadow-lg`}
 	                >
-	                  {isApplying ? "知道了" : activeTab === "intro" ? "去申请代理" : `提交 ${selectedLevel.id} 代理申请`}
+	                  {isApplying ? "知道了" : activeTab === "intro" ? "去申请渠道商" : `提交 ${selectedLevel.id} 渠道申请`}
 	                </button>
 	                <p className={`${isApplying ? "hidden" : "block"} text-[9px] text-gray-500 text-center mt-2`}>
-	                  {isApplying ? "审核结果会同步到商品卡状态" : activeTab === "intro" ? "先了解项目规则，再选择适合的代理等级" : "提交后由项目方审核，通常 1-3 个工作日内反馈"}
+	                  {isApplying ? "审核结果会同步到商品卡状态" : activeTab === "intro" ? "先了解项目规则，再选择适合的渠道等级" : "提交后由项目方审核，通常 1-3 个工作日内反馈"}
 	                </p>
 	              </div>
                   {showWecomJump && (

@@ -38,7 +38,7 @@ import { toast } from "sonner";
 
 interface MiniAgentWarehouseProps {
   onBack: () => void;
-  /** 身份：platform=平台总视角（双层货权/仓储费/倒逼台账），agent=代理只看自己的 */
+  /** 身份：platform=平台总视角（双层货权/仓储费/倒逼台账），agent=渠道商只看自己的 */
   role?: "agent" | "supplier" | "platform";
 }
 
@@ -205,7 +205,7 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
     },
     {
       id: "CP002",
-      name: "高级代理激活码",
+      name: "高级渠道激活码",
       image: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=400",
       sku: "SKU20240002",
       category: "数字资产",
@@ -353,13 +353,13 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
       productImage: "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=400",
       type: "提货出库",
       quantity: 50,
-      target: "下级代理: 张小丽",
+      target: "下级渠道商: 张小丽",
       status: "已发货",
     },
     {
       id: "F002",
       timestamp: "2024-11-19 09:15",
-      productName: "高级代理激活码",
+      productName: "高级渠道激活码",
       productImage: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=400",
       type: "提货出库",
       quantity: 10,
@@ -1081,7 +1081,7 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
                             </div>
                             <ul className="space-y-1.5 text-[10px] text-gray-700 leading-relaxed">
                               <li><span className="font-bold text-black">• 平台供应商：</span>平台官方筛选的优质供应商产品</li>
-                              <li><span className="font-bold text-black">• 自营上架：</span>平台自营或独家代理的商品</li>
+                              <li><span className="font-bold text-black">• 自营上架：</span>平台自营或独家经销的商品</li>
                               <li><span className="font-bold text-black">• 第三方商城：</span>对接第三方平台的商品</li>
                             </ul>
                           </div>
@@ -1366,9 +1366,6 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
                         <SkuLedgerTabs product={product} role={role} />
                         <div className="hidden">
                         <div className="space-y-3">
-                            {role === "platform" && (
-                              <PlatformSkuLedgerSummary product={product} />
-                            )}
                             {/* 根据仓库类型显示不同内容 */}
                             {(effectiveWhId === 'all' || effectiveWhId === 'physical_all') ? (
                               // 总仓视图或实体仓总览：显示汇总 + 分仓明细
@@ -1550,11 +1547,10 @@ function SkuLedgerTabs({ product, role }: { product: CloudProduct; role: "agent"
     <section className="space-y-3">
       <div className="rounded-xl bg-black px-3 py-2.5">
         <div className="grid grid-cols-3 divide-x divide-white/10">
-          <LedgerMetric label="可调度" value={availableStock + "件"} dark />
-          <LedgerMetric label="待履约" value={product.pendingPickup + "件"} dark />
-          <LedgerMetric label="在途" value="0件" dark />
+          <LedgerMetric label="可售库存" value={availableStock + "件"} dark />
+          <LedgerMetric label="已锁定订单" value={product.pendingPickup + "件"} dark />
+          <LedgerMetric label="在途入库" value="0件" dark />
         </div>
-        {role === "platform" && <p className="mt-2 border-t border-white/10 pt-2 text-[9px] font-medium text-white/60">协议货权已转移 · 云仓实际控货 · 平台可调度</p>}
       </div>
 
       <div className="grid grid-cols-3 rounded-xl bg-white p-1 shadow-sm">
@@ -1585,9 +1581,10 @@ function SkuLedgerTabs({ product, role }: { product: CloudProduct; role: "agent"
 
       {tab === "fulfillment" && (
         <div className="space-y-2">
-          <LedgerRow label="待云仓发货" detail={"待履约 " + product.pendingPickup + " 件 · 承诺 24 小时内出库"} value="待处理" warning />
-          <LedgerRow label="最近出库" detail="平台小程序订单 · 已完成库存锁定" value={"-" + Math.max(1, Math.floor(product.pendingPickup / 2)) + "件"} />
-          <LedgerRow label="履约保障" detail={product.warehouses.some((warehouse) => warehouse.id === "cloud") ? "云仓实际控货，有单必发" : "实体仓自履约"} value="正常" />
+          <p className="px-1 text-[9px] font-bold text-slate-400">订单履约明细 · 已锁定库存按对应批次出库</p>
+          <OrderFulfillmentRow orderNo="OD20260918001" channel="平台小程序" batch="批次 20240115-A" quantity={Math.max(1, Math.ceil(product.pendingPickup / 2))} warehouse={product.warehouses[0]?.name ?? "云仓"} status="待拣货" deadline="今日 18:00 前发货" />
+          <OrderFulfillmentRow orderNo="OD20260917086" channel="旗舰店" batch="批次 20240820-B" quantity={Math.max(1, Math.floor(product.pendingPickup / 2))} warehouse={product.warehouses.find((warehouse) => warehouse.id === "cloud")?.name ?? "云仓"} status="待出库" deadline="明日 12:00 前发货" />
+          <OrderFulfillmentRow orderNo="OD20260916042" channel="视频号小店" batch="批次 20240115-A" quantity={2} warehouse={product.warehouses[0]?.name ?? "云仓"} status="已发货" deadline="运单已生成" complete />
         </div>
       )}
 
@@ -1604,6 +1601,22 @@ function SkuLedgerTabs({ product, role }: { product: CloudProduct; role: "agent"
 
 function LedgerRow({ label, detail, value, warning }: { label: string; detail: string; value: string; warning?: boolean }) {
   return <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5"><div className="min-w-0 flex-1"><p className="text-[11px] font-black text-slate-700">{label}</p><p className="mt-0.5 truncate text-[9px] font-bold text-slate-400">{detail}</p></div><p className={["shrink-0 text-[11px] font-black", warning ? "text-[#B85D00]" : "text-slate-800"].join(" ")}>{value}</p></div>;
+}
+
+function OrderFulfillmentRow({ orderNo, channel, batch, quantity, warehouse, status, deadline, complete }: { orderNo: string; channel: string; batch: string; quantity: number; warehouse: string; status: string; deadline: string; complete?: boolean }) {
+  return (
+    <button type="button" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-left transition-colors active:bg-slate-50">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0"><p className="text-[11px] font-black text-slate-700">{orderNo}</p><p className="mt-1 text-[9px] font-bold text-slate-400">{channel} · {batch}</p></div>
+        <span className={["shrink-0 rounded-lg px-2 py-1 text-[9px] font-black", complete ? "bg-[#E7FFC3] text-[#4C7200]" : "bg-[#FFF1D9] text-[#B85D00]"].join(" ")}>{status}</span>
+      </div>
+      <div className="mt-2 grid grid-cols-3 border-t border-slate-100 pt-2 text-[9px]">
+        <div><p className="text-slate-400">出库数量</p><p className="mt-1 font-black text-slate-700">{quantity}件</p></div>
+        <div><p className="text-slate-400">发货仓</p><p className="mt-1 truncate font-black text-slate-700">{warehouse}</p></div>
+        <div><p className="text-slate-400">发货时效</p><p className="mt-1 truncate font-black text-slate-700">{deadline}</p></div>
+      </div>
+    </button>
+  );
 }
 
 function LedgerMetric({ label, value, danger, dark }: { label: string; value: string; danger?: boolean; dark?: boolean }) {

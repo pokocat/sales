@@ -1897,7 +1897,7 @@ export function ProductFormModal({
                 { label: '成本价', value: formData.pricing.costPrice > 0 },
                 { label: '零售价', value: formData.pricing.retailPrice > 0 },
                 { label: '市场价', value: formData.pricing.marketPrice > 0 },
-                { label: '代理价', value: formData.pricing.agentPrice > 0 },
+                { label: '渠道价', value: formData.pricing.agentPrice > 0 },
                 { label: '佣金设置', value: formData.pricing.commission.level1 },
                 { label: '竞品分析', value: formData.pricing.competitorAnalysis },
                 { label: '定价策略', value: formData.pricing.pricingStrategy },
@@ -1937,7 +1937,7 @@ export function ProductFormModal({
               { key: 'costPrice', label: '成本价', required: true },
               { key: 'retailPrice', label: '零售价' },
               { key: 'marketPrice', label: '市场价' },
-              { key: 'agentPrice', label: '代理价' },
+              { key: 'agentPrice', label: '渠道价' },
               { key: 'activityPrice', label: '活动价' },
               { key: 'profitMargin', label: '利润率(%)' },
             ].map((item) => (

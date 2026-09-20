@@ -256,7 +256,7 @@ export function ListingConfigPanel({ open, onClose, product, focusTab, onSave }:
                     onChange={setEnableCps}
                     color="purple"
                     title="CPS 分销"
-                    subtitle="开放给代理推广赚佣 · 平台收成交扣除佣金"
+                    subtitle="开放给渠道商推广赚佣 · 平台收成交扣除佣金"
                     tag="轻资产"
                   />
                   <SupplyToggle
@@ -264,7 +264,7 @@ export function ListingConfigPanel({ open, onClose, product, focusTab, onSave }:
                     onChange={setEnableDropship}
                     color="blue"
                     title="一件代发"
-                    subtitle="代理/客户下单 → 平台转供应商直发 · 零库存"
+                    subtitle="渠道商/客户下单 → 平台转供应商直发 · 零库存"
                     tag="零库存"
                   />
                   <SupplyToggle

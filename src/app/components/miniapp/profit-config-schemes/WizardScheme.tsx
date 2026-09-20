@@ -661,7 +661,7 @@ export function WizardScheme({ levels, profitMethods, onSave }: WizardSchemeProp
                           ? 'bg-orange-500/20 text-orange-400'
                           : 'bg-blue-500/20 text-blue-400'
                       }`}>
-                        {level.roleCategory === 'company' ? '公司' : '代理'}
+                        {level.roleCategory === 'company' ? '公司' : '渠道商'}
                       </span>
                     </div>
                     <div className="text-[10px] text-gray-400">

@@ -70,9 +70,9 @@ interface PickupDialogProps {
 }
 
 const agents = [
-  { id: "a1", name: "张伟", level: "金牌代理", phone: "138****1234", address: "广州市", boss: "Boss D2", project: "项目 D3", relation: "核心合伙人 · 事业合伙人", stats: "库存 156 · 入库 1280 · 出库 1124", deliveryEta: "明天 15:00" },
-  { id: "a2", name: "陈明", level: "银牌代理", phone: "135****7890", address: "东莞市", boss: "Boss D2", project: "项目 D2", relation: "核心合伙人 · 核心合伙人", stats: "库存 112 · 入库 890 · 出库 778", deliveryEta: "明天 18:00" },
-  { id: "a3", name: "周杰", level: "普通代理", phone: "133****6789", address: "珠海市", boss: "Boss D4", project: "项目 D5", relation: "分公司负责人 · 分公司合伙人", stats: "库存 78 · 入库 480 · 出库 402", deliveryEta: "后天 18:00" },
+  { id: "a1", name: "张伟", level: "金牌渠道", phone: "138****1234", address: "广州市", boss: "Boss D2", project: "项目 D3", relation: "核心合伙人 · 事业合伙人", stats: "库存 156 · 入库 1280 · 出库 1124", deliveryEta: "明天 15:00" },
+  { id: "a2", name: "陈明", level: "银牌渠道", phone: "135****7890", address: "东莞市", boss: "Boss D2", project: "项目 D2", relation: "核心合伙人 · 核心合伙人", stats: "库存 112 · 入库 890 · 出库 778", deliveryEta: "明天 18:00" },
+  { id: "a3", name: "周杰", level: "普通渠道", phone: "133****6789", address: "珠海市", boss: "Boss D4", project: "项目 D5", relation: "分公司负责人 · 分公司合伙人", stats: "库存 78 · 入库 480 · 出库 402", deliveryEta: "后天 18:00" },
 ];
 
 const cloudWarehouses = [
@@ -241,7 +241,7 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
     pickupMode === "self"
       ? selectedCloudWarehouseInfo?.name || "待选择云仓"
       : pickupMode === "agent"
-        ? selectedAgentInfo?.name || "待选择下级代理"
+        ? selectedAgentInfo?.name || "待选择下级渠道商"
         : pickupMode === "mail"
           ? selectedStoreAddressInfo?.name || "待选择实体仓"
           : customerAddress.trim() || "待填写客户地址";
@@ -489,7 +489,7 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
                   <div className="mb-3 rounded-xl border border-lime-200 bg-[#F7FFE8] p-3 text-[10px] leading-5 text-gray-700">
                     {isPickupFlow
                       ? `本次货物从${pickupSourceWarehouse?.name || "货源云仓"}发出；请选择最终收货去向。`
-                      : "补充到云仓用于统一库存调度；实体仓、下级代理和客户地址均会按选中对象创建进货订单。"}
+                      : "补充到云仓用于统一库存调度；实体仓、下级渠道商和客户地址均会按选中对象创建进货订单。"}
                   </div>
                 )}
                 <div className="space-y-3">
@@ -615,8 +615,8 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
                       <div className="flex items-center gap-2">
                         <Users className="h-5 w-5 text-[#799C00]" />
                         <div>
-                          <p className="text-[15px] font-black text-gray-900">发送到我代理的地址</p>
-                          <p className="mt-1 text-[11px] text-gray-500">选择下级代理的默认收货地址，库存同步归入该代理。</p>
+                          <p className="text-[15px] font-black text-gray-900">发送到我渠道商的地址</p>
+                          <p className="mt-1 text-[11px] text-gray-500">选择下级渠道商的默认收货地址，库存同步归入该渠道商。</p>
                         </div>
                       </div>
                       <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${pickupMode === "agent" ? "border-black bg-black" : "border-gray-300"}`}>
@@ -627,12 +627,12 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
                       <div className="mt-4 space-y-3 border-t border-[#D9EEA4] pt-4" onClick={(event) => event.stopPropagation()}>
                         <div className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/5">
                           <div className="mb-2 flex items-center justify-between">
-                            <span className="text-[12px] font-black text-gray-900">选择代理</span>
+                            <span className="text-[12px] font-black text-gray-900">选择渠道商</span>
                             <span className="text-[10px] text-gray-500">共 {filteredAgents.length} 位</span>
                           </div>
                           <div className="flex items-center rounded-xl border border-gray-200 bg-white px-3">
                             <Search className="h-4 w-4 text-gray-400" />
-                            <input aria-label="搜索代理" value={agentSearch} onChange={(event) => setAgentSearch(event.target.value)} placeholder="搜索代理姓名、电话、地址..." className="h-10 min-w-0 flex-1 bg-transparent px-2 text-[12px] outline-none placeholder:text-gray-400" />
+                            <input aria-label="搜索渠道商" value={agentSearch} onChange={(event) => setAgentSearch(event.target.value)} placeholder="搜索渠道商姓名、电话、地址..." className="h-10 min-w-0 flex-1 bg-transparent px-2 text-[12px] outline-none placeholder:text-gray-400" />
                           </div>
                         </div>
                         <div className="space-y-2 rounded-xl bg-white/60 p-2 ring-1 ring-lime-100">
@@ -664,7 +664,7 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
                               </button>
                             );
                           })}
-                          {filteredAgents.length === 0 && <p className="py-5 text-center text-[11px] text-gray-400">未找到匹配的下级代理</p>}
+                          {filteredAgents.length === 0 && <p className="py-5 text-center text-[11px] text-gray-400">未找到匹配的下级渠道商</p>}
                         </div>
                       </div>
                     )}
@@ -736,7 +736,7 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
                 </div>
                 {showValidation && !canConfirm && (
                   <p className="mt-3 text-[11px] font-medium text-red-600">
-                    {pickupMode === "agent" ? "请选择收货代理" : pickupMode === "customer" ? "请填写客户收货地址" : "请选择收货地址"}
+                    {pickupMode === "agent" ? "请选择收货渠道商" : pickupMode === "customer" ? "请填写客户收货地址" : "请选择收货地址"}
                   </p>
                 )}
               </section>

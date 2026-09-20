@@ -121,7 +121,7 @@ export function SupplierProductHub({ initialTab = 'products' }: SupplierProductH
                     <p className="text-[9px] text-blue-700 leading-relaxed">
                       营销素材功能已集成到独立的素材管理系统中。
                       您可以为每个商品上传海报、文案、视频等推广资料，
-                      系统会自动同步给关联代理，提升推广效率。
+                      系统会自动同步给关联渠道商，提升推广效率。
                     </p>
                   </div>
                 </div>

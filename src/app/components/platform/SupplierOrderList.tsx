@@ -285,7 +285,7 @@ export function SupplierOrderList({ supplier }: { supplier: any }) {
               </div>
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1 text-xs">
-                  <span className="text-gray-500">代理:</span>
+                  <span className="text-gray-500">渠道商:</span>
                   <span className="font-medium text-gray-700">{order.agentName}</span>
                 </div>
                 <div className="flex items-center gap-1 text-xs">

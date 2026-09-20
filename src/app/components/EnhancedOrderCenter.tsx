@@ -67,7 +67,7 @@ export function EnhancedOrderCenter() {
     {
       id: 'ORD-2024120201',
       customer: '张三',
-      dealer: '华东区总代理',
+      dealer: '华东区总渠道',
       products: [
         { name: '新款运动鞋', sku: 'SKU-001', quantity: 2, price: 299 },
         { name: '运动T恤', sku: 'SKU-002', quantity: 1, price: 89 }
@@ -86,7 +86,7 @@ export function EnhancedOrderCenter() {
     {
       id: 'ORD-2024120202',
       customer: '李四',
-      dealer: '华北区代理',
+      dealer: '华北区渠道商',
       products: [
         { name: '智能手表', sku: 'SKU-003', quantity: 1, price: 1299 }
       ],
@@ -104,7 +104,7 @@ export function EnhancedOrderCenter() {
     {
       id: 'ORD-2024120203',
       customer: '王五',
-      dealer: '华南区代理',
+      dealer: '华南区渠道商',
       products: [
         { name: '无线耳机', sku: 'SKU-004', quantity: 3, price: 199 }
       ],
@@ -123,7 +123,7 @@ export function EnhancedOrderCenter() {
     {
       id: 'ORD-2024120204',
       customer: '赵六',
-      dealer: '西南区代理',
+      dealer: '西南区渠道商',
       products: [
         { name: '智能音箱', sku: 'SKU-005', quantity: 5, price: 399 }
       ],
@@ -141,7 +141,7 @@ export function EnhancedOrderCenter() {
     {
       id: 'ORD-2024120205',
       customer: '钱七',
-      dealer: '华东区代理',
+      dealer: '华东区渠道商',
       products: [
         { name: '蓝牙键盘', sku: 'SKU-006', quantity: 2, price: 159 }
       ],

@@ -15,7 +15,7 @@ interface ProductDetailProps {
   productData?: any;
   onBack: () => void;
   onAuthAction?: (product: any, action: string) => void;
-  role?: 'agent' | 'supplier' | 'platform'; // 用户角色：代理/供应商/平台
+  role?: 'agent' | 'supplier' | 'platform'; // 用户角色：渠道商/供应商/平台
   auditMode?: {
     score: number;
     issueCount: number;

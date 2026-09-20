@@ -848,7 +848,7 @@ export function MiniProfitConfigNew({
 
         {/* 🔗 配置入口按钮 - 始终显示，不受tab切换影响 */}
         <div className="space-y-3">
-          {/* 代理销售佣金配置 */}
+          {/* 渠道商销售佣金配置 */}
           {!isRecruitConfig && (
           <div className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 p-3 rounded-xl border border-purple-300/30 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -857,7 +857,7 @@ export function MiniProfitConfigNew({
               </div>
               <div>
                 <div className="text-xs font-bold text-gray-900">
-                  代理销售佣金配置
+                  渠道商销售佣金配置
                 </div>
                 <div className="text-[9px] text-gray-500">
                   配置{levelPrefix}1-{levelPrefix}5销售佣金体系
@@ -869,7 +869,7 @@ export function MiniProfitConfigNew({
                 if (onNavigate) {
                   onNavigate("agent_commission_config");
                 } else {
-                  toast.info("跳转到代理销售佣金配置");
+                  toast.info("跳转到渠道商销售佣金配置");
                 }
               }}
               className="px-3 py-1.5 bg-purple-500 text-white rounded-lg text-[10px] font-bold hover:bg-purple-600 transition-all flex items-center gap-1"
@@ -909,7 +909,7 @@ export function MiniProfitConfigNew({
 
         {activeTab === "agent" ? (
           <>
-            {/* 代理角色配置 - 前2个等级，协助招募供应商 */}
+            {/* 渠道商角色配置 - 前2个等级，协助招募供应商 */}
             <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
               <div className="mb-3">
                 <div className="flex items-center justify-between gap-2">
@@ -967,7 +967,7 @@ export function MiniProfitConfigNew({
                             {
                               id: "conservative",
                               title: "保守模式",
-                              desc: "禁止招募任何代理",
+                              desc: "禁止招募任何渠道商",
                               coef: [20, 30] as const,
                               sup: [5, 15] as const,
                             },
@@ -1139,11 +1139,11 @@ export function MiniProfitConfigNew({
                         <span className="font-bold text-gray-800">
                           招商分润：
                         </span>
-                        代理成功邀请供应商入驻后，该供应商
+                        渠道商成功邀请供应商入驻后，该供应商
                         <span className="font-bold text-gray-900">
                           每笔交易
                         </span>
-                        均按设定比例向代理分润
+                        均按设定比例向渠道分润
                       </div>
                     </div>
                     <div className="flex items-start gap-1.5 text-[9px] text-gray-600">
@@ -1156,7 +1156,7 @@ export function MiniProfitConfigNew({
                         <span className="font-bold text-gray-900">
                           长期有效
                         </span>
-                        ，供应商持续经营则代理持续获益
+                        ，供应商持续经营则渠道商持续获益
                       </div>
                     </div>
                     <div className="flex items-start gap-1.5 text-[9px] text-gray-600">
@@ -1166,7 +1166,7 @@ export function MiniProfitConfigNew({
                           等级差异：
                         </span>
                         G4 高于
-                        G5，等级数字越小分润比例越大，激励代理
+                        G5，等级数字越小分润比例越大，激励渠道商
                         <span className="font-bold text-gray-900">
                           升级成长
                         </span>
@@ -1903,11 +1903,11 @@ export function MiniProfitConfigNew({
                                 <div className="flex items-center gap-1.5">
                                   <AlertCircle className="w-3.5 h-3.5 text-red-500"  />
                                   <span className="text-[10px] font-bold text-red-700">
-                                    🚫 禁止招募任何代理
+                                    🚫 禁止招募任何渠道商
                                   </span>
                                 </div>
                                 <div className="text-[8px] text-red-500 mt-1 ml-5">
-                                  该等级不具备招募权限，无法发展下级代理
+                                  该等级不具备招募权限，无法发展下级渠道商
                                 </div>
                               </div>
                             );
@@ -2524,7 +2524,7 @@ export function MiniProfitConfigNew({
                             type: "升级条件调整",
                             changes: [
                               "G1直属供应商：5家→10家",
-                              "G2团队总代理：20个→30个",
+                              "G2团队总渠道：20个→30个",
                             ],
                             status: "current",
                           },
@@ -2729,7 +2729,7 @@ export function MiniProfitConfigNew({
                           {
                             id: "conservative",
                             title: "保守模式",
-                            desc: "禁止招募任何代理",
+                            desc: "禁止招募任何渠道商",
                             coef: [20, 30] as const,
                             sup: [5, 15] as const,
                           },
@@ -3598,11 +3598,11 @@ export function MiniProfitConfigNew({
                                 <div className="flex items-center gap-1.5">
                                   <AlertCircle className="w-3.5 h-3.5 text-red-500"  />
                                   <span className="text-[10px] font-bold text-red-700">
-                                    🚫 禁止招募任何代理
+                                    🚫 禁止招募任何渠道商
                                   </span>
                                 </div>
                                 <div className="text-[8px] text-red-500 mt-1 ml-5">
-                                  该等级不具备招募权限，无法发展下级代理
+                                  该等级不具备招募权限，无法发展下级渠道商
                                 </div>
                               </div>
                             );

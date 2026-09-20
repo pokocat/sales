@@ -209,7 +209,7 @@ export function ProductAuditCenter() {
     },
     {
       id: 'P006',
-      name: '代理记账年度套餐',
+      name: '渠道商记账年度套餐',
       supplier: '财税服务-账无忧',
       supplierId: 'SUP006',
       category: '企业服务',
@@ -1959,8 +1959,8 @@ export function ProductAuditCenter() {
                                           </div>
                                           <div className="space-y-0.5">
                                             <div className="text-gray-700 text-[10px] mb-0.5">线下渠道</div>
-                                            <div className="text-gray-600 text-[10px]">一级代理: 30%</div>
-                                            <div className="text-gray-600 text-[10px]">二级代理: 20%</div>
+                                            <div className="text-gray-600 text-[10px]">一级渠道: 30%</div>
+                                            <div className="text-gray-600 text-[10px]">二级渠道: 20%</div>
                                             <div className="text-gray-600 text-[10px]">终端零售: 40%</div>
                                           </div>
                                         </div>

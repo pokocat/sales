@@ -96,7 +96,7 @@ export function MiniAgentCommission({
                       {i}
                     </div>
                     <span className="font-black text-sm flex-1">
-                      代理{i}号
+                      渠道商{i}号
                     </span>
                     <span className="text-xs font-bold text-[#CCFF00]">
                       ¥{(5000 - i * 500).toLocaleString()}
@@ -133,7 +133,7 @@ export function MiniAgentCommission({
                   </div>
                 </div>
                 <div className="flex items-center gap-2 text-[10px] text-gray-500">
-                  <span>代理: 张三{i}</span>
+                  <span>渠道商: 张三{i}</span>
                   <span>•</span>
                   <span>一级佣金 10%</span>
                 </div>

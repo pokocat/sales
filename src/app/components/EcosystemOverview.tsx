@@ -86,7 +86,7 @@ export function EcosystemOverview() {
   const recentActivities = [
     {
       type: 'system_open',
-      user: '华东区代理商A',
+      user: '华东区渠道商A',
       action: '开通了SAAS系统',
       systemName: '华东区经销平台',
       time: '10分钟前',
@@ -100,14 +100,14 @@ export function EcosystemOverview() {
     },
     {
       type: 'profit_share',
-      user: '华北区代理商B',
+      user: '华北区渠道商B',
       action: '获得分润',
       amount: '¥2,580',
       time: '1小时前',
     },
     {
       type: 'system_purchase',
-      user: '西南区代理商D',
+      user: '西南区渠道商D',
       action: '购买了平台系统',
       systemName: 'B2C收单系统',
       time: '2小时前',

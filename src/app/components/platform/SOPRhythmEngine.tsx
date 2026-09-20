@@ -37,8 +37,8 @@ export function SOPRhythmEngine() {
       time: "10:00",
       title: "首发预热宣发",
       type: "material",
-      targetRole: "所有代理",
-      content: "系统自动下发《新品首发悬念海报》至代理素材库",
+      targetRole: "所有渠道商",
+      content: "系统自动下发《新品首发悬念海报》至渠道商素材库",
     },
     {
       id: "2",
@@ -55,7 +55,7 @@ export function SOPRhythmEngine() {
       time: "20:00",
       title: "正式开售 & 佣金翻倍",
       type: "commission",
-      targetRole: "所有代理",
+      targetRole: "所有渠道商",
       content: "触发限时48小时佣金上浮20%策略",
     },
     {
@@ -64,7 +64,7 @@ export function SOPRhythmEngine() {
       time: "10:00",
       title: "逼单与喜报轰炸",
       type: "notification",
-      targetRole: "所有代理",
+      targetRole: "所有渠道商",
       content: "AI每小时自动播报大单战报，营造紧迫感",
     }
   ]);
@@ -306,7 +306,7 @@ export function SOPRhythmEngine() {
                     onChange={(e) => setTasks(tasks.map(t => t.id === activeTask.id ? {...t, targetRole: e.target.value} : t))}
                     className="w-full bg-[#1A1A1A] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500/50 transition-all appearance-none cursor-pointer"
                   >
-                    <option value="所有代理">所有代理</option>
+                    <option value="所有渠道商">所有渠道商</option>
                     <option value="合伙人及以上">合伙人及以上</option>
                     <option value="联席总裁专享">联席总裁专享</option>
                     <option value="特定标签人群">特定标签人群...</option>

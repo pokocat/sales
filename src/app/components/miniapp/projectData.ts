@@ -710,3 +710,40 @@ export function approveApplication(projectId: string) {
 export function getApplicationStatus(projectId: string): 'pending' | 'approved' | undefined {
   return applicationRecords.find((record) => record.projectId === projectId)?.status;
 }
+
+// 跨页跳转意图：渠道管理「查看订单」→ 订单管理·渠道经营 Tab 并定位指定渠道商
+export type OrderMgmtIntent = { tab: "channel_biz"; channel: string } | null;
+export let orderMgmtIntent: OrderMgmtIntent = null;
+export const setOrderMgmtIntent = (value: OrderMgmtIntent) => {
+  orderMgmtIntent = value;
+};
+
+export type PlatformOrderPurchaseIntent = {
+  sourceOrderId: string;
+  productId: string;
+  productName: string;
+  productImage?: string;
+  quantity: number;
+  recipientName: string;
+  recipientPhone: string;
+  recipientCity: string;
+  orderSource: string;
+  linkedOrderId?: string;
+  procurementMode: "stock" | "dropship";
+};
+
+export type PlatformOrderPurchaseCompletion = {
+  sourceOrderId: string;
+  procurementMode: "stock" | "dropship";
+};
+
+export let platformOrderPurchaseIntent: PlatformOrderPurchaseIntent | null = null;
+export let platformOrderPurchaseCompletion: PlatformOrderPurchaseCompletion | null = null;
+
+export const setPlatformOrderPurchaseIntent = (value: PlatformOrderPurchaseIntent | null) => {
+  platformOrderPurchaseIntent = value;
+};
+
+export const setPlatformOrderPurchaseCompletion = (value: PlatformOrderPurchaseCompletion | null) => {
+  platformOrderPurchaseCompletion = value;
+};

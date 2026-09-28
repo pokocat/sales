@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import {
+  ArrowUpRight,
   BriefcaseBusiness,
   Check,
   CheckCircle2,
@@ -208,7 +209,7 @@ export function MiniProjectMarket({ onNavigate, agentLevel = 3, initialView = 'm
           {VIEW_TABS.map((tab) => (
             <button key={tab.id} type="button" onClick={() => { setActiveView(tab.id); setProjectFilter('all'); setFilterOpen(false); }} className={['flex h-10 items-center justify-center gap-1 rounded-xl px-0.5 text-[11.5px] font-black transition-all', activeView === tab.id ? 'bg-black text-[#CCFF00] shadow-md' : 'text-black/55'].join(' ')}>
               {tab.label}
-              {tab.id === 'mine' && (joinedProjects.length + pendingCount) > 0 && <span className={['rounded-full px-1.5 text-[10px] font-black', activeView === tab.id ? 'bg-[#CCFF00] text-black' : 'bg-slate-100 text-slate-500'].join(' ')}>{joinedProjects.length + pendingCount}</span>}
+              {tab.id === 'mine' && (joinedProjects.length + pendingCount) > 0 && <span className={['rounded-full px-1.5 text-[10px] font-black', activeView === 'mine' ? 'bg-[#CCFF00] text-black' : 'bg-slate-100 text-slate-500'].join(' ')}>{joinedProjects.length + pendingCount}</span>}
               {tab.id === 'applications' && pendingCount > 0 && <span className="rounded-full bg-[#CCFF00] px-1.5 text-[10px] font-black text-black">{pendingCount}</span>}
             </button>
           ))}
@@ -531,115 +532,99 @@ function TimelineRow({ stage }: { stage: 'review' | 'firstOrder' | 'done' }) {
   );
 }
 
-// 发现项目卡：统一列表卡——归属徽章 + 匹配度 + 变现数据 + 智能CTA直达申请
+// 项目封面占位：用渐变+装饰元素模拟真实封面图，后续替换为项目真实封面
+function projectCover(project: Project) {
+  const covers = [
+    { bg: 'linear-gradient(135deg, #0F2027 0%, #203A43 50%, #2C5364 100%)', glow: '#38BDF8', glyph: '便利店' },
+    { bg: 'linear-gradient(135deg, #1A1A2E 0%, #16213E 50%, #0F3460 100%)', glow: '#818CF8', glyph: '教育' },
+    { bg: 'linear-gradient(135deg, #134E5E 0%, #71B280 100%)', glow: '#6EE7B7', glyph: '营养' },
+    { bg: 'linear-gradient(135deg, #3C1053 0%, #5B2A86 50%, #2D1B4E 100%)', glow: '#D8B4FE', glyph: '知识' },
+    { bg: 'linear-gradient(135deg, #2B0F0E 0%, #7B1E1E 50%, #1A0606 100%)', glow: '#F87171', glyph: 'AI' },
+    { bg: 'linear-gradient(135deg, #1B2838 0%, #2A4759 50%, #0D1B2A 100%)', glow: '#60A5FA', glyph: '广告' },
+    { bg: 'linear-gradient(135deg, #1C1C1C 0%, #404040 50%, #121212 100%)', glow: '#FBBF24', glyph: '媒体' },
+    { bg: 'linear-gradient(135deg, #1E3A2F 0%, #2D5A45 50%, #0F1F17 100%)', glow: '#A3E635', glyph: 'IP' },
+  ];
+  const score = [...project.id].reduce((total, char) => total + char.charCodeAt(0), 0);
+  return covers[score % covers.length];
+}
+
+// 发现项目卡：横版封面海报风格（占位封面，后续替换真实图）
 function DiscoverProjectPoster({ project, agentLevel, onOpen, onApply, onViewApplication }: { project: Project; agentLevel: number; onOpen: () => void; onApply: () => void; onViewApplication: () => void }) {
   const isLocked = isProjectLocked(project, agentLevel);
   const isPending = getApplicationStatus(project.id) === 'pending';
   const audience = project.audience;
-  const highMatch = (audience?.matchRate ?? 0) >= 80;
-  const recruitment = project.recruitment;
   const isOfficial = project.ownership === 'official';
-  // 归属徽章：官方（推广分成）vs 自营（系统费 / 进货门槛 / 等级锁定）
-  const ownershipBadge = isOfficial
-    ? '官方 · 推广分成'
+  const cover = projectCover(project);
+  const isHot = (audience?.matchRate ?? 0) >= 80;
+  const accessLabel = isOfficial
+    ? '免授权推广'
     : isLocked
-      ? '自营 · 需Lv' + project.minLevel + '解锁'
+      ? 'Lv' + project.minLevel + ' 解锁'
       : project.firstPurchaseRequirement
-        ? '自营 · 进货' + project.firstPurchaseRequirement.quantity + '件拿授权'
-        : '自营 · 系统费¥' + formatAmount(project.openFee ?? 0) + '/年';
-  // 智能CTA：按申请权限直达申请弹窗，锁定/审核中则查看条件
+        ? '首采 ' + project.firstPurchaseRequirement.quantity + project.firstPurchaseRequirement.unit
+        : '系统费 ¥' + formatAmount(project.openFee ?? 0) + '/年';
   const ctaLabel = isPending
     ? '查看申请'
     : isLocked
       ? '查看条件'
       : isOfficial
         ? '申请推广'
-        : project.authorizationType === 'agency' ? '申请经销权' : project.authorizationType === 'store' ? '申请开店权' : '申请开通小程序';
-  const footerHint = isPending ? '已提交申请，等待上游审核' : isLocked ? '升级 Boss Lv' + project.minLevel + ' 后开放申请' : '供货方 · ' + project.supplier;
+        : project.authorizationType === 'agency' ? '申请经销权' : project.authorizationType === 'store' ? '申请开店权' : '申请开通';
+  const tagChips = [project.category, ...(audience?.tags.slice(0, 2) ?? [])].filter(Boolean).slice(0, 3);
 
   return (
-    <motion.article layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} onClick={onOpen} className={['cursor-pointer overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-[0_8px_18px_rgba(15,23,42,0.06)]', isLocked ? 'opacity-75' : ''].join(' ')}>
-      {/* 头部：名称 + 归属徽章 + 匹配度 */}
-      <div className="flex items-center gap-2 px-3.5 pt-2.5">
-        <h2 className="min-w-0 flex-1 truncate text-[15px] font-black text-slate-900">{project.name}</h2>
-        <span className={['shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-black', isOfficial ? 'bg-slate-900 text-[#CCFF00]' : 'border border-slate-200 bg-[#F8FAFC] text-slate-500'].join(' ')}>{ownershipBadge}</span>
-        {audience && (
-          <span className={['shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-black', highMatch ? 'bg-[#E7FFC3] text-[#4C7200]' : 'bg-[#FFF1D9] text-[#B85D00]'].join(' ')}>{audience.matchRate}% 匹配</span>
-        )}
-      </div>
-      {/* 项目介绍 */}
-      <p className="mt-1 truncate px-3.5 text-[11px] font-medium text-slate-500">{project.description}</p>
+    <motion.article layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} onClick={onOpen} className={['group cursor-pointer overflow-hidden rounded-[22px] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.1)]', isLocked ? 'opacity-80' : ''].join(' ')}>
+      {/* 封面区：占位渐变封面 + 装饰图形 + 文字浮层 */}
+      <div className="relative h-[168px] w-full overflow-hidden" style={{ background: cover.bg }}>
+        {/* 装饰：大字形水印 + 光晕 */}
+        <div className="pointer-events-none absolute -right-6 -top-8 select-none text-[88px] font-black tracking-[-0.06em] text-white/[0.06]">{cover.glyph}</div>
+        <div className="pointer-events-none absolute -bottom-12 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full opacity-25 blur-2xl" style={{ backgroundColor: cover.glow }} />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.08),transparent_55%)]" />
 
-      {/* 适合B端 + C端客群 */}
-      {audience && (
-        <div className="mx-3.5 mt-1.5 rounded-lg bg-[#F8FAFC] px-2.5 py-1.5">
-          <div className="flex items-center gap-1.5">
-            <span className="shrink-0 rounded bg-slate-800 px-1 py-px text-[8px] font-black text-white">B端</span>
-            <p className="min-w-0 flex-1 truncate text-[11px] font-black text-slate-700">{audience.tags.join(' · ')}</p>
-          </div>
-          {audience.customers?.length ? (
-            <div className="mt-1 flex items-center gap-1.5">
-              <span className="shrink-0 rounded bg-slate-300 px-1 py-px text-[8px] font-black text-white">C端</span>
-              <p className="min-w-0 flex-1 truncate text-[10px] font-bold text-slate-500">{audience.customers.join(' · ')}</p>
+        {/* 顶部标签：HOT + 类目 */}
+        <div className="absolute left-3 right-3 top-3 flex flex-wrap items-center gap-1.5">
+          {isHot && (
+            <span className="inline-flex items-center gap-0.5 rounded-md bg-[#FF3B30] px-1.5 py-0.5 text-[9px] font-black text-white shadow-sm">
+              <Zap className="h-2.5 w-2.5 fill-current" />
+              HOT
+            </span>
+          )}
+          {tagChips.map((chip) => (
+            <span key={chip} className="rounded-md bg-black/35 px-1.5 py-0.5 text-[9px] font-black text-white/90 backdrop-blur-sm">{chip}</span>
+          ))}
+        </div>
+
+        {/* 底部渐变遮罩 + 文案 + 箭头按钮 */}
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-3 pb-3 pt-10">
+          <div className="flex items-end justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <h2 className="truncate text-[18px] font-black leading-tight tracking-[-0.02em] text-white">{project.name}</h2>
+                {project.slogan && <span className="shrink-0 rounded bg-[#CCFF00] px-1.5 py-0.5 text-[8px] font-black text-black">{project.slogan}</span>}
+              </div>
+              <p className="mt-1 truncate text-[10px] font-medium text-white/70">{project.description}</p>
             </div>
-          ) : null}
+            <button type="button" onClick={(event) => { event.stopPropagation(); onOpen(); }} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-transform active:scale-90">
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
-      )}
 
-      {/* 变现预估 + 渠道位 + 用户位：一行三列 */}
-      {audience && recruitment && (
-        <div className="mx-3.5 mt-1.5 grid grid-cols-[1.2fr_1fr_1fr] divide-x divide-slate-200 overflow-hidden rounded-xl border border-slate-200">
-          <div className="min-w-0 bg-black px-1.5 py-2 text-center">
-            <p className="truncate text-[12px] font-black text-[#CCFF00]">¥{formatAmount(audience.monthlyIncome[0])}-{formatAmount(audience.monthlyIncome[1])}</p>
-            <p className="mt-0.5 truncate text-[10px] font-bold text-white/45">{formatAmount(audience.followersBase / 10000)}万粉 · 月变现</p>
-          </div>
-          <SlotCell label="渠道位" joined={recruitment.agentsJoined} total={recruitment.agentSlots} />
-          <SlotCell label="用户位" joined={recruitment.usersJoined} total={recruitment.userSlots} />
+        {/* 右下角荧光绿角标（匹配度 / 名额） */}
+        <div className="absolute bottom-10 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#CCFF00] text-[11px] font-black text-black shadow-lg">
+          {audience ? audience.matchRate : '·'}
         </div>
-      )}
-      {isLocked && (
-        <div className="mx-3.5 mt-1.5 rounded-xl bg-[#F8FAFC] px-2.5 py-1.5">
-          <div className="flex items-center justify-between text-[10px] font-bold text-slate-500">
-            <span>当前 Boss Lv{agentLevel}</span>
-            <span className="text-slate-400">升级 Lv{project.minLevel} 解锁申请</span>
-          </div>
-          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200">
-            <div className="h-full rounded-full bg-black" style={{ width: Math.min(100, Math.round((agentLevel / project.minLevel) * 100)) + '%' }} />
-          </div>
-        </div>
-      )}
+      </div>
 
-      {/* 底部：提示 + 智能CTA（可申请直达弹窗） */}
-      <div className="mb-2.5 mt-1.5 flex items-center gap-2 px-3.5">
-        <p className="min-w-0 flex-1 truncate text-[11px] font-bold text-slate-500">{footerHint}</p>
-        <button
-          type="button"
-          onClick={(event) => { event.stopPropagation(); isPending ? onViewApplication() : isLocked ? onOpen() : onApply(); }}
-          className={['shrink-0 rounded-xl px-4 py-2 text-[11px] font-black', isPending || isLocked ? 'border border-slate-300 bg-white text-slate-700' : 'bg-black text-[#CCFF00] shadow-[0_2px_0_#000]'].join(' ')}
-        >
+      {/* 底部信息条：门槛 + CTA */}
+      <div className="flex items-center gap-2 px-3 py-2.5">
+        <span className="shrink-0 rounded-md bg-black/5 px-1.5 py-0.5 text-[9px] font-black text-black/55">{accessLabel}</span>
+        <p className="min-w-0 flex-1 truncate text-[9px] font-bold text-slate-400">{isLocked ? '升级 Lv' + project.minLevel + ' 解锁申请' : '审核通过后即可配置上线经营'}</p>
+        <button type="button" onClick={(event) => { event.stopPropagation(); isPending ? onViewApplication() : isLocked ? onOpen() : onApply(); }} className={['shrink-0 rounded-lg px-3 py-1.5 text-[10px] font-black transition-transform active:scale-95', isPending || isLocked ? 'border border-slate-200 bg-white text-slate-700' : 'bg-black text-[#CCFF00] shadow-[0_2px_0_#000]'].join(' ')}>
           {ctaLabel}
         </button>
       </div>
     </motion.article>
-  );
-}
-
-// 招募名额列：⚡限量 + 已招募/总量 + 剩余（少则橙色紧迫、满则灰）
-function SlotCell({ label, joined, total }: { label: string; joined: number; total: number }) {
-  const remaining = Math.max(0, total - joined);
-  const scarce = total > 0 && remaining / total <= 0.15 && remaining > 0;
-  const full = remaining === 0;
-  return (
-    <div className="min-w-0 px-1.5 py-2 text-center">
-      <p className="truncate text-[12px] font-black text-slate-900">{formatAmount(joined)}<span className="text-slate-400">/{formatAmount(total)}</span></p>
-      <p className="mt-0.5 flex items-center justify-center gap-0.5 text-[10px] font-bold text-slate-400">
-        <Zap className={['h-2.5 w-2.5 shrink-0', scarce ? 'text-[#B85D00]' : 'text-slate-400'].join(' ')} />
-        <span className="truncate">{label}</span>
-        <span className={['shrink-0 font-black', full ? 'text-slate-300' : scarce ? 'text-[#B85D00]' : 'text-[#4C7200]'].join(' ')}>
-          {full ? '已满' : scarce ? '仅剩' + formatAmount(remaining) + '席' : '剩' + formatAmount(remaining)}
-        </span>
-      </p>
-    </div>
   );
 }
 
@@ -655,7 +640,7 @@ function Metric({ label, value, bordered, emphasis }: { label: string; value: st
 }
 
 function EmptyState({ title, description, actionLabel, onAction }: { title: string; description: string; actionLabel: string; onAction: () => void }) {
-  return <div className="rounded-[22px] border border-dashed border-slate-300 bg-white px-5 py-12 text-center"><Store className="mx-auto h-7 w-7 text-slate-300" /><h2 className="mt-3 text-[15px] font-black text-slate-800">{title}</h2><p className="mx-auto mt-1 max-w-[220px] text-[11px] font-medium leading-5 text-slate-400">{description}</p><button type="button" onClick={onAction} className="mt-4 rounded-xl bg-black px-4 py-2.5 text-[11px] font-black text-[#CCFF00]">{actionLabel}</button></div>;
+  return <div className="relative overflow-hidden rounded-[26px] border border-black/10 bg-white/80 px-5 py-12 text-center shadow-[0_14px_35px_rgba(0,0,0,0.05)] backdrop-blur"><div className="absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#CCFF00] to-transparent" /><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-black text-[#CCFF00]"><Store className="h-5 w-5" /></div><h2 className="mt-4 text-[16px] font-black tracking-[-0.03em] text-black">{title}</h2><p className="mx-auto mt-1.5 max-w-[230px] text-[11px] font-medium leading-5 text-black/40">{description}</p><button type="button" onClick={onAction} className="mt-5 rounded-full bg-[#CCFF00] px-5 py-2.5 text-[11px] font-black text-black shadow-[0_5px_0_#000] active:translate-y-0.5 active:shadow-[0_3px_0_#000]">{actionLabel}</button></div>;
 }
 
 function formatAmount(value: number) {

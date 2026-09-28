@@ -20,6 +20,8 @@ interface Product {
   supplyMethods: string[];
   channels: string[];
   authStatus: '已授权' | '未授权' | '申请中' | '需绑定渠道' | '需配置CPS';
+  commissionRule: string;
+  settlementCondition: string;
 }
 
 interface ReviewItem {
@@ -75,6 +77,8 @@ export default function MiniPlatformProductCenter({ onNavigate }: { onNavigate: 
       supplyMethods: ['批采', '批采+代收'],
       channels: ['小程序', '私域'],
       authStatus: '已授权',
+      commissionRule: '平台订单采购 · RC-G4-202609-v1 · 8%',
+      settlementCondition: '支付完成且售后窗口结束',
     },
     {
       id: 'P002',
@@ -93,6 +97,8 @@ export default function MiniPlatformProductCenter({ onNavigate }: { onNavigate: 
       supplyMethods: ['一件代发', '一件代发+代收'],
       channels: ['小程序', '视频号'],
       authStatus: '申请中',
+      commissionRule: '平台订单采购 · RC-G4-202609-v1 · 8%',
+      settlementCondition: '支付完成且售后窗口结束',
     },
     {
       id: 'P003',
@@ -111,6 +117,8 @@ export default function MiniPlatformProductCenter({ onNavigate }: { onNavigate: 
       supplyMethods: ['平台CPS', '一件代发+代收'],
       channels: ['京东', '抖音', '私域'],
       authStatus: '需配置CPS',
+      commissionRule: '供应商服务消费 · RC-G2-202609-v2 · 10%',
+      settlementCondition: '服务交付确认后',
     },
     {
       id: 'P004',
@@ -129,6 +137,8 @@ export default function MiniPlatformProductCenter({ onNavigate }: { onNavigate: 
       supplyMethods: ['供应商供货', '一件代发'],
       channels: ['小程序', '线下'],
       authStatus: '未授权',
+      commissionRule: '平台订单采购 · RC-G5-202608-v1 · 8%',
+      settlementCondition: '支付完成且售后窗口结束',
     },
   ]);
 
@@ -434,7 +444,11 @@ export default function MiniPlatformProductCenter({ onNavigate }: { onNavigate: 
                         ))}
                       </div>
                       <p className="text-[9px] text-gray-500 mb-1">供货: {product.supplyMethods.join(' / ')}</p>
-                      <p className="text-[9px] text-gray-500 mb-2">渠道: {product.channels.join(' / ')}</p>
+                      <p className="text-[9px] text-gray-500 mb-2">销售渠道: {product.channels.join(' / ')}</p>
+                      <div className="mb-2 rounded-lg bg-[#F7FFE8] px-2 py-1.5">
+                        <p className="truncate text-[8px] font-black text-[#557400]">计佣规则: {product.commissionRule}</p>
+                        <p className="mt-0.5 truncate text-[8px] font-bold text-gray-500">结算条件: {product.settlementCondition}</p>
+                      </div>
                       <div className="flex items-end justify-between gap-2">
                         <div>
                           <p className="text-[9px] text-gray-500">库存 {product.stock} · {product.sku}</p>

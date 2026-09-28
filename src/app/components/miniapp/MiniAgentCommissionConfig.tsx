@@ -36,7 +36,7 @@ const G_COMMISSION_LEVELS: CommissionLevel[] = [
   },
   {
     id: "G3",
-    name: "招商主席",
+    name: "供应商增长负责人",
     color: "#3b82f6",
     bgColor: "bg-blue-500",
     textColor: "text-blue-600",
@@ -46,7 +46,7 @@ const G_COMMISSION_LEVELS: CommissionLevel[] = [
   },
   {
     id: "G4",
-    name: "招商经理",
+    name: "供应商推荐经理",
     color: "#f59e0b",
     bgColor: "bg-amber-500",
     textColor: "text-amber-600",
@@ -56,7 +56,7 @@ const G_COMMISSION_LEVELS: CommissionLevel[] = [
   },
   {
     id: "G5",
-    name: "招商专员",
+    name: "供应商推荐专员",
     color: "#10b981",
     bgColor: "bg-emerald-500",
     textColor: "text-emerald-600",
@@ -129,8 +129,20 @@ export function MiniAgentCommissionConfig({
   // 根据模式选择默认配置
   const DEFAULT_COMMISSION_LEVELS = mode === "distribution" ? D_COMMISSION_LEVELS : G_COMMISSION_LEVELS;
   const levelPrefix = mode === "distribution" ? "D" : "G";
-  const pageTitle = mode === "distribution" ? "D1-D5佣金配置" : "渠道商销售佣金配置";
-  const pageSubtitle = mode === "distribution" ? "D1-D5 销售佣金体系设置" : "G1-G5 销售佣金体系设置";
+  const isSupplierRecruiting = mode === "profit";
+  const pageTitle = isSupplierRecruiting ? "G1-G5供应商推荐佣金配置" : "D1-D5渠道销售佣金配置";
+  const pageSubtitle = isSupplierRecruiting ? "仅对供应商真实交易生效" : "D1-D5 渠道销售佣金体系设置";
+  const commissionLabels = isSupplierRecruiting
+    ? {
+        direct: "订单采购佣金",
+        indirect: "软件/服务佣金",
+        team: "算力消费佣金",
+      }
+    : {
+        direct: "直推佣金",
+        indirect: "间推佣金",
+        team: "团队佣金",
+      };
 
   const [levels, setLevels] = useState<CommissionLevel[]>(DEFAULT_COMMISSION_LEVELS);
   const [hasChanges, setHasChanges] = useState(false);
@@ -186,7 +198,7 @@ export function MiniAgentCommissionConfig({
         <div className="grid grid-cols-3 gap-2">
           <div className="bg-black/10 backdrop-blur-sm p-3 rounded-xl text-center">
             <div className="text-[10px] font-bold text-black/60 mb-1">
-              直推佣金
+              {commissionLabels.direct}
             </div>
             <div className="text-lg font-black text-black flex items-center justify-center gap-1">
               <Zap className="w-4 h-4" />
@@ -195,7 +207,7 @@ export function MiniAgentCommissionConfig({
           </div>
           <div className="bg-black/10 backdrop-blur-sm p-3 rounded-xl text-center">
             <div className="text-[10px] font-bold text-black/60 mb-1">
-              间推佣金
+              {commissionLabels.indirect}
             </div>
             <div className="text-lg font-black text-black flex items-center justify-center gap-1">
               <Users className="w-4 h-4" />
@@ -204,7 +216,7 @@ export function MiniAgentCommissionConfig({
           </div>
           <div className="bg-black/10 backdrop-blur-sm p-3 rounded-xl text-center">
             <div className="text-[10px] font-bold text-black/60 mb-1">
-              团队佣金
+              {commissionLabels.team}
             </div>
             <div className="text-lg font-black text-black flex items-center justify-center gap-1">
               <TrendingUp className="w-4 h-4" />
@@ -247,7 +259,7 @@ export function MiniAgentCommissionConfig({
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <Zap className={`w-4 h-4 ${level.textColor}`} />
-                    <span className="text-xs font-bold text-gray-300">直推佣金</span>
+                    <span className="text-xs font-bold text-gray-300">{commissionLabels.direct}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <input
@@ -269,7 +281,9 @@ export function MiniAgentCommissionConfig({
                   </div>
                 </div>
                 <div className="text-[10px] text-gray-500">
-                  直接邀请的下级渠道商销售订单佣金
+                  {isSupplierRecruiting
+                    ? "平台汇总订单向被推荐供应商采购，完成支付并过售后期后计佣"
+                    : "直接邀请的下级渠道商销售订单佣金"}
                 </div>
               </div>
 
@@ -278,7 +292,7 @@ export function MiniAgentCommissionConfig({
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <Users className={`w-4 h-4 ${level.textColor}`} />
-                    <span className="text-xs font-bold text-gray-300">间推佣金</span>
+                    <span className="text-xs font-bold text-gray-300">{commissionLabels.indirect}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <input
@@ -300,7 +314,9 @@ export function MiniAgentCommissionConfig({
                   </div>
                 </div>
                 <div className="text-[10px] text-gray-500">
-                  间接邀请的下下级渠道商销售订单佣金
+                  {isSupplierRecruiting
+                    ? "被推荐供应商购买软件或服务，支付完成并满足交付条件后计佣"
+                    : "间接邀请的下下级渠道商销售订单佣金"}
                 </div>
               </div>
 
@@ -309,7 +325,7 @@ export function MiniAgentCommissionConfig({
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <TrendingUp className={`w-4 h-4 ${level.textColor}`} />
-                    <span className="text-xs font-bold text-gray-300">团队佣金</span>
+                    <span className="text-xs font-bold text-gray-300">{commissionLabels.team}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <input
@@ -331,7 +347,9 @@ export function MiniAgentCommissionConfig({
                   </div>
                 </div>
                 <div className="text-[10px] text-gray-500">
-                  整个团队销售业绩的额外奖励佣金
+                  {isSupplierRecruiting
+                    ? "被推荐供应商购买算力等服务，支付完成并满足交付条件后计佣"
+                    : "整个团队销售业绩的额外奖励佣金"}
                 </div>
               </div>
             </div>
@@ -349,10 +367,21 @@ export function MiniAgentCommissionConfig({
                 佣金计算说明
               </div>
               <ul className="text-[10px] text-gray-400 space-y-1">
-                <li>• <span className="text-[#CCFF00]">直推佣金</span>：下级渠道商销售订单，您获得的佣金比例</li>
-                <li>• <span className="text-purple-400">间推佣金</span>：下下级渠道商销售订单，您获得的佣金比例</li>
-                <li>• <span className="text-blue-400">团队佣金</span>：整个团队销售业绩的额外奖励比例</li>
-                <li>• 佣金按实际销售金额计算，自动结算到账户</li>
+                {isSupplierRecruiting ? (
+                  <>
+                    <li>• 每笔佣金必须引用已审核通过的供应商推荐关系</li>
+                    <li>• 平台订单采购、软件/服务、算力消费分别适用对应比例</li>
+                    <li>• 支付完成且售后或交付条件满足后，才进入待确认账单</li>
+                    <li>• 每笔佣金校验订单利润，超过利润上限将被拦截</li>
+                  </>
+                ) : (
+                  <>
+                    <li>• <span className="text-[#CCFF00]">直推佣金</span>：下级渠道商销售订单，您获得的佣金比例</li>
+                    <li>• <span className="text-purple-400">间推佣金</span>：下下级渠道商销售订单，您获得的佣金比例</li>
+                    <li>• <span className="text-blue-400">团队佣金</span>：整个团队销售业绩的额外奖励比例</li>
+                    <li>• 佣金按实际销售金额计算，自动结算到账户</li>
+                  </>
+                )}
               </ul>
             </div>
           </div>

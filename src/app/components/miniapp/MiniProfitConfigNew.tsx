@@ -69,7 +69,7 @@ export function MiniProfitConfigNew({
   pageSubtitle = "G1-G5分润等级体系设置",
   levelPrefix = "G",
   tabCompanyLabel = "公司角色 (G1-G3)",
-  tabAgentLabel = "招商等级 (G4-G5)",
+  tabAgentLabel = "供应商推荐角色 (G4-G5)",
   levelNames,
 }: {
   onBack: () => void;
@@ -89,8 +89,9 @@ export function MiniProfitConfigNew({
 }) {
   // 动态生成等级名称数组
   const LEVEL_NAMES_BY_INDEX = levelPrefix === "D"
-    ? ["G5", "G4", "G3", "G2", "G1"] as const
+    ? ["D5", "D4", "D3", "D2", "D1"] as const
     : ["G5", "G4", "G3", "G2", "G1"] as const;
+  const companyLevelRange = levelPrefix + "1-" + levelPrefix + "3";
   const [activeTab, setActiveTab] = useState<
     "agent" | "company"
   >("company");
@@ -501,7 +502,7 @@ export function MiniProfitConfigNew({
         </div>
       </div>
       <div className="mt-2 text-[9px] text-gray-400 leading-relaxed">
-        平台先从真实利润中预留的基础利润，不参与 G1-G5 角色分配
+        平台先从真实利润中预留基础利润，不参与当前角色体系分配
       </div>
     </div>
   );
@@ -610,55 +611,222 @@ export function MiniProfitConfigNew({
   const recruitPanelMeta = activeRecruitPanel
     ? {
         rules: {
-          title: "招募规则",
-          subtitle: "供应商招募机制、生效口径与审核规则",
+          title: "供应商推荐规则",
+          subtitle: "先确认推荐归属，再由真实交易触发佣金",
           icon: GitBranch,
           rows: [
-            ["邀请对象", "供应商、品牌方、供应链服务商"],
-            ["审核方式", "供应商提交资料后进入供应商管理待审核"],
-            ["默认状态", "审核通过后可上品，商品仍需进入货盘中心筛选"],
-            ["链接有效期", "30天，可重新生成邀请链接"],
+            ["推荐对象", "供应商、品牌方、供应链服务商"],
+            ["归属前提", "供应商推荐关系审核通过并进入生效状态"],
+            ["计佣时点", "实际支付完成且售后或服务交付条件满足后"],
+            ["历史保护", "推荐改绑或冻结后不改写已生成佣金"],
           ],
           actions: [],
         },
         commission: {
-          title: "商品分佣",
-          subtitle: "不同供应商、不同商品按产品配置分润",
+          title: "交易佣金规则",
+          subtitle: "规则按交易类型、商品范围和版本生效",
           icon: Package,
           rows: [
-            ["默认模式", "先按供应商招募默认模板计算"],
-            ["商品例外", "单品、组合、礼包可单独设置分润"],
-            ["佣金归属", "佣金跟产品走，不跟供应商统一固定"],
-            ["优先级", "商品级配置 > 供应商默认模板 > 平台默认模板"],
+            ["平台汇总订单采购", "按订单成交金额计佣 · 默认 8%"],
+            ["软件/服务消费", "按供应商实际消费金额计佣 · 默认 8%"],
+            ["算力消费", "按供应商实际消费金额计佣 · 默认 10%"],
+            ["利润保护", "佣金不得超过本笔订单利润，超限自动拦截"],
           ],
-          actions: ["进入商品级分润", "保存分佣参数"],
+          actions: ["进入交易佣金配置", "保存规则版本"],
         },
         permission: {
-          title: "招募权限",
-          subtitle: "G4-G5 对外招商权限与审核约束",
+          title: "供应商推荐权限",
+          subtitle: "G4-G5 的推荐资格与审核约束",
           icon: Users,
           rows: [
-            ["G5 招商专员", "可按预设规则招募供应商"],
-            ["G4 招商经理", "可管理下级招商与重点供应商"],
-            ["越级招募", "按权限预设决定是否允许"],
-            ["风控约束", "黑名单、异常资质、低评分供应商需复核"],
+            ["G5 供应商推荐专员", "可发起供应商推荐，须平台审核后生效"],
+            ["G4 供应商推荐经理", "可管理重点供应商推荐关系并发起复核"],
+            ["收益归属", "一条有效供应商推荐关系只绑定一个收益主体"],
+            ["风控约束", "黑名单、异常资质、冻结关系不生成新佣金"],
           ],
           actions: ["保存权限配置"],
         },
         history: {
           title: "生效记录",
-          subtitle: "当前招募机制版本与变更记录",
+          subtitle: "当前交易规则版本与变更记录",
           icon: Clock,
           rows: [
-            ["当前版本", "V1.3 标准招募机制"],
+            ["当前版本", "V2.0 供应商推荐交易佣金规则"],
             ["生效时间", "2026-06-23 00:00"],
-            ["影响范围", "新邀请供应商、新上架商品分润"],
-            ["最近修改", "平台管理员 · 调整平台留存比例为 30%"],
+            ["影响范围", "新完成的供应商订单、软件服务和算力消费"],
+            ["最近修改", "平台管理员 · 增加利润保护与关系快照"],
           ],
           actions: ["查看历史版本", "复制当前配置"],
         },
       }[activeRecruitPanel]
     : null;
+  const ActiveRecruitPanelIcon = recruitPanelMeta?.icon;
+
+  if (isRecruitConfig) {
+    const recruitActions = [
+      { id: "rules" as const, label: "交易规则", icon: GitBranch },
+      { id: "commission" as const, label: "佣金配置", icon: DollarSign },
+      { id: "permission" as const, label: "推荐权限", icon: Users },
+      { id: "history" as const, label: "生效记录", icon: Clock },
+    ];
+
+    return (
+      <div className="flex h-full flex-col bg-[#F5F7F9] text-gray-950">
+        <div className="shrink-0 rounded-b-[28px] bg-[#CCFF00] px-4 pb-5 pt-4 shadow-sm">
+          <div className="flex items-start gap-3">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="返回"
+              className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black text-[#CCFF00]"
+            >
+              <ChevronRight className="h-4 w-4 rotate-180" />
+            </button>
+            <div className="min-w-0 flex-1">
+              <div className="text-[17px] font-black">供应商招募配置</div>
+              <div className="mt-0.5 text-[10px] font-bold text-black/55">
+                G1-G5 供应商推荐角色 · 真实交易后计佣
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate?.("agent_commission_config")}
+              className="shrink-0 rounded-xl bg-black px-3 py-2 text-[10px] font-black text-[#CCFF00]"
+            >
+              配置佣金
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 no-scrollbar">
+          <section className="rounded-2xl bg-black p-3.5 text-white">
+            <div className="flex items-start gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#CCFF00] text-black">
+                <CheckCircle className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[13px] font-black text-[#CCFF00]">
+                  招募供应商不直接产生佣金
+                </div>
+                <p className="mt-1 text-[10px] font-bold leading-5 text-white/70">
+                  仅当被推荐供应商的订单采购、软件服务或算力消费完成支付，并满足售后或交付条件后，系统才生成待核验佣金。
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="grid grid-cols-2 gap-2">
+            {recruitActions.map((action) => {
+              const Icon = action.icon;
+              const active = activeRecruitPanel === action.id;
+              return (
+                <button
+                  key={action.id}
+                  type="button"
+                  onClick={() =>
+                    setActiveRecruitPanel(active ? null : action.id)
+                  }
+                  className={`flex h-14 items-center gap-2 rounded-xl border px-3 text-left transition-colors ${active ? "border-black bg-black text-[#CCFF00]" : "border-gray-100 bg-white text-gray-900"}`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="min-w-0 text-[11px] font-black">{action.label}</span>
+                </button>
+              );
+            })}
+          </section>
+
+          <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
+            <div className="border-b border-gray-100 px-3.5 py-3">
+              <div className="text-[13px] font-black">本期默认计佣规则</div>
+              <div className="mt-1 text-[9px] font-bold text-gray-400">
+                商品级规则优先，其次供应商规则，最后才使用平台默认规则
+              </div>
+            </div>
+            {[
+              ["平台汇总订单采购", "按订单成交金额计佣", "8%", "售后窗口结束"],
+              ["软件/服务消费", "按供应商实际消费金额计佣", "8%", "服务交付确认"],
+              ["算力消费", "按供应商实际消费金额计佣", "10%", "资源到账确认"],
+            ].map(([type, base, rate, condition]) => (
+              <div key={type} className="grid grid-cols-[1.1fr_1.25fr_0.55fr] gap-2 border-b border-gray-100 px-3.5 py-3 last:border-b-0">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-black text-gray-950">{type}</div>
+                  <div className="mt-0.5 truncate text-[8px] font-bold text-gray-400">{condition}</div>
+                </div>
+                <div className="min-w-0 text-[9px] font-bold leading-4 text-gray-500">{base}</div>
+                <div className="text-right text-[14px] font-black text-[#557400]">{rate}</div>
+              </div>
+            ))}
+            <div className="bg-[#FAFFF0] px-3.5 py-2.5 text-[9px] font-bold leading-4 text-[#557400]">
+              利润保护：每笔佣金不得超过订单利润；超限、退款、关系冻结或售后未完成时不进入结算账单。
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-gray-100 bg-white p-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[13px] font-black">推荐归属与收款主体</div>
+                <div className="mt-1 text-[9px] font-bold text-gray-400">供应商关系、G角色和收益主体独立保存</div>
+              </div>
+              <Layers className="h-4 w-4 text-[#5B8700]" />
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
+              {[
+                ["推荐关系", "审核通过"],
+                ["收益归属", "实名主体"],
+                ["规则快照", "版本冻结"],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-xl bg-[#F7F9FB] px-2 py-2">
+                  <div className="text-[8px] font-bold text-gray-400">{label}</div>
+                  <div className="mt-1 text-[10px] font-black text-gray-950">{value}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {recruitPanelMeta && (
+            <section className="rounded-2xl border border-[#D7FF4A] bg-[#FAFFF0] p-3.5">
+              <div className="flex items-start gap-2.5">
+                {ActiveRecruitPanelIcon && (
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-black text-[#CCFF00]">
+                    <ActiveRecruitPanelIcon className="h-4 w-4" />
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <div className="text-[12px] font-black text-gray-950">{recruitPanelMeta.title}</div>
+                  <div className="mt-0.5 text-[9px] font-bold text-[#557400]">{recruitPanelMeta.subtitle}</div>
+                </div>
+              </div>
+              <div className="mt-3 space-y-2">
+                {recruitPanelMeta.rows.map(([label, value]) => (
+                  <div key={label} className="flex items-start justify-between gap-3 border-b border-[#D7FF4A]/70 pb-2 last:border-b-0 last:pb-0">
+                    <span className="shrink-0 text-[9px] font-bold text-[#557400]">{label}</span>
+                    <span className="max-w-[70%] text-right text-[10px] font-black leading-4 text-gray-900">{value}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-gray-100 bg-white px-4 py-3">
+          <button
+            type="button"
+            onClick={() => onNavigate?.("platform_supplier_management")}
+            className="h-10 rounded-xl bg-gray-100 text-[11px] font-black text-gray-700"
+          >
+            管理供应商关系
+          </button>
+          <button
+            type="button"
+            onClick={() => toast.success("供应商推荐交易规则已保存")}
+            className="h-10 rounded-xl bg-black text-[11px] font-black text-[#CCFF00]"
+          >
+            保存配置
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full bg-[#F5F7F9] text-gray-900 relative">
@@ -2677,7 +2845,7 @@ export function MiniProfitConfigNew({
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2 whitespace-nowrap">
                   <Building className="w-4 h-4 text-[#5F7F00]"  />
-                  公司角色等级 (G1-G3)
+                  公司角色等级 ({companyLevelRange})
                   <div className="relative">
                     <button
                       onClick={() =>
@@ -2888,7 +3056,7 @@ export function MiniProfitConfigNew({
                 <div className="bg-gradient-to-r from-[#CCFF00]/5 to-transparent rounded-lg p-2.5 border border-[#CCFF00]/20">
                   <div className="text-[10px] text-gray-700 mb-2">
                     <span className="font-bold text-gray-900">
-                      G1-G3 为公司角色
+                      {companyLevelRange} 为公司角色
                     </span>
                     ，承接内部管理收益，负责平台级利益分配、机制稳定、供应商管理、商品审核等
                   </div>
@@ -2912,7 +3080,7 @@ export function MiniProfitConfigNew({
                         <span className="font-bold text-gray-800">
                           角色职责：
                         </span>
-                        G1-G3 负责平台策略、招商机制、供应商准入和货盘审核等
+                        {companyLevelRange} 负责平台策略、招商机制、供应商准入和货盘审核等
                         <span className="font-bold text-gray-900">
                           管理动作
                         </span>
@@ -2944,7 +3112,7 @@ export function MiniProfitConfigNew({
                         <span className="font-bold text-orange-600">
                           平台利润留存
                         </span>
-                        ，建议 G1-G3 形成清晰梯度
+                        ，建议 {companyLevelRange} 形成清晰梯度
                       </div>
                     </div>
                   </div>
@@ -2996,7 +3164,7 @@ export function MiniProfitConfigNew({
                             }`}
                           >
                             <span className="text-sm font-black relative z-10 text-white">
-                              G{displayLevel}
+                              {levelPrefix}{displayLevel}
                             </span>
                             <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent"></div>
                           </div>

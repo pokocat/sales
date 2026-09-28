@@ -10,437 +10,389 @@ import {
   type CpsChannelAccount,
   type CpsIdentityType,
 } from "./cpsAccountBinding";
+import { setOrderMgmtIntent } from "./projectData";
 
-// 渠道管理页面 - 优化版赛博朋克风格
-export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
-  const [viewMode, setViewMode] = useState<'overview' | 'list' | 'tree'>('list');
-  const [showViewDropdown, setShowViewDropdown] = useState(false);
+// 渠道管理页面 - 与订单管理统一的新版风格（荧光绿头部 + 分段控件 + 渠道商名片 + 订单经营指标打通）
+export function MiniAgentManagement({ onBack, onNavigate }: { onBack: () => void; onNavigate: (page: string) => void }) {
+  const [viewMode, setViewMode] = useState<'list' | 'overview' | 'tree'>('list');
   const [searchText, setSearchText] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedAgent, setSelectedAgent] = useState<any>(null);
   const [activePanel, setActivePanel] = useState<'detail' | 'invite' | null>(null);
 
-  const viewOptions = [
-    { id: 'overview', label: '数据概览', icon: BarChart3 },
-    { id: 'list', label: '列表视图', icon: Users },
-    { id: 'tree', label: '关系链', icon: Database },
+  // 渠道商名录（与订单管理·渠道经营数据同源：李老板/王经理等 5 家 + 1 待审核）
+  const [roster, setRoster] = useState([
+    { name: '李老板', phone: '1380001', wechat: 'liboss_hz', id: 'AG001231', levelKey: 'gold', level: 'G3 · 金牌渠道', city: '杭州', identity: '公司直属', sales: '¥4,258', orders: 3, pendingSubmit: 2, rate: 83, team: 45, joinDate: '2025-01', status: '活跃' },
+    { name: '王经理', phone: '1393344', wechat: 'wangjingli_sh', id: 'AG001232', levelKey: 'silver', level: 'G2 · 银牌渠道', city: '上海', identity: '渠道发展', sales: '¥6,910', orders: 2, pendingSubmit: 1, rate: 68, team: 23, joinDate: '2025-02', status: '活跃' },
+    { name: '赵总', phone: '1359876', wechat: 'zhaozong_cd', id: 'AG001233', levelKey: 'bronze', level: 'G1 · 青铜渠道', city: '成都', identity: '渠道发展', sales: '¥3,340', orders: 2, pendingSubmit: 3, rate: 62, team: 12, joinDate: '2025-03', status: '活跃' },
+    { name: '钱姐', phone: '1881100', wechat: 'qianjie_tj', id: 'AG001234', levelKey: 'silver', level: 'G2 · 银牌渠道', city: '天津', identity: '渠道发展', sales: '¥2,030', orders: 2, pendingSubmit: 0, rate: 96, team: 18, joinDate: '2025-05', status: '活跃' },
+    { name: '周老板', phone: '1890011', wechat: 'zhouboss_qd', id: 'AG001235', levelKey: 'bronze', level: 'G1 · 青铜渠道', city: '青岛', identity: '渠道发展', sales: '¥3,200', orders: 2, pendingSubmit: 0, rate: 90, team: 9, joinDate: '2025-06', status: '活跃' },
+    { name: '孙志强', phone: '1375500', wechat: 'sunzq_nj', id: 'AG001236', levelKey: 'bronze', level: 'G1 · 青铜渠道（申请）', city: '南京', identity: '渠道发展', sales: '—', orders: 0, pendingSubmit: 0, rate: 0, team: 0, joinDate: '2025-09', status: '待审核' },
+  ]);
+
+  const chips = [
+    { label: '全部', value: 'all', count: roster.length },
+    { label: '金牌', value: 'gold', count: roster.filter(a => a.levelKey === 'gold').length },
+    { label: '银牌', value: 'silver', count: roster.filter(a => a.levelKey === 'silver').length },
+    { label: '青铜', value: 'bronze', count: roster.filter(a => a.levelKey === 'bronze').length },
+    { label: '待审核', value: 'pending', count: roster.filter(a => a.status === '待审核').length },
   ];
 
+  const filtered = roster.filter(a => {
+    const chipOk = activeFilter === 'all' || (activeFilter === 'pending' ? a.status === '待审核' : a.levelKey === activeFilter);
+    const q = searchText.trim();
+    const match = !q || [a.name, a.phone, a.id, a.city].some(v => v.includes(q));
+    return chipOk && match;
+  });
+
+  const totalSales = '¥19,738';
+  const levelBadge = (a: any) =>
+    a.levelKey === 'gold' ? 'bg-amber-100 text-amber-700' : a.levelKey === 'silver' ? 'bg-gray-200 text-gray-600' : 'bg-orange-100 text-orange-700';
+
+  const viewTabs = [
+    { id: 'list' as const, label: '渠道名录', icon: Users },
+    { id: 'overview' as const, label: '数据概览', icon: BarChart3 },
+    { id: 'tree' as const, label: '关系链', icon: Database },
+  ];
+
+  // 渠道管理 → 订单管理·渠道经营（定位该渠道商）
+  const goAgentOrders = (name: string) => {
+    setOrderMgmtIntent({ tab: 'channel_biz', channel: name });
+    onNavigate('platform_order_management');
+  };
+
   return (
-    <div className="h-full bg-white flex flex-col">
-      {/* Header - 黑色背景 + 极光绿 */}
-      <div className="flex items-center gap-3 p-4 bg-black text-white relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-[#CCFF00] rounded-full blur-[80px] opacity-20"></div>
-        <button onClick={onBack} className="p-2 hover:bg-white/10 rounded-lg transition-colors relative z-10">
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-        <User className="w-5 h-5 text-[#CCFF00]" />
-        <h1 className="font-black text-lg relative z-10">渠道管理</h1>
-        
-        {/* 视图切换下拉按钮 */}
-        <div className="ml-auto relative z-10">
-          <button
-            onClick={() => setShowViewDropdown(!showViewDropdown)}
-            className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-2 rounded-xl transition-all"
-          >
-            {(() => {
-              const current = viewOptions.find(v => v.id === viewMode);
-              const Icon = current?.icon || Users;
+    <div className="h-full bg-[#F5F7F9] flex flex-col relative">
+      {/* 荧光绿头部：与订单管理/进货采购一致 */}
+      <div className="bg-[#CCFF00] rounded-b-[24px] shadow-sm relative overflow-hidden shrink-0 z-30 p-3">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/20 rounded-full blur-xl -ml-5 -mb-5 pointer-events-none" />
+
+        <div className="relative z-10 space-y-2">
+          {/* 视图分段控件 */}
+          <div className="flex bg-black/10 p-0.5 rounded-[13px]">
+            {viewTabs.map((tab) => {
+              const active = viewMode === tab.id;
+              const Icon = tab.icon;
               return (
-                <>
-                  <Icon className="w-4 h-4 text-[#CCFF00]" />
-                  <span className="text-xs font-bold">{current?.label}</span>
-                  <ChevronRight className={`w-3.5 h-3.5 transition-transform ${showViewDropdown ? 'rotate-90' : ''}`} />
-                </>
+                <button
+                  key={tab.id}
+                  onClick={() => setViewMode(tab.id)}
+                  className={`flex-1 h-8 rounded-[10px] text-[11px] font-black transition-all flex items-center justify-center gap-1 ${active ? 'bg-black text-[#CCFF00] shadow-sm' : 'text-black/65 hover:text-black/80'}`}
+                >
+                  <Icon className="w-3 h-3" />
+                  {tab.label}
+                </button>
               );
-            })()}
-          </button>
-
-          {/* 下拉菜单 */}
-          {showViewDropdown && (
-            <div className="absolute top-full right-0 mt-2 bg-white border-2 border-gray-200 rounded-2xl shadow-2xl overflow-hidden min-w-[160px] z-50">
-              {viewOptions.map((option) => {
-                const Icon = option.icon;
-                return (
-                  <button
-                    key={option.id}
-                    onClick={() => {
-                      setViewMode(option.id as any);
-                      setShowViewDropdown(false);
-                    }}
-                    className={`w-full flex items-center gap-3 px-4 py-3 transition-all ${
-                      viewMode === option.id
-                        ? 'bg-black text-[#CCFF00]'
-                        : 'text-gray-700 hover:bg-gray-50'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    <span className="text-sm font-bold">{option.label}</span>
-                    {viewMode === option.id && (
-                      <Check className="w-4 h-4 ml-auto" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto">
-        {/* 核心数据卡片 - 始终显示 */}
-        <div className="p-4 pb-3">
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { label: "总渠道", value: "1,234", icon: Users, trend: "+12%" },
-              { label: "本月新增", value: "+89", icon: TrendingUp, trend: "+23%" },
-              { label: "活跃中", value: "567", icon: Activity, trend: "+8%" },
-            ].map((stat, i) => (
-              <div key={i} className="bg-white border-2 border-gray-200 rounded-2xl p-3 relative overflow-hidden hover:border-[#CCFF00] transition-all group">
-                <div className="absolute top-0 right-0 w-16 h-16 bg-[#CCFF00] rounded-full blur-2xl opacity-0 group-hover:opacity-10 transition-opacity"></div>
-                <stat.icon className="w-3.5 h-3.5 text-gray-400 mb-1.5 group-hover:text-[#CCFF00] transition-colors" />
-                <div className="text-[9px] text-gray-500 mb-0.5 font-bold">{stat.label}</div>
-                <div className="font-black text-base text-black leading-none">{stat.value}</div>
-                <div className="text-[8px] text-[#CCFF00] font-black mt-1">{stat.trend}</div>
-              </div>
-            ))}
+            })}
           </div>
-        </div>
 
-        {/* 搜索和快捷筛选 */}
-        <div className="px-4 pb-3">
-          <div className="bg-white border-2 border-gray-200 rounded-2xl p-3">
-            {/* 搜索框 */}
-            <div className="relative mb-2">
+          {/* 数据卡片 */}
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-black p-2.5">
+              <div className="text-[9px] font-black text-white/55">本期渠道销售</div>
+              <div className="mt-0.5 font-mono text-lg font-black text-[#CCFF00]">{totalSales}</div>
+            </div>
+            <div className="rounded-xl border border-black/10 bg-white p-2.5 shadow-sm">
+              <div className="text-[9px] font-black text-gray-500">渠道商 · 待审核</div>
+              <div className="mt-0.5 font-mono text-lg font-black text-gray-950">{roster.length} <span className="text-[11px] text-gray-500">家</span> · <span className="text-amber-600">{chips[4].count}</span></div>
+            </div>
+          </div>
+
+          {/* 搜索 */}
+          <div className="bg-black/10 p-1.5 rounded-[13px] flex items-center gap-1">
+            <div className="flex-1 min-w-0 bg-white rounded-[8px] h-7 flex items-center shadow-sm px-2.5">
+              <Sparkles className="w-2.5 h-2.5 text-gray-400 mr-1 shrink-0" />
               <input
                 type="text"
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
-                placeholder="搜索姓名/手机/ID..."
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 pr-10 text-sm font-bold focus:border-[#CCFF00] focus:outline-none transition-all"
+                placeholder="搜索姓名、手机、ID、城市..."
+                className="flex-1 min-w-0 text-[9px] bg-transparent border-none outline-none placeholder:text-gray-400 text-black"
               />
-              <User className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            </div>
-            
-            {/* 快捷筛选 */}
-            <div className="flex gap-2 overflow-x-auto hide-scrollbar">
-              {[
-                { label: '全部', value: 'all' },
-                { label: '金牌', value: 'gold' },
-                { label: '银牌', value: 'silver' },
-                { label: '公司直属', value: 'company' },
-                { label: '渠道发展', value: 'agent' },
-              ].map((filter, i) => (
-                <button
-                  key={i}
-                  onClick={() => setActiveFilter(filter.value)}
-                  className={`flex-shrink-0 px-3 py-1.5 text-[10px] font-black rounded-full transition-all ${
-                    activeFilter === filter.value
-                      ? 'bg-black text-[#CCFF00] border-2 border-black' 
-                      : 'bg-gray-100 text-gray-600 border border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  {filter.label}
+              {searchText && (
+                <button onClick={() => setSearchText('')} aria-label="清除搜索" className="shrink-0 text-gray-400">
+                  <X className="w-2.5 h-2.5" />
                 </button>
-              ))}
+              )}
             </div>
           </div>
         </div>
+      </div>
 
-        {/* 根据视图模式显示内容 */}
-        <div className="px-4">
-          {viewMode === 'overview' && (
-            <div className="space-y-3 pb-20">
-              {/* 待审核提醒 */}
-              <div className="bg-white border-2 border-[#CCFF00] rounded-2xl p-3 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-24 h-24 bg-[#CCFF00] rounded-full blur-3xl opacity-10"></div>
-                <div className="flex items-center justify-between relative z-10">
-                  <div className="flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 text-[#CCFF00]" />
-                    <span className="text-sm font-black">待审核渠道商</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl font-black text-[#CCFF00]">5</span>
-                    <ChevronRight className="w-4 h-4 text-gray-400" />
-                  </div>
-                </div>
-              </div>
-
-              {/* 等级分布 */}
-              <div className="bg-white border-2 border-gray-200 rounded-2xl p-4">
-                <h3 className="font-black text-sm mb-3 flex items-center gap-2">
-                  <Trophy className="w-4 h-4 text-[#CCFF00]" />
-                  渠道等级分布
-                </h3>
-                <div className="space-y-2">
-                  {[
-                    { level: '金牌渠道', count: 45, percent: 75, color: '#CCFF00' },
-                    { level: '银牌渠道', count: 123, percent: 50, color: '#666' },
-                    { level: '普通渠道', count: 1066, percent: 35, color: '#999' },
-                  ].map((item, i) => (
-                    <div key={i}>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[10px] font-bold text-gray-600">{item.level}</span>
-                        <span className="text-[10px] font-black">{item.count}人</span>
-                      </div>
-                      <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                        <div 
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{ width: `${item.percent}%`, backgroundColor: item.color }}
-                        ></div>
-                      </div>
-                    </div>
+      {/* 内容区 */}
+      <div className="flex-1 overflow-y-auto">
+        {/* 渠道名录 */}
+        {viewMode === 'list' && (
+          <div className="pb-24">
+            <div className="sticky top-0 z-10 bg-[#F5F7F9] px-4 pb-1 pt-2.5">
+              <div className="overflow-x-auto scrollbar-hide">
+                <div className="flex min-w-max gap-1.5 pb-2">
+                  {chips.map((chip) => (
+                    <button
+                      key={chip.value}
+                      onClick={() => setActiveFilter(chip.value)}
+                      className={`h-[26px] shrink-0 whitespace-nowrap rounded-full border px-2.5 text-[10px] font-black transition-all ${activeFilter === chip.value ? 'border-black bg-black text-[#CCFF00] shadow-[0_2px_6px_rgba(0,0,0,0.10)]' : 'border-gray-200 bg-white text-gray-700 shadow-[0_1px_4px_rgba(0,0,0,0.035)]'}`}
+                    >
+                      {chip.label} {chip.count}
+                    </button>
                   ))}
                 </div>
               </div>
-
-              {/* 本月业绩TOP 5 */}
-              <div className="bg-white border-2 border-gray-200 rounded-2xl p-4">
-                <h3 className="font-black text-sm mb-3 flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-[#CCFF00]" />
-                  本月业绩 TOP 5
-                </h3>
-                <div className="space-y-2">
-                  {[
-                    { name: '张三', sales: '¥23.8万', rank: 1 },
-                    { name: '李四', sales: '¥12.5万', rank: 2 },
-                    { name: '王五', sales: '¥6.7万', rank: 3 },
-                    { name: '赵六', sales: '¥5.2万', rank: 4 },
-                    { name: '钱七', sales: '¥4.1万', rank: 5 },
-                  ].map((item, i) => (
-                    <div key={i} className="flex items-center gap-3 bg-gray-50 rounded-xl p-2">
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black ${
-                        i === 0 ? 'bg-[#CCFF00] text-black' :
-                        i === 1 ? 'bg-gray-300 text-white' :
-                        i === 2 ? 'bg-gray-400 text-white' :
-                        'bg-gray-200 text-gray-600'
-                      }`}>
-                        {item.rank}
-                      </div>
-                      <span className="font-black text-sm flex-1">{item.name}</span>
-                      <span className="text-xs font-bold text-[#CCFF00]">{item.sales}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <div className="text-[10px] font-bold text-gray-600">渠道商主数据 · 等级与审核<span className="ml-1.5 font-black text-gray-900">共 {filtered.length} 家</span></div>
             </div>
-          )}
 
-          {viewMode === 'list' && (
-            <div className="space-y-3 pb-20">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs text-gray-500 font-bold">共 1,234 人</span>
-              </div>
-
-              {[
-                { 
-                  name: "张三", 
-                  wechat: "wx_zhangsan",
-                  phone: "138****8888", 
-                  id: "AG001234",
-                  level: "金牌渠道", 
-                  identity: "公司直属",
-                  sales: "¥23.8万", 
-                  team: 45,
-                  joinDate: "2025-01",
-                  status: "活跃",
-                  levelColor: "#CCFF00",
-                  avatar: "张"
-                },
-                { 
-                  name: "李四", 
-                  wechat: "lisi_official",
-                  phone: "139****6666", 
-                  id: "AG001235",
-                  level: "银牌渠道", 
-                  identity: "渠道发展",
-                  sales: "¥12.5万", 
-                  team: 23,
-                  joinDate: "2025-02",
-                  status: "活跃",
-                  levelColor: "#666",
-                  avatar: "李"
-                },
-                { 
-                  name: "王五", 
-                  wechat: "wangwu_2024",
-                  phone: "136****9999", 
-                  id: "AG001236",
-                  level: "普通渠道", 
-                  identity: "渠道发展",
-                  sales: "¥6.7万", 
-                  team: 8,
-                  joinDate: "2025-03",
-                  status: "待审核",
-                  levelColor: "#999",
-                  avatar: "王"
-                },
-              ].map((agent, i) => (
-                <div key={i} className="bg-white border-2 border-gray-200 rounded-2xl p-3 hover:border-[#CCFF00] transition-all relative overflow-hidden group">
-                  <div className="absolute top-0 left-0 w-20 h-20 bg-[#CCFF00] rounded-full blur-3xl opacity-0 group-hover:opacity-5 transition-opacity"></div>
-                  <div className="absolute bottom-0 right-0 h-px w-24 bg-gradient-to-l from-[#CCFF00]/30 to-transparent"></div>
-                  
-                  {/* 头部信息行 */}
-                  <div className="flex items-center gap-3 mb-2 relative z-10">
-                    <div className="w-12 h-12 bg-black rounded-xl flex items-center justify-center text-[#CCFF00] font-black text-lg border border-[#CCFF00]/20 flex-shrink-0">
-                      {agent.avatar}
+            <div className="space-y-2.5 px-4 pt-3">
+              {filtered.map((agent) => (
+                <div key={agent.id} className="rounded-2xl border border-gray-200 bg-white p-3 shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
+                  {/* 头部 */}
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black text-[14px] font-black text-[#CCFF00]">{agent.name[0]}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-[12px] font-black text-gray-950">{agent.name}</span>
+                        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[8px] font-black ${levelBadge(agent)}`}>{agent.level}</span>
+                        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[8px] font-black ${agent.status === '活跃' ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>{agent.status}</span>
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[8px] font-bold text-gray-400">
+                        <span className="font-mono">{agent.id}</span>
+                        <span className={`rounded px-1 py-px font-black ${agent.identity === '公司直属' ? 'bg-black text-[#CCFF00]' : 'bg-gray-100 text-gray-600'}`}>{agent.identity}</span>
+                        <span>{agent.city}</span>
+                      </div>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <span className="font-black text-sm">{agent.name}</span>
-                        <div 
-                          className="px-1.5 py-0.5 rounded-md text-[8px] font-black border"
-                          style={{ 
-                            borderColor: agent.levelColor, 
-                            color: agent.levelColor,
-                            backgroundColor: `${agent.levelColor}10`
-                          }}
+                    <div className="shrink-0 text-right">
+                      <div className="font-mono text-[13px] font-black text-gray-950">{agent.sales}</div>
+                      <div className="text-[8px] font-bold text-gray-400">本期销售</div>
+                    </div>
+                  </div>
+                  {/* 订单经营指标（与订单管理·渠道经营同源） */}
+                  {agent.status === '活跃' ? (
+                    <div className="mt-2 grid grid-cols-4 gap-1.5">
+                      <div className="rounded-xl bg-gray-50 p-1.5 text-center">
+                        <div className="text-[8px] font-bold text-gray-500">销售订单</div>
+                        <div className="mt-0.5 text-[11px] font-black text-gray-900">{agent.orders} 单</div>
+                      </div>
+                      <div className={`rounded-xl p-1.5 text-center ${agent.pendingSubmit > 0 ? 'bg-amber-50' : 'bg-gray-50'}`}>
+                        <div className="text-[8px] font-bold text-gray-500">待提交</div>
+                        <div className={`mt-0.5 text-[11px] font-black ${agent.pendingSubmit > 0 ? 'text-amber-600' : 'text-gray-900'}`}>{agent.pendingSubmit} 单</div>
+                      </div>
+                      <div className="rounded-xl bg-gray-50 p-1.5 text-center">
+                        <div className="text-[8px] font-bold text-gray-500">提交及时率</div>
+                        <div className={`mt-0.5 text-[11px] font-black ${agent.rate < 70 ? 'text-red-500' : 'text-gray-900'}`}>{agent.rate}%</div>
+                      </div>
+                      <div className="rounded-xl bg-gray-50 p-1.5 text-center">
+                        <div className="text-[8px] font-bold text-gray-500">团队</div>
+                        <div className="mt-0.5 text-[11px] font-black text-gray-900">{agent.team}人</div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-2 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-2">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                      <div className="text-[9px] font-bold leading-relaxed text-amber-700">新申请渠道商，等待资质审核。通过后自动开通选品与订货权限。</div>
+                    </div>
+                  )}
+                  {/* 操作 */}
+                  <div className="mt-2 flex gap-1.5">
+                    {agent.status === '活跃' ? (
+                      <>
+                        <button onClick={() => goAgentOrders(agent.name)} className="flex h-8 flex-[2] items-center justify-center rounded-xl bg-[#CCFF00] text-[10px] font-black text-black shadow-sm transition-all active:scale-[0.98]">
+                          查看订单 · 渠道经营
+                        </button>
+                        <button onClick={() => { setSelectedAgent(agent); setActivePanel('detail'); }} className="flex h-8 flex-1 items-center justify-center rounded-xl bg-black text-[10px] font-black text-[#CCFF00] shadow-sm transition-all active:scale-[0.98]">
+                          详情
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => { setRoster(list => list.map(a => a.id === agent.id ? { ...a, status: '活跃', level: 'G1 · 青铜渠道' } : a)); toast.success(`${agent.name} 审核已通过，订货权限已开通`); }}
+                          className="flex h-8 flex-[2] items-center justify-center rounded-xl bg-[#CCFF00] text-[10px] font-black text-black shadow-sm transition-all active:scale-[0.98]"
                         >
-                          {agent.level}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[9px] text-gray-500 font-bold">ID: {agent.id}</span>
-                        <div className={`px-1.5 py-0.5 rounded text-[8px] font-black ${
-                          agent.identity === '公司直属' 
-                            ? 'bg-black text-[#CCFF00]' 
-                            : 'bg-gray-100 text-gray-600'
-                        }`}>
-                          {agent.identity}
-                        </div>
-                      </div>
-                    </div>
-                    <div className={`px-2 py-1 rounded-lg text-[8px] font-black ${
-                      agent.status === '活跃' 
-                        ? 'bg-[#CCFF00]/10 text-[#CCFF00] border border-[#CCFF00]' 
-                        : 'bg-orange-50 text-orange-600 border border-orange-200'
-                    }`}>
-                      {agent.status}
-                    </div>
-                  </div>
-
-                  {/* 数据指标 */}
-                  <div className="grid grid-cols-3 gap-2 mb-2 relative z-10">
-                    <div className="bg-gray-50 rounded-lg p-2 text-center">
-                      <div className="text-[9px] text-gray-500 font-bold mb-0.5">销售额</div>
-                      <div className="font-black text-xs">{agent.sales}</div>
-                    </div>
-                    <div className="bg-gray-50 rounded-lg p-2 text-center">
-                      <div className="text-[9px] text-gray-500 font-bold mb-0.5">团队</div>
-                      <div className="font-black text-xs">{agent.team}人</div>
-                    </div>
-                    <div className="bg-gray-50 rounded-lg p-2 text-center">
-                      <div className="text-[9px] text-gray-500 font-bold mb-0.5">加入</div>
-                      <div className="font-black text-[10px]">{agent.joinDate}</div>
-                    </div>
-                  </div>
-
-                  {/* 操作按钮 */}
-                  <div className="flex gap-2 relative z-10">
-                    <button onClick={() => { setSelectedAgent(agent); setActivePanel('detail'); }} className="flex-1 bg-black text-[#CCFF00] text-xs py-2 rounded-xl font-black hover:shadow-lg transition-all">
-                      查看详情
-                    </button>
-                    <button aria-label="查看渠道商档案" onClick={() => { setSelectedAgent(agent); setActivePanel('detail'); }} className="w-10 bg-gray-100 text-black rounded-xl hover:bg-gray-200 transition-all flex items-center justify-center">
-                      <FileText className="w-4 h-4" />
-                    </button>
+                          <Check className="mr-1 h-3 w-3" />通过审核
+                        </button>
+                        <button onClick={() => toast.info('已记录婉拒，通知将发送给申请人')} className="flex h-8 flex-1 items-center justify-center rounded-xl border border-gray-200 bg-gray-50 text-[10px] font-black text-gray-600 transition-all active:scale-[0.98]">
+                          婉拒
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               ))}
+              {!filtered.length && (
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white px-5 py-14">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-3xl border border-gray-200 bg-gray-100">
+                    <Users className="h-8 w-8 text-gray-400" />
+                  </div>
+                  <p className="mt-4 text-[13px] font-black text-gray-900">没有匹配的渠道商</p>
+                  <p className="mt-1 text-[11px] font-medium text-gray-400">调整筛选或搜索条件试试</p>
+                </div>
+              )}
             </div>
-          )}
+          </div>
+        )}
 
-          {viewMode === 'tree' && (
-            <div className="bg-white border-2 border-gray-200 rounded-2xl p-4 mb-20">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-black text-sm flex items-center gap-2">
-                  <Database className="w-4 h-4 text-[#CCFF00]" />
-                  组织关系链
-                </h3>
+        {/* 数据概览 */}
+        {viewMode === 'overview' && (
+          <div className="space-y-2.5 px-4 pb-24 pt-3">
+            {/* 待审核提醒 */}
+            <div className="flex items-center justify-between rounded-2xl border border-amber-200 bg-white p-3 shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 text-amber-500" />
+                <div>
+                  <div className="text-[12px] font-black text-gray-950">待审核渠道商</div>
+                  <div className="mt-0.5 text-[9px] font-bold text-gray-400">资质审查 · 通过后开通订货权限</div>
+                </div>
               </div>
+              <button onClick={() => { setViewMode('list'); setActiveFilter('pending'); }} className="flex items-center gap-1 rounded-xl bg-amber-50 px-2.5 py-1.5 text-[10px] font-black text-amber-700 transition-all active:scale-[0.98]">
+                {chips[4].count} 位待处理 <ChevronRight className="h-3 w-3" />
+              </button>
+            </div>
 
-              <div className="space-y-3">
-                {/* 根节点 */}
-                <div className="flex flex-col items-center">
-                  <div className="bg-black text-[#CCFF00] rounded-2xl p-3 border-2 border-[#CCFF00] relative">
-                    <div className="absolute inset-0 bg-[linear-gradient(rgba(204,255,0,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(204,255,0,0.1)_1px,transparent_1px)] bg-[size:8px_8px] rounded-2xl"></div>
-                    <div className="relative z-10 flex items-center gap-2">
-                      <div className="w-10 h-10 bg-[#CCFF00] rounded-xl flex items-center justify-center text-black font-black text-sm">
-                        总
-                      </div>
-                      <div>
-                        <div className="font-black text-xs">总公司</div>
-                        <div className="text-[8px] opacity-70">Company</div>
-                      </div>
+            {/* 等级分布 */}
+            <div className="rounded-2xl border border-gray-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
+              <h3 className="flex items-center gap-2 text-[12px] font-black text-gray-950">
+                <Trophy className="h-4 w-4 text-[#CCFF00]" />
+                渠道等级分布
+              </h3>
+              <div className="mt-3 space-y-2">
+                {[
+                  { level: '金牌渠道 G3', count: 1, percent: 100, color: '#CCFF00' },
+                  { level: '银牌渠道 G2', count: 2, percent: 55, color: '#666' },
+                  { level: '青铜渠道 G1', count: 3, percent: 35, color: '#999' },
+                ].map((item, i) => (
+                  <div key={i}>
+                    <div className="mb-1 flex items-center justify-between">
+                      <span className="text-[10px] font-bold text-gray-600">{item.level}</span>
+                      <span className="text-[10px] font-black text-gray-950">{item.count} 家</span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+                      <div className="h-full rounded-full transition-all duration-500" style={{ width: `${item.percent}%`, backgroundColor: item.color }}></div>
                     </div>
                   </div>
-                  <div className="w-0.5 h-6 bg-gradient-to-b from-[#CCFF00] to-gray-200"></div>
-                </div>
+                ))}
+              </div>
+            </div>
 
-                {/* 一级渠道 */}
-                <div className="flex justify-center gap-4">
-                  {[
-                    { name: '张三', level: '金牌', team: 45, color: '#CCFF00' },
-                    { name: '李四', level: '银牌', team: 23, color: '#666' },
-                  ].map((node, i) => (
-                    <div key={i} className="flex flex-col items-center">
-                      <div className="bg-white border-2 border-gray-200 rounded-xl p-2 hover:border-[#CCFF00] transition-all group">
-                        <div className="flex flex-col items-center gap-1">
-                          <div className="w-8 h-8 bg-black rounded-lg flex items-center justify-center text-[#CCFF00] font-black text-xs">
-                            {node.name[0]}
-                          </div>
-                          <div className="text-[9px] font-black">{node.name}</div>
-                          <div 
-                            className="text-[7px] font-black px-1.5 py-0.5 rounded-full border"
-                            style={{ 
-                              borderColor: node.color, 
-                              color: node.color,
-                              backgroundColor: `${node.color}10`
-                            }}
-                          >
-                            {node.level}
-                          </div>
+            {/* 业绩 TOP 5（与渠道经营同源） */}
+            <div className="rounded-2xl border border-gray-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
+              <h3 className="flex items-center gap-2 text-[12px] font-black text-gray-950">
+                <TrendingUp className="h-4 w-4 text-[#CCFF00]" />
+                本期销售 TOP 5
+              </h3>
+              <div className="mt-3 space-y-1.5">
+                {[
+                  { name: '王经理', sales: '¥6,910', orders: 2, rate: 68 },
+                  { name: '李老板', sales: '¥4,258', orders: 3, rate: 83 },
+                  { name: '赵总', sales: '¥3,340', orders: 2, rate: 62 },
+                  { name: '周老板', sales: '¥3,200', orders: 2, rate: 90 },
+                  { name: '钱姐', sales: '¥2,030', orders: 2, rate: 96 },
+                ].map((item, i) => (
+                  <button key={i} onClick={() => goAgentOrders(item.name)} className="flex w-full items-center gap-2.5 rounded-xl bg-gray-50 p-2 text-left transition-all hover:bg-gray-100 active:scale-[0.99]">
+                    <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-black ${i === 0 ? 'bg-[#CCFF00] text-black' : i === 1 ? 'bg-gray-300 text-white' : i === 2 ? 'bg-gray-400 text-white' : 'bg-gray-200 text-gray-600'}`}>
+                      {i + 1}
+                    </div>
+                    <span className="flex-1 text-[11px] font-black text-gray-950">{item.name}</span>
+                    <span className="text-[9px] font-bold text-gray-400">{item.orders} 单 · 及时率 {item.rate}%</span>
+                    <span className="font-mono text-[11px] font-black text-gray-950">{item.sales}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-2 rounded-xl bg-gray-50 p-2 text-[9px] font-bold text-gray-500">点击 TOP 渠道商可直接进入订单管理 · 渠道经营查看其订单明细</div>
+            </div>
+          </div>
+        )}
+
+        {/* 关系链 */}
+        {viewMode === 'tree' && (
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 mx-4 mb-24 mt-3 shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-[12px] font-black text-gray-950">
+                <Database className="h-4 w-4 text-[#CCFF00]" />
+                组织关系链
+              </h3>
+            </div>
+
+            <div className="space-y-3">
+              {/* 根节点 */}
+              <div className="flex flex-col items-center">
+                <div className="relative rounded-2xl border-2 border-[#CCFF00] bg-black p-3 text-[#CCFF00]">
+                  <div className="absolute inset-0 rounded-2xl bg-[linear-gradient(rgba(204,255,0,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(204,255,0,0.1)_1px,transparent_1px)] bg-[size:8px_8px]"></div>
+                  <div className="relative z-10 flex items-center gap-2">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#CCFF00] text-sm font-black text-black">
+                      总
+                    </div>
+                    <div>
+                      <div className="text-xs font-black">平台总部</div>
+                      <div className="text-[8px] opacity-70">Platform HQ</div>
+                    </div>
+                  </div>
+                </div>
+                <div className="h-6 w-0.5 bg-gradient-to-b from-[#CCFF00] to-gray-200"></div>
+              </div>
+
+              {/* 一级渠道 */}
+              <div className="flex justify-center gap-4">
+                {[
+                  { name: '李老板', level: '金牌', team: 45, color: '#CCFF00' },
+                  { name: '王经理', level: '银牌', team: 23, color: '#666' },
+                  { name: '赵总', level: '青铜', team: 12, color: '#999' },
+                ].map((node, i) => (
+                  <div key={i} className="flex flex-col items-center">
+                    <div className="group rounded-xl border-2 border-gray-200 bg-white p-2 transition-all hover:border-[#CCFF00]">
+                      <div className="flex flex-col items-center gap-1">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-black text-xs font-black text-[#CCFF00]">
+                          {node.name[0]}
+                        </div>
+                        <div className="text-[9px] font-black text-gray-950">{node.name}</div>
+                        <div className="rounded-full border px-1.5 py-0.5 text-[7px] font-black" style={{ borderColor: node.color, color: node.color, backgroundColor: `${node.color}10` }}>
+                          {node.level}
                         </div>
                       </div>
-                      <div className="w-0.5 h-4 bg-gray-200"></div>
-                      <div className="flex gap-2 mt-1">
-                        {[1, 2, 3].map((sub) => (
-                          <div key={sub} className="w-6 h-6 bg-gray-100 border border-gray-200 rounded-lg flex items-center justify-center">
-                            <User className="w-3 h-3 text-gray-400" />
-                          </div>
-                        ))}
-                      </div>
                     </div>
-                  ))}
-                </div>
-
-                <div className="text-center py-4">
-                  <div className="inline-flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-full text-[10px] text-gray-500 font-bold">
-                    <ChevronRight className="w-3 h-3" />
-                    点击节点展开
+                    <div className="h-4 w-0.5 bg-gray-200"></div>
+                    <div className="mt-1 flex gap-2">
+                      {[1, 2, 3].map((sub) => (
+                        <div key={sub} className="flex h-6 w-6 items-center justify-center rounded-lg border border-gray-200 bg-gray-100">
+                          <User className="h-3 w-3 text-gray-400" />
+                        </div>
+                      ))}
+                    </div>
                   </div>
+                ))}
+              </div>
+
+              <div className="py-4 text-center">
+                <div className="inline-flex items-center gap-2 rounded-full bg-gray-50 px-3 py-2 text-[10px] font-bold text-gray-500">
+                  <ChevronRight className="h-3 w-3" />
+                  点击节点展开下级
                 </div>
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* 底部操作栏 */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t-2 border-gray-200 p-4 shadow-[0_-10px_30px_rgba(0,0,0,0.05)]">
-        <button onClick={() => setActivePanel('invite')} className="w-full bg-black text-[#CCFF00] py-3 rounded-2xl font-black text-sm hover:shadow-lg transition-all flex items-center justify-center gap-2 border-2 border-black">
-          <Plus className="w-4 h-4" />
+      <div className="absolute bottom-0 left-0 right-0 border-t border-gray-100 bg-white/95 p-3 pb-4 backdrop-blur">
+        <button onClick={() => setActivePanel('invite')} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-black py-3 text-sm font-black text-[#CCFF00] transition-all hover:shadow-lg active:scale-[0.99]">
+          <Plus className="h-4 w-4" />
           邀请新渠道商
         </button>
       </div>
 
+      {/* 渠道商详情 */}
       {activePanel === 'detail' && selectedAgent && (
         <MiniActionSheet title={selectedAgent.name} subtitle={`${selectedAgent.id} · ${selectedAgent.level}`} onClose={() => setActivePanel(null)}>
           <div className="grid grid-cols-2 gap-2">
             {[
               ['手机号', selectedAgent.phone],
               ['微信号', selectedAgent.wechat],
-              ['本月销售', selectedAgent.sales],
+              ['归属', selectedAgent.identity],
+              ['城市', selectedAgent.city],
+              ['本期销售', selectedAgent.sales],
               ['团队人数', `${selectedAgent.team}人`],
+              ['销售订单', `${selectedAgent.orders} 单`],
+              ['提交及时率', selectedAgent.rate ? `${selectedAgent.rate}%` : '—'],
             ].map(([label, value]) => (
               <div key={label} className="rounded-2xl bg-[#F7F9FB] p-3">
                 <div className="text-[9px] font-black text-gray-400">{label}</div>
@@ -450,11 +402,17 @@ export function MiniAgentManagement({ onBack }: { onBack: () => void }) {
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button onClick={() => toast.success('跟进提醒已发送')} className="h-11 rounded-2xl bg-gray-100 text-[11px] font-black text-gray-700">提醒跟进</button>
-            <button onClick={() => { setActivePanel(null); toast.success('渠道商档案已更新'); }} className="h-11 rounded-2xl bg-black text-[11px] font-black text-[#CCFF00]">更新档案</button>
+            <button
+              onClick={() => { setActivePanel(null); goAgentOrders(selectedAgent.name); }}
+              className="h-11 rounded-2xl bg-black text-[11px] font-black text-[#CCFF00]"
+            >
+              查看订单
+            </button>
           </div>
         </MiniActionSheet>
       )}
 
+      {/* 邀请新渠道商 */}
       {activePanel === 'invite' && (
         <MiniActionSheet title="邀请新渠道商" subtitle="创建带归属关系的邀请方式" onClose={() => setActivePanel(null)}>
           <div className="space-y-3">

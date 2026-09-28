@@ -1,0 +1,52 @@
+<style>
+  .design-grid{display:grid;grid-template-columns:repeat(3,minmax(300px,1fr));gap:22px;align-items:start;margin-top:24px}.design-card{border:2px solid #e7e9ec;border-radius:22px;background:#f6f7f8;padding:14px;cursor:pointer;transition:.2s}.design-card:hover{transform:translateY(-2px);border-color:#b7d900}.design-card.selected{border-color:#9ec000;box-shadow:0 0 0 4px rgba(204,255,0,.3)}.phone{max-width:356px;margin:auto;background:#eef0f2;border-radius:28px;padding:12px;color:#111;font-family:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}.order{background:#fff;border-radius:18px;padding:14px;box-shadow:0 7px 22px rgba(20,28,38,.08)}.top,.person,.product,.footer,.actions,.recipient,.chain-inline{display:flex;align-items:center}.top,.footer{justify-content:space-between}.order-no{font-size:11px;font-weight:850}.time{font-size:9px;color:#9299a2;margin-top:3px}.status{font-size:9px;font-weight:800;background:#f0f1f2;padding:5px 8px;border-radius:8px}.person{gap:10px;margin-top:12px}.avatar-wrap{position:relative;flex:0 0 auto}.avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.18)}.level{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);white-space:nowrap;background:#101214;color:#ccff00;border:1px solid #fff;border-radius:6px;padding:1px 4px;font-size:6px;font-weight:900}.person-main{min-width:0;flex:1}.name{font-size:12px;font-weight:900}.real{font-size:8px;color:#8b929b;font-weight:700;margin-top:3px;white-space:nowrap}.chain{font-size:8px;color:#5d6670;font-weight:750;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chain b{color:#83a000}.product{gap:9px;border-top:1px solid #f0f1f3;border-bottom:1px solid #f0f1f3;margin-top:13px;padding:10px 0}.product-img{width:42px;height:42px;border-radius:10px;background:linear-gradient(145deg,#d9dfd1,#f0e8d6);display:flex;align-items:center;justify-content:center;font-size:20px}.product-info{min-width:0;flex:1}.product-name{font-size:10px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.product-meta{font-size:8px;color:#9ba1a8;margin-top:5px}.amount{font-size:12px;font-weight:900}.recipient{gap:6px;margin-top:10px;padding:7px 9px;border-radius:10px;background:#f5f6f7;font-size:8px;color:#626a73;font-weight:700}.recipient strong{color:#222}.footer{margin-top:10px;gap:8px}.summary{font-size:8px;color:#7b838c;font-weight:700}.actions{gap:6px;justify-content:flex-end}.btn{border:0;border-radius:9px;padding:7px 10px;font-size:8px;font-weight:900}.btn.main{background:#ccff00;color:#111}.btn.dark{background:#111;color:#ccff00}.btn.ghost{background:#eff1f2;color:#333}.layout-name{font-size:15px;font-weight:900;margin:14px 3px 4px}.layout-desc{font-size:11px;line-height:1.55;color:#69717a;margin:0 3px}.recommend{display:inline-flex;margin-left:6px;background:#ccff00;color:#111;border-radius:6px;padding:2px 5px;font-size:8px;vertical-align:2px}.avatar-row{display:flex;align-items:center;gap:7px;margin-top:11px}.mini-node{display:flex;align-items:center;gap:5px;min-width:0}.mini-node img{width:24px;height:24px;border-radius:50%;object-fit:cover}.mini-node span{font-size:8px;font-weight:800;white-space:nowrap}.arrow{font-size:9px;color:#a0a6ad}.buyer-block{display:flex;align-items:center;gap:9px;margin-top:12px}.chain-strip{margin-top:9px;padding:8px;background:#f5f6f7;border-radius:10px}.chain-title{font-size:7px;color:#9097a0;font-weight:800;margin-bottom:6px}.compact-recipient{font-size:8px;color:#626a73;margin-top:8px;font-weight:700}.action-bar{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}.action-bar .btn{padding:8px}.helper{margin-top:15px;padding:12px 14px;background:#f4f6f7;border-radius:12px;color:#555f69;font-size:12px;line-height:1.6}@media(max-width:1050px){.design-grid{grid-template-columns:1fr}.design-card{max-width:430px;margin:auto;width:100%}}
+</style>
+<h2>订单卡片人物与操作区布局</h2>
+<p class="subtitle">三种方案都使用 32px 以内真人头像、头像等级标、实名与手机号，并保留当前精简商品区。点击整张方案卡片即可选择。</p>
+<div class="design-grid">
+  <div class="design-card" data-choice="a-balanced-profile" onclick="toggleSelect(this)">
+    <div class="phone">
+      <div class="order">
+        <div class="top"><div><div class="order-no">ORD-20260927-018</div><div class="time">09-27 14:32</div></div><div class="status">待处理</div></div>
+        <div class="person">
+          <div class="avatar-wrap"><img class="avatar" src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=realistic%20professional%20Chinese%20male%20business%20owner%20headshot%2C%20friendly%2C%20clean%20neutral%20studio%20background%2C%20square%20profile%20photo%2C%20natural%20light&image_size=square" alt="李老板"><span class="level">V3</span></div>
+          <div class="person-main"><div class="name">李老板</div><div class="real">李明远 · 138****5821</div><div class="chain"><b>订单关系</b>　华东总代 › 杭州区域代理 › 李老板</div></div>
+        </div>
+        <div class="product"><div class="product-img">◫</div><div class="product-info"><div class="product-name">智能家居控制中心 Pro</div><div class="product-meta">×2 · 标准套装</div></div><div class="amount">¥3,998</div></div>
+        <div class="recipient"><span>收</span><strong>陈女士</strong><span>136****2908 · 杭州</span></div>
+        <div class="footer"><div class="summary">共 2 件 · 有关联递交单</div><div class="actions"><button class="btn ghost">查看详情</button><button class="btn main">确认订单</button></div></div>
+      </div>
+    </div>
+    <div class="layout-name">A · 人物资料合并型 <span class="recommend">推荐</span></div>
+    <p class="layout-desc">头像、等级、实名手机号和完整关系链集中在同一人物区域。收件人用一条浅灰信息带承接，主次操作并列，信息最完整但仍清晰。</p>
+  </div>
+  <div class="design-card" data-choice="b-chain-visual" onclick="toggleSelect(this)">
+    <div class="phone">
+      <div class="order">
+        <div class="top"><div><div class="order-no">ORD-20260927-018</div><div class="time">09-27 14:32</div></div><div class="status">待处理</div></div>
+        <div class="buyer-block"><div class="avatar-wrap"><img class="avatar" src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=realistic%20professional%20Chinese%20male%20business%20owner%20headshot%2C%20friendly%2C%20clean%20neutral%20studio%20background%2C%20square%20profile%20photo%2C%20natural%20light&image_size=square" alt="李老板"><span class="level">V3</span></div><div class="person-main"><div class="name">李老板</div><div class="real">李明远 · 138****5821</div></div></div>
+        <div class="chain-strip"><div class="chain-title">订单逐级递交关系</div><div class="avatar-row"><div class="mini-node"><img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=realistic%20professional%20Chinese%20female%20executive%20headshot%2C%20neutral%20studio%20background%2C%20square%20profile%20photo&image_size=square" alt="华东总代"><span>华东总代</span></div><span class="arrow">›</span><div class="mini-node"><img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=realistic%20professional%20Chinese%20male%20regional%20manager%20headshot%2C%20neutral%20studio%20background%2C%20square%20profile%20photo&image_size=square" alt="杭州区域代理"><span>杭州区域</span></div><span class="arrow">›</span><div class="mini-node"><span>李老板</span></div></div></div>
+        <div class="product"><div class="product-img">◫</div><div class="product-info"><div class="product-name">智能家居控制中心 Pro</div><div class="product-meta">×2 · 标准套装</div></div><div class="amount">¥3,998</div></div>
+        <div class="compact-recipient">收件：陈女士 · 136****2908 · 杭州</div>
+        <div class="footer"><div class="summary">共 2 件</div><div class="actions"><button class="btn ghost">详情</button><button class="btn main">确认订单</button></div></div>
+      </div>
+    </div>
+    <div class="layout-name">B · 关系链头像型</div>
+    <p class="layout-desc">每级代理都用小头像串联，递交路径最直观；但卡片高度更高，长链路和小屏幕下更容易拥挤。</p>
+  </div>
+  <div class="design-card" data-choice="c-action-first" onclick="toggleSelect(this)">
+    <div class="phone">
+      <div class="order">
+        <div class="top"><div><div class="order-no">ORD-20260927-018</div><div class="time">09-27 14:32</div></div><div class="status">待处理</div></div>
+        <div class="person"><div class="avatar-wrap"><img class="avatar" src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=realistic%20professional%20Chinese%20male%20business%20owner%20headshot%2C%20friendly%2C%20clean%20neutral%20studio%20background%2C%20square%20profile%20photo%2C%20natural%20light&image_size=square" alt="李老板"><span class="level">V3</span></div><div class="person-main"><div class="name">李老板</div><div class="real">李明远 · 138****5821</div></div><div class="summary">杭州</div></div>
+        <div class="chain"><b>关系链</b>　华东总代 › 杭州区域代理 › 李老板</div>
+        <div class="product"><div class="product-img">◫</div><div class="product-info"><div class="product-name">智能家居控制中心 Pro</div><div class="product-meta">×2 · 标准套装</div></div><div class="amount">¥3,998</div></div>
+        <div class="compact-recipient">收件：陈女士 · 136****2908</div>
+        <div class="action-bar"><button class="btn ghost">查看递交单</button><button class="btn dark">确认订单</button></div>
+      </div>
+    </div>
+    <div class="layout-name">C · 操作优先型</div>
+    <p class="layout-desc">底部操作占满双列，点击最方便，适合高频处理订单；人物与收件信息更紧凑，浏览关系链的视觉权重较低。</p>
+  </div>
+</div>
+<div class="helper"><strong>建议：</strong>选择 A。它把“谁下单—怎么递交—寄给谁—下一步做什么”按阅读顺序排开，既满足新增信息，又不恢复旧版多层卡片的复杂感。不同订单状态可动态替换右侧主按钮，左侧辅助按钮只在确有操作时出现。</div>

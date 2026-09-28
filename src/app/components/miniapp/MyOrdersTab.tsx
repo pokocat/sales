@@ -27,7 +27,7 @@ import {
   LayoutGrid,
   Layers,
 } from "lucide-react";
-import { toast } from 'sonner';
+import { toast } from "sonner";
 
 // 进货订单接口
 interface ProcurementOrder {
@@ -43,7 +43,9 @@ interface ProcurementOrder {
   status: "pending" | "confirmed" | "in_transit" | "arrived" | "cancelled";
   arrivalDate?: string;
   actualArrivalDate?: string;
-  tags?: ("self_procurement" | "forward_to_superior" | "subordinate_procurement")[];
+  tags?: (
+    "self_procurement" | "forward_to_superior" | "subordinate_procurement"
+  )[];
   // 新增关键字段
   projectName?: string; // 所属项目
   orderBy?: string; // 下单方
@@ -57,6 +59,9 @@ interface ProcurementOrder {
   note?: string; // 订单备注
   priority?: "low" | "normal" | "high" | "urgent"; // 优先级
   operationHistory?: { time: string; action: string; operator: string }[]; // 操作历史
+  sourcePlatformOrderId?: string;
+  procurementMode?: "stock" | "dropship";
+  completed?: boolean;
 }
 
 // 销售订单接口
@@ -73,7 +78,13 @@ interface SalesOrder {
   cost: number;
   profit: number;
   profitRate: number;
-  status: "pending" | "awaiting-decision" | "awaiting-stock" | "shipped" | "delivered" | "completed";
+  status:
+    | "pending"
+    | "awaiting-decision"
+    | "awaiting-stock"
+    | "shipped"
+    | "delivered"
+    | "completed";
   shippingDate?: string;
   tags?: ("direct_sales" | "forward_fulfillment" | "dropship_sales")[];
   // 新增关键字段
@@ -102,8 +113,15 @@ interface SubordinateOrder {
   myCommission: number;
   commissionRate: number;
   orderType: "sales" | "procurement" | "threshold";
-  status: "pending" | "confirmed" | "forwarded-to-superior" | "completed" | "rejected";
-  tags?: ("subordinate_sales" | "subordinate_procurement" | "subordinate_threshold")[];
+  status:
+    | "pending"
+    | "confirmed"
+    | "forwarded-to-superior"
+    | "completed"
+    | "rejected";
+  tags?: (
+    "subordinate_sales" | "subordinate_procurement" | "subordinate_threshold"
+  )[];
   // 新增关键字段
   projectName?: string; // 所属项目
   fulfillmentMethod?: string; // 履约方式
@@ -121,7 +139,11 @@ interface MyOrdersTabProps {
   subordinateOrders: SubordinateOrder[];
   controls?: {
     orderType: "todo" | "all" | "procurement" | "sales" | "subordinate";
-    setOrderType: React.Dispatch<React.SetStateAction<"todo" | "all" | "procurement" | "sales" | "subordinate">>;
+    setOrderType: React.Dispatch<
+      React.SetStateAction<
+        "todo" | "all" | "procurement" | "sales" | "subordinate"
+      >
+    >;
     filterStatus: string;
     setFilterStatus: React.Dispatch<React.SetStateAction<string>>;
     filterTags: string[];
@@ -131,29 +153,51 @@ interface MyOrdersTabProps {
     searchQuery: string;
     setSearchQuery: React.Dispatch<React.SetStateAction<string>>;
     dateRange: "all" | "today" | "week" | "month";
-    setDateRange: React.Dispatch<React.SetStateAction<"all" | "today" | "week" | "month">>;
+    setDateRange: React.Dispatch<
+      React.SetStateAction<"all" | "today" | "week" | "month">
+    >;
     sortBy: "date_desc" | "date_asc" | "amount_desc" | "amount_asc";
-    setSortBy: React.Dispatch<React.SetStateAction<"date_desc" | "date_asc" | "amount_desc" | "amount_asc">>;
+    setSortBy: React.Dispatch<
+      React.SetStateAction<
+        "date_desc" | "date_asc" | "amount_desc" | "amount_asc"
+      >
+    >;
     batchMode: boolean;
     setBatchMode: React.Dispatch<React.SetStateAction<boolean>>;
     selectedOrders: string[];
     setSelectedOrders: React.Dispatch<React.SetStateAction<string[]>>;
   };
   onGoToProducts?: () => void;
+  onConfirmProcurementArrival?: (order: ProcurementOrder) => void;
+  onConfirmProcurementCompletion?: (order: ProcurementOrder) => void;
 }
 
 /* ── 订单详情弹窗共用子组件：金额明细行（白卡风格，对齐QSD Footer数字规格） ───────── */
-function Row({ label, value, highlight }: { label: string; value: string; highlight?: "white" | "neon" }) {
+function Row({
+  label,
+  value,
+  highlight,
+}: {
+  label: string;
+  value: string;
+  highlight?: "white" | "neon";
+}) {
   const rawNumber = value.replace(/^¥/, "");
   if (highlight === "neon") {
     return (
       <div className="flex items-center justify-between">
         {/* 标签：截图同款 inline pill tag bg-[#F6FFE3] text-[#507300] rounded-[4px] px-1 */}
-        <span className="inline-flex items-center rounded-[4px] bg-[#F6FFE3] px-1.5 py-0.5 text-[10px] font-black text-[#507300] leading-none border border-[#CCFF00]/40">{label}</span>
+        <span className="inline-flex items-center rounded-[4px] bg-[#F6FFE3] px-1.5 py-0.5 text-[10px] font-black text-[#507300] leading-none border border-[#CCFF00]/40">
+          {label}
+        </span>
         {/* 核心高亮胶囊：黑底霓虹绿字+硬投影（截图ProductCard同款规格，主UI保留） */}
         <span className="inline-flex items-baseline gap-1 rounded-[6px] bg-black px-2 py-0.5 border border-[#CCFF00]/60 shadow-[0_2px_0_#000]">
-          <span className="text-[10px] font-bold text-[#CCFF00] leading-none">¥</span>
-          <span className="text-[15px] font-black text-[#CCFF00] font-mono leading-none tracking-tight">{rawNumber}</span>
+          <span className="text-[10px] font-bold text-[#CCFF00] leading-none">
+            ¥
+          </span>
+          <span className="text-[15px] font-black text-[#CCFF00] font-mono leading-none tracking-tight">
+            {rawNumber}
+          </span>
         </span>
       </div>
     );
@@ -162,11 +206,17 @@ function Row({ label, value, highlight }: { label: string; value: string; highli
     return (
       <div className="flex items-center justify-between">
         {/* 标签：gray inline pill tag */}
-        <span className="inline-flex items-center rounded-[4px] bg-gray-100 px-1.5 py-0.5 text-[10px] font-black text-gray-700 leading-none border border-gray-200">{label}</span>
+        <span className="inline-flex items-center rounded-[4px] bg-gray-100 px-1.5 py-0.5 text-[10px] font-black text-gray-700 leading-none border border-gray-200">
+          {label}
+        </span>
         {/* 白→黑数字：bg-gray-50浅灰实底盒 + 纯黑字（对齐QSD Footer L3345数字规格） */}
         <span className="inline-flex items-baseline gap-1 rounded-[6px] bg-gray-50 border border-gray-200 px-2.5 py-1">
-          <span className="text-[10px] font-bold text-gray-500 leading-none">¥</span>
-          <span className="text-[15px] font-black text-gray-950 font-mono leading-none tracking-tight">{rawNumber}</span>
+          <span className="text-[10px] font-bold text-gray-500 leading-none">
+            ¥
+          </span>
+          <span className="text-[15px] font-black text-gray-950 font-mono leading-none tracking-tight">
+            {rawNumber}
+          </span>
         </span>
       </div>
     );
@@ -174,7 +224,9 @@ function Row({ label, value, highlight }: { label: string; value: string; highli
   /* 默认行：浅灰底纯文字（QSK汇总信息 L3342 bg-gray-50 同款节奏） */
   return (
     <div className="flex items-center justify-between rounded-xl bg-gray-50 px-2.5 py-1.5 border border-gray-100">
-      <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide leading-none">{label}</span>
+      <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide leading-none">
+        {label}
+      </span>
       <span className="inline-flex items-baseline gap-0.5 text-[12px] font-black text-gray-800">
         <span className="text-[10px] text-gray-500">¥</span>
         <span className="font-mono leading-none">{rawNumber}</span>
@@ -183,8 +235,18 @@ function Row({ label, value, highlight }: { label: string; value: string; highli
   );
 }
 
-export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders, controls, onGoToProducts }: MyOrdersTabProps) {
-  const [localOrderType, setLocalOrderType] = useState<"todo" | "all" | "procurement" | "sales" | "subordinate">("all");
+export function MyOrdersTab({
+  procurementOrders,
+  salesOrders,
+  subordinateOrders,
+  controls,
+  onGoToProducts,
+  onConfirmProcurementArrival,
+  onConfirmProcurementCompletion,
+}: MyOrdersTabProps) {
+  const [localOrderType, setLocalOrderType] = useState<
+    "todo" | "all" | "procurement" | "sales" | "subordinate"
+  >("all");
   const [localFilterStatus, setLocalFilterStatus] = useState<string>("all");
   const [localFilterTags, setLocalFilterTags] = useState<string[]>([]);
   const [filterPriority, setFilterPriority] = useState<string>("all");
@@ -192,12 +254,20 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [showOrderDetail, setShowOrderDetail] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<{title: string; message: string; onConfirm: () => void} | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  } | null>(null);
   const [showLogistics, setShowLogistics] = useState(false);
   const [logisticsOrderId, setLogisticsOrderId] = useState<string>("");
   const [localSearchQuery, setLocalSearchQuery] = useState<string>("");
-  const [localDateRange, setLocalDateRange] = useState<"all" | "today" | "week" | "month">("all");
-  const [localSortBy, setLocalSortBy] = useState<"date_desc" | "date_asc" | "amount_desc" | "amount_asc">("date_desc");
+  const [localDateRange, setLocalDateRange] = useState<
+    "all" | "today" | "week" | "month"
+  >("all");
+  const [localSortBy, setLocalSortBy] = useState<
+    "date_desc" | "date_asc" | "amount_desc" | "amount_asc"
+  >("date_desc");
   const [localBatchMode, setLocalBatchMode] = useState(false);
   const [localSelectedOrders, setLocalSelectedOrders] = useState<string[]>([]);
   const [showStats, setShowStats] = useState(false);
@@ -222,9 +292,12 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
   const batchMode = controls?.batchMode ?? localBatchMode;
   const setBatchMode = controls?.setBatchMode ?? setLocalBatchMode;
   const selectedOrders = controls?.selectedOrders ?? localSelectedOrders;
-  const setSelectedOrders = controls?.setSelectedOrders ?? setLocalSelectedOrders;
+  const setSelectedOrders =
+    controls?.setSelectedOrders ?? setLocalSelectedOrders;
 
-  const handleOrderTypeChange = (nextType: "todo" | "all" | "procurement" | "sales" | "subordinate") => {
+  const handleOrderTypeChange = (
+    nextType: "todo" | "all" | "procurement" | "sales" | "subordinate",
+  ) => {
     setOrderType(nextType);
     // 每个订单域的状态集合不同，切换域时清掉上一个域的筛选，避免出现“有订单但列表为空”。
     setFilterStatus("all");
@@ -255,51 +328,99 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
   // 统计数据 - 关注待处理任务数
   const stats = {
     // 待处理销售订单（待发货 + 待发货决策 + 待补货）
-    pendingSales: salesOrders.filter(o =>
-      o.status === "pending" || o.status === "awaiting-decision" || o.status === "awaiting-stock"
+    pendingSales: salesOrders.filter(
+      (o) =>
+        o.status === "pending" ||
+        o.status === "awaiting-decision" ||
+        o.status === "awaiting-stock",
     ).length,
 
     // 待处理进货订单（待确认 + 已确认待发货 + 运输中 + 待入库）
-    pendingProcurement: procurementOrders.filter(o =>
-      o.status === "pending" || o.status === "confirmed" || o.status === "in_transit" || o.status === "arrived"
+    pendingProcurement: procurementOrders.filter(
+      (o) =>
+        o.status === "pending" ||
+        o.status === "confirmed" ||
+        o.status === "in_transit" ||
+        o.status === "arrived",
     ).length,
 
     // 待处理下级订单（待确认 + 待选择履约方式）
-    pendingSubordinate: subordinateOrders.filter(o => o.status === "pending" || o.status === "confirmed").length,
+    pendingSubordinate: subordinateOrders.filter(
+      (o) => o.status === "pending" || o.status === "confirmed",
+    ).length,
 
     // 总计待处理
     totalPending:
-      salesOrders.filter(o => o.status === "pending" || o.status === "awaiting-decision" || o.status === "awaiting-stock").length +
-      procurementOrders.filter(o => o.status === "pending" || o.status === "confirmed" || o.status === "in_transit" || o.status === "arrived").length +
-      subordinateOrders.filter(o => o.status === "pending" || o.status === "confirmed").length,
+      salesOrders.filter(
+        (o) =>
+          o.status === "pending" ||
+          o.status === "awaiting-decision" ||
+          o.status === "awaiting-stock",
+      ).length +
+      procurementOrders.filter(
+        (o) =>
+          o.status === "pending" ||
+          o.status === "confirmed" ||
+          o.status === "in_transit" ||
+          o.status === "arrived",
+      ).length +
+      subordinateOrders.filter(
+        (o) => o.status === "pending" || o.status === "confirmed",
+      ).length,
 
     // 详细统计
-    totalSalesAmount: salesOrders.reduce((sum, o) => sum + (o.customerPaid || 0), 0),
+    totalSalesAmount: salesOrders.reduce(
+      (sum, o) => sum + (o.customerPaid || 0),
+      0,
+    ),
     totalProfit: salesOrders.reduce((sum, o) => sum + (o.profit || 0), 0),
-    totalProcurementCost: procurementOrders.reduce((sum, o) => sum + (o.totalCost || 0), 0),
-    totalCommission: subordinateOrders.reduce((sum, o) => sum + (o.myCommission || 0), 0),
+    totalProcurementCost: procurementOrders.reduce(
+      (sum, o) => sum + (o.totalCost || 0),
+      0,
+    ),
+    totalCommission: subordinateOrders.reduce(
+      (sum, o) => sum + (o.myCommission || 0),
+      0,
+    ),
 
     // 按状态统计
     salesByStatus: {
-      pending: salesOrders.filter(o => o.status === "pending").length,
-      awaiting: salesOrders.filter(o => o.status === "awaiting-decision" || o.status === "awaiting-stock").length,
-      shipped: salesOrders.filter(o => o.status === "shipped").length,
-      completed: salesOrders.filter(o => o.status === "completed" || o.status === "delivered").length,
+      pending: salesOrders.filter((o) => o.status === "pending").length,
+      awaiting: salesOrders.filter(
+        (o) =>
+          o.status === "awaiting-decision" || o.status === "awaiting-stock",
+      ).length,
+      shipped: salesOrders.filter((o) => o.status === "shipped").length,
+      completed: salesOrders.filter(
+        (o) => o.status === "completed" || o.status === "delivered",
+      ).length,
     },
     procurementByStatus: {
-      pending: procurementOrders.filter(o => o.status === "pending").length,
-      confirmed: procurementOrders.filter(o => o.status === "confirmed").length,
-      in_transit: procurementOrders.filter(o => o.status === "in_transit").length,
-      arrived: procurementOrders.filter(o => o.status === "arrived").length,
+      pending: procurementOrders.filter((o) => o.status === "pending").length,
+      confirmed: procurementOrders.filter((o) => o.status === "confirmed")
+        .length,
+      in_transit: procurementOrders.filter((o) => o.status === "in_transit")
+        .length,
+      arrived: procurementOrders.filter((o) => o.status === "arrived").length,
     },
   };
 
   const isActionableOrder = (order: any) => {
     if (order.type === "sales") {
-      return order.status === "pending" || order.status === "awaiting-decision" || order.status === "awaiting-stock";
+      return (
+        order.status === "pending" ||
+        order.status === "awaiting-decision" ||
+        order.status === "awaiting-stock"
+      );
     }
     if (order.type === "procurement") {
-      return order.status === "pending" || order.status === "confirmed" || order.status === "in_transit" || order.status === "arrived";
+      return (
+        order.status === "pending" ||
+        ((order.status === "confirmed" ||
+          order.status === "in_transit" ||
+          order.status === "arrived") &&
+          !order.completed)
+      );
     }
     if (order.type === "subordinate") {
       return order.status === "pending" || order.status === "confirmed";
@@ -312,14 +433,19 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
       if (order.status === "awaiting-decision") return "立即发货或汇总上级";
       if (order.status === "awaiting-stock") return "补货后发货";
       if (order.status === "pending") return "确认发货";
-      if (order.status === "shipped" || order.status === "delivered") return "跟踪物流";
+      if (order.status === "shipped" || order.status === "delivered")
+        return "跟踪物流";
       return "查看售后与结算";
     }
     if (order.type === "procurement") {
+      if (order.completed) return "查看采购记录";
       if (order.status === "pending") return "等待供应商确认";
-      if (order.status === "confirmed") return "催发货/看物流";
-      if (order.status === "in_transit") return "跟踪物流";
-      if (order.status === "arrived") return "确认入库";
+      if (order.status === "confirmed") return "催发货/确认实际到货";
+      if (order.status === "in_transit") return "跟踪物流/确认实际到货";
+      if (order.status === "arrived")
+        return order.procurementMode === "dropship"
+          ? "确认供应商直发"
+          : "确认入库";
       return "查看采购记录";
     }
     if (order.type === "subordinate") {
@@ -337,21 +463,27 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
       return order.status === "pending";
     }
     if (status === "unshipped" || status === "in_progress") {
-      return order.status === "confirmed" ||
+      return (
+        order.status === "confirmed" ||
         order.status === "awaiting-decision" ||
         order.status === "awaiting-stock" ||
-        order.status === "pending";
+        order.status === "pending"
+      );
     }
     if (status === "unreceived") {
-      return order.status === "in_transit" ||
+      return (
+        order.status === "in_transit" ||
         order.status === "shipped" ||
         order.status === "delivered" ||
-        order.status === "forwarded-to-superior";
+        order.status === "forwarded-to-superior"
+      );
     }
     if (status === "completed") {
-      return order.status === "completed" ||
+      return (
+        order.status === "completed" ||
         order.status === "delivered" ||
-        order.status === "arrived";
+        order.status === "arrived"
+      );
     }
     if (status === "aftersale") {
       return order.status === "cancelled" || order.status === "rejected";
@@ -370,7 +502,13 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
       const matchAgent = order.agentName?.toLowerCase().includes(query);
       const matchSupplier = order.supplier?.toLowerCase().includes(query);
 
-      if (!matchId && !matchProduct && !matchCustomer && !matchAgent && !matchSupplier) {
+      if (
+        !matchId &&
+        !matchProduct &&
+        !matchCustomer &&
+        !matchAgent &&
+        !matchSupplier
+      ) {
         return false;
       }
     }
@@ -381,7 +519,11 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
       const now = new Date();
 
       if (dateRange === "today") {
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const today = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate(),
+        );
         if (orderDate < today) return false;
       } else if (dateRange === "week") {
         const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -397,7 +539,10 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
 
     // 标签筛选
     if (filterTags.length > 0) {
-      if (!order.tags || !order.tags.some((tag: string) => filterTags.includes(tag))) {
+      if (
+        !order.tags ||
+        !order.tags.some((tag: string) => filterTags.includes(tag))
+      ) {
         return false;
       }
     }
@@ -417,9 +562,13 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
   const sortOrders = (orders: any[]) => {
     return [...orders].sort((a, b) => {
       if (sortBy === "date_desc") {
-        return new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime();
+        return (
+          new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime()
+        );
       } else if (sortBy === "date_asc") {
-        return new Date(a.orderDate).getTime() - new Date(b.orderDate).getTime();
+        return (
+          new Date(a.orderDate).getTime() - new Date(b.orderDate).getTime()
+        );
       } else if (sortBy === "amount_desc") {
         const amountA = a.totalCost || a.customerPaid || a.orderAmount || 0;
         const amountB = b.totalCost || b.customerPaid || b.orderAmount || 0;
@@ -434,9 +583,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
   };
 
   const allOrderPool = [
-    ...procurementOrders.map(o => ({ ...o, type: 'procurement' as const })),
-    ...salesOrders.map(o => ({ ...o, type: 'sales' as const })),
-    ...subordinateOrders.map(o => ({ ...o, type: 'subordinate' as const })),
+    ...procurementOrders.map((o) => ({ ...o, type: "procurement" as const })),
+    ...salesOrders.map((o) => ({ ...o, type: "sales" as const })),
+    ...subordinateOrders.map((o) => ({ ...o, type: "subordinate" as const })),
   ];
 
   // 全部订单合并显示
@@ -444,29 +593,89 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
 
   const statusOrderPool =
     orderType === "procurement"
-      ? procurementOrders.map((order) => ({ ...order, type: "procurement" as const }))
+      ? procurementOrders.map((order) => ({
+          ...order,
+          type: "procurement" as const,
+        }))
       : orderType === "sales"
         ? salesOrders.map((order) => ({ ...order, type: "sales" as const }))
         : orderType === "subordinate"
-          ? subordinateOrders.map((order) => ({ ...order, type: "subordinate" as const }))
+          ? subordinateOrders.map((order) => ({
+              ...order,
+              type: "subordinate" as const,
+            }))
           : allOrderPool;
 
   const orderStatusTabs = [
-    { id: "all", label: "全部", icon: ShoppingCart, count: statusOrderPool.length },
-    { id: "unpaid", label: "待付款", icon: DollarSign, count: statusOrderPool.filter((order) => matchesStatusFilter(order, "unpaid")).length },
-    { id: "unshipped", label: "待发货", icon: Package, count: statusOrderPool.filter((order) => matchesStatusFilter(order, "unshipped")).length },
-    { id: "unreceived", label: "已发货", icon: Truck, count: statusOrderPool.filter((order) => matchesStatusFilter(order, "unreceived")).length },
-    { id: "completed", label: "已完成", icon: CheckCircle2, count: statusOrderPool.filter((order) => matchesStatusFilter(order, "completed")).length },
-    { id: "aftersale", label: "售后", icon: RefreshCw, count: statusOrderPool.filter((order) => matchesStatusFilter(order, "aftersale")).length },
+    {
+      id: "all",
+      label: "全部",
+      icon: ShoppingCart,
+      count: statusOrderPool.length,
+    },
+    {
+      id: "unpaid",
+      label: "待付款",
+      icon: DollarSign,
+      count: statusOrderPool.filter((order) =>
+        matchesStatusFilter(order, "unpaid"),
+      ).length,
+    },
+    {
+      id: "unshipped",
+      label: "待发货",
+      icon: Package,
+      count: statusOrderPool.filter((order) =>
+        matchesStatusFilter(order, "unshipped"),
+      ).length,
+    },
+    {
+      id: "unreceived",
+      label: "已发货",
+      icon: Truck,
+      count: statusOrderPool.filter((order) =>
+        matchesStatusFilter(order, "unreceived"),
+      ).length,
+    },
+    {
+      id: "completed",
+      label: "已完成",
+      icon: CheckCircle2,
+      count: statusOrderPool.filter((order) =>
+        matchesStatusFilter(order, "completed"),
+      ).length,
+    },
+    {
+      id: "aftersale",
+      label: "售后",
+      icon: RefreshCw,
+      count: statusOrderPool.filter((order) =>
+        matchesStatusFilter(order, "aftersale"),
+      ).length,
+    },
   ];
-  const currentOrderStatus = orderStatusTabs.find((item) => item.id === filterStatus) ?? orderStatusTabs[0];
+  const currentOrderStatus =
+    orderStatusTabs.find((item) => item.id === filterStatus) ??
+    orderStatusTabs[0];
 
   const todoOrders = sortOrders(allOrders.filter(isActionableOrder));
 
   // 筛选后的分类订单
-  const filteredProcurementOrders = sortOrders(procurementOrders.map(o => ({ ...o, type: 'procurement' as const })).filter(filterOrder));
-  const filteredSalesOrders = sortOrders(salesOrders.map(o => ({ ...o, type: 'sales' as const })).filter(filterOrder));
-  const filteredSubordinateOrders = sortOrders(subordinateOrders.map(o => ({ ...o, type: 'subordinate' as const })).filter(filterOrder));
+  const filteredProcurementOrders = sortOrders(
+    procurementOrders
+      .map((o) => ({ ...o, type: "procurement" as const }))
+      .filter(filterOrder),
+  );
+  const filteredSalesOrders = sortOrders(
+    salesOrders
+      .map((o) => ({ ...o, type: "sales" as const }))
+      .filter(filterOrder),
+  );
+  const filteredSubordinateOrders = sortOrders(
+    subordinateOrders
+      .map((o) => ({ ...o, type: "subordinate" as const }))
+      .filter(filterOrder),
+  );
   const displayedOrderCount =
     orderType === "todo"
       ? todoOrders.length
@@ -489,68 +698,158 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
             : "全部订单";
 
   // 进货订单状态配置 —— 黑白绿3档：黑=待行动 / 浅绿=推进中 / 实心绿=就绪完成 / 灰=关闭
-  const procurementStatusConfig: Record<string, { text: string; color: string; icon: any }> = {
+  const procurementStatusConfig: Record<
+    string,
+    { text: string; color: string; icon: any }
+  > = {
     pending: { text: "待确认", color: "bg-black text-[#CCFF00]", icon: Clock },
-    confirmed: { text: "已确认", color: "bg-[#F1FFD1] text-[#507300]", icon: CheckCircle2 },
-    in_transit: { text: "运输中", color: "bg-[#F1FFD1] text-[#507300]", icon: Truck },
-    arrived: { text: "已到货", color: "bg-[#CCFF00] text-black", icon: Package },
-    cancelled: { text: "已取消", color: "bg-gray-100 text-gray-500", icon: XCircle },
+    confirmed: {
+      text: "已确认",
+      color: "bg-[#F1FFD1] text-[#507300]",
+      icon: CheckCircle2,
+    },
+    in_transit: {
+      text: "运输中",
+      color: "bg-[#F1FFD1] text-[#507300]",
+      icon: Truck,
+    },
+    arrived: {
+      text: "已到货",
+      color: "bg-[#CCFF00] text-black",
+      icon: Package,
+    },
+    cancelled: {
+      text: "已取消",
+      color: "bg-gray-100 text-gray-500",
+      icon: XCircle,
+    },
   };
 
   // 销售订单状态配置 —— 黑白绿3档
-  const salesStatusConfig: Record<string, { text: string; color: string; icon: any }> = {
+  const salesStatusConfig: Record<
+    string,
+    { text: string; color: string; icon: any }
+  > = {
     pending: { text: "待发货", color: "bg-black text-[#CCFF00]", icon: Clock },
-    "awaiting-decision": { text: "待发货决策", color: "bg-black text-[#CCFF00]", icon: AlertCircle },
-    "awaiting-stock": { text: "待补货", color: "bg-black text-[#CCFF00]", icon: Box },
-    shipped: { text: "已发货", color: "bg-[#F1FFD1] text-[#507300]", icon: Truck },
-    delivered: { text: "已送达", color: "bg-[#F1FFD1] text-[#507300]", icon: Package },
-    completed: { text: "已完成", color: "bg-[#CCFF00] text-black", icon: CheckCircle2 },
+    "awaiting-decision": {
+      text: "待发货决策",
+      color: "bg-black text-[#CCFF00]",
+      icon: AlertCircle,
+    },
+    "awaiting-stock": {
+      text: "待补货",
+      color: "bg-black text-[#CCFF00]",
+      icon: Box,
+    },
+    shipped: {
+      text: "已发货",
+      color: "bg-[#F1FFD1] text-[#507300]",
+      icon: Truck,
+    },
+    delivered: {
+      text: "已送达",
+      color: "bg-[#F1FFD1] text-[#507300]",
+      icon: Package,
+    },
+    completed: {
+      text: "已完成",
+      color: "bg-[#CCFF00] text-black",
+      icon: CheckCircle2,
+    },
   };
 
   // 下级订单状态配置 —— 黑白绿3档
-  const subordinateStatusConfig: Record<string, { text: string; color: string; icon: any }> = {
+  const subordinateStatusConfig: Record<
+    string,
+    { text: string; color: string; icon: any }
+  > = {
     pending: { text: "待确认", color: "bg-black text-[#CCFF00]", icon: Clock },
-    confirmed: { text: "已确认", color: "bg-[#F1FFD1] text-[#507300]", icon: CheckCircle2 },
-    "forwarded-to-superior": { text: "已递交上级", color: "bg-[#F1FFD1] text-[#507300]", icon: TrendingUp },
-    completed: { text: "已完成", color: "bg-[#CCFF00] text-black", icon: CheckCircle2 },
-    rejected: { text: "已拒绝", color: "bg-gray-100 text-gray-500", icon: XCircle },
+    confirmed: {
+      text: "已确认",
+      color: "bg-[#F1FFD1] text-[#507300]",
+      icon: CheckCircle2,
+    },
+    "forwarded-to-superior": {
+      text: "已递交上级",
+      color: "bg-[#F1FFD1] text-[#507300]",
+      icon: TrendingUp,
+    },
+    completed: {
+      text: "已完成",
+      color: "bg-[#CCFF00] text-black",
+      icon: CheckCircle2,
+    },
+    rejected: {
+      text: "已拒绝",
+      color: "bg-gray-100 text-gray-500",
+      icon: XCircle,
+    },
   };
 
   // 订单标签配置
   const orderTagsConfig: Record<string, { text: string; color: string }> = {
     // 进货订单标签
     self_procurement: { text: "自主进货", color: "bg-blue-50 text-blue-700" },
-    forward_to_superior: { text: "递交上级履约", color: "bg-purple-50 text-purple-700" },
-    subordinate_procurement: { text: "下级采购", color: "bg-orange-50 text-orange-700" },
+    forward_to_superior: {
+      text: "递交上级履约",
+      color: "bg-purple-50 text-purple-700",
+    },
+    subordinate_procurement: {
+      text: "下级采购",
+      color: "bg-orange-50 text-orange-700",
+    },
 
     // 销售订单标签
     direct_sales: { text: "直接销售", color: "bg-green-50 text-green-700" },
-    forward_fulfillment: { text: "递交履约", color: "bg-purple-50 text-purple-700" },
+    forward_fulfillment: {
+      text: "递交履约",
+      color: "bg-purple-50 text-purple-700",
+    },
     dropship_sales: { text: "代发销售", color: "bg-cyan-50 text-cyan-700" },
 
     // 下级订单标签
     subordinate_sales: { text: "下级销售", color: "bg-pink-50 text-pink-700" },
-    subordinate_threshold: { text: "下级门槛", color: "bg-yellow-50 text-yellow-700" },
+    subordinate_threshold: {
+      text: "下级门槛",
+      color: "bg-yellow-50 text-yellow-700",
+    },
   };
 
   // 优先级配置
   const getPriorityConfig = (priority?: string) => {
     const configs = {
-      urgent: { text: "紧急", color: "bg-red-100 text-red-700 border-red-300", icon: "🔥" },
-      high: { text: "高", color: "bg-orange-100 text-orange-700 border-orange-300", icon: "⚡" },
-      normal: { text: "普通", color: "bg-gray-100 text-gray-600 border-gray-300", icon: "" },
-      low: { text: "低", color: "bg-blue-100 text-blue-600 border-blue-300", icon: "" },
+      urgent: {
+        text: "紧急",
+        color: "bg-red-100 text-red-700 border-red-300",
+        icon: "🔥",
+      },
+      high: {
+        text: "高",
+        color: "bg-orange-100 text-orange-700 border-orange-300",
+        icon: "⚡",
+      },
+      normal: {
+        text: "普通",
+        color: "bg-gray-100 text-gray-600 border-gray-300",
+        icon: "",
+      },
+      low: {
+        text: "低",
+        color: "bg-blue-100 text-blue-600 border-blue-300",
+        icon: "",
+      },
     };
     return configs[priority as keyof typeof configs] || configs.normal;
   };
 
-  const getOrderCardClass = (priority?: string) => `mini-order-card group ${
-    priority === "urgent"
-      ? "mini-order-card--urgent"
-      : priority === "high"
-      ? "mini-order-card--high"
-      : ""
-  }`;
+  const getOrderCardClass = (priority?: string) =>
+    `mini-order-card group ${
+      priority === "urgent"
+        ? "mini-order-card--urgent"
+        : priority === "high"
+          ? "mini-order-card--high"
+          : ""
+    }`;
 
   const stopCardClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -575,7 +874,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: index * 0.05 }}
         onClick={() => {
-          setSelectedOrder({...order, type: 'procurement'});
+          setSelectedOrder({ ...order, type: "procurement" });
           setShowOrderDetail(true);
         }}
         className={`${getOrderCardClass(order.priority)} cursor-pointer active:scale-[0.995]`}
@@ -602,7 +901,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   onClick={(e) => {
                     e.stopPropagation();
                     if (selectedOrders.includes(order.id)) {
-                      setSelectedOrders(selectedOrders.filter(id => id !== order.id));
+                      setSelectedOrders(
+                        selectedOrders.filter((id) => id !== order.id),
+                      );
                     } else {
                       setSelectedOrders([...selectedOrders, order.id]);
                     }
@@ -613,12 +914,20 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       : "border-gray-300 bg-white"
                   }`}
                 >
-                  {selectedOrders.includes(order.id) && <Check className="w-3 h-3 text-[#CCFF00]" />}
+                  {selectedOrders.includes(order.id) && (
+                    <Check className="w-3 h-3 text-[#CCFF00]" />
+                  )}
                 </button>
               )}
-              <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">#{String(index + 1).padStart(2, "0")}</span>
-              <span className="text-[10px] text-gray-400 font-mono truncate max-w-[88px]">{order.id}</span>
-              <span className="text-[10px] text-gray-400 whitespace-nowrap">{order.orderDate}</span>
+              <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">
+                #{String(index + 1).padStart(2, "0")}
+              </span>
+              <span className="text-[10px] text-gray-400 font-mono truncate max-w-[88px]">
+                {order.id}
+              </span>
+              <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                {order.orderDate}
+              </span>
               <span className={`${statusChipClass} ${statusInfo.color}`}>
                 <StatusIcon className="w-2.5 h-2.5" />
                 {statusInfo.text}
@@ -633,9 +942,14 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           <div className="flex gap-2">
             <div className="w-16 shrink-0">
               <div className="mini-order-image">
-                <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400"
+                >
                   <Package className="w-4 h-4 mb-0.5" />
-                  <span className="text-[9px] font-bold leading-tight">暂无商品图</span>
+                  <span className="text-[9px] font-bold leading-tight">
+                    暂无商品图
+                  </span>
                 </div>
                 <img
                   src={order.productImage}
@@ -652,33 +966,81 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="text-[14px] font-black text-gray-900 line-clamp-2 leading-snug">{order.productName}</h4>
-              <div className="text-[10px] text-gray-500 line-clamp-1 mt-0.5">供应商：{order.supplier}</div>
+              <h4 className="text-[14px] font-black text-gray-900 line-clamp-2 leading-snug">
+                {order.productName}
+              </h4>
+              <div className="text-[10px] text-gray-500 line-clamp-1 mt-0.5">
+                供应商：{order.supplier}
+              </div>
+              {order.sourcePlatformOrderId && (
+                <div className="text-[9px] text-[#507300] font-bold mt-0.5">
+                  关联平台订单：{order.sourcePlatformOrderId}
+                </div>
+              )}
               <div className="flex flex-wrap gap-1 mb-1 max-h-[18px] overflow-hidden">
                 {order.priority && order.priority !== "normal" && (
-                  <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold border ${priorityInfo.color}`}>
-                    {priorityInfo.icon}{priorityInfo.text}优先级
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[8px] font-bold border ${priorityInfo.color}`}
+                  >
+                    {priorityInfo.icon}
+                    {priorityInfo.text}优先级
                   </span>
                 )}
               </div>
               <div className="flex items-end justify-between gap-2 text-[10px] mt-1">
-                <span className="text-gray-500 truncate">共{order.quantity}件 · 单价 ¥{order.unitPrice}</span>
-                <span className="text-[16px] font-black text-gray-900 whitespace-nowrap">¥{order.totalCost}</span>
+                <span className="text-gray-500 truncate">
+                  共{order.quantity}件 · 单价 ¥{order.unitPrice}
+                </span>
+                <span className="text-[16px] font-black text-gray-900 whitespace-nowrap">
+                  ¥{order.totalCost}
+                </span>
               </div>
               <div className="flex items-center justify-between text-[10px] text-gray-500 mt-1">
-                <span className="truncate">{order.destination || order.channel || order.projectName || "待分配去向"}</span>
-                <span className="text-blue-600 font-bold whitespace-nowrap">{order.status === "arrived" ? "已到货" : `预计 ${order.arrivalDate || "-"}`}</span>
+                <span className="truncate">
+                  {order.destination ||
+                    order.channel ||
+                    order.projectName ||
+                    "待分配去向"}
+                </span>
+                <span className="text-blue-600 font-bold whitespace-nowrap">
+                  {order.status === "arrived"
+                    ? "已到货"
+                    : `预计 ${order.arrivalDate || "-"}`}
+                </span>
               </div>
               <div className="hidden">
-                {order.projectName && <div className="text-[9px] text-gray-600 line-clamp-1">项目：<span className="font-bold text-gray-800">{order.projectName}</span></div>}
-                {order.channel && <div className="text-[9px] text-gray-600 line-clamp-1">渠道：<span className="font-bold text-gray-800">{order.channel}</span></div>}
-                {order.destination && <div className="text-[9px] text-gray-600 line-clamp-1">去向：<span className="font-bold text-gray-800">{order.destination}</span></div>}
+                {order.projectName && (
+                  <div className="text-[9px] text-gray-600 line-clamp-1">
+                    项目：
+                    <span className="font-bold text-gray-800">
+                      {order.projectName}
+                    </span>
+                  </div>
+                )}
+                {order.channel && (
+                  <div className="text-[9px] text-gray-600 line-clamp-1">
+                    渠道：
+                    <span className="font-bold text-gray-800">
+                      {order.channel}
+                    </span>
+                  </div>
+                )}
+                {order.destination && (
+                  <div className="text-[9px] text-gray-600 line-clamp-1">
+                    去向：
+                    <span className="font-bold text-gray-800">
+                      {order.destination}
+                    </span>
+                  </div>
+                )}
                 {order.relatedOrderId && (
                   <button
                     onClick={() => {
-                      const relatedOrder = salesOrders.find(o => o.id === order.relatedOrderId);
+                      const relatedOrder = salesOrders.find(
+                        (o) => o.id === order.relatedOrderId,
+                      );
                       if (relatedOrder) {
-                        setSelectedOrder({...relatedOrder, type: 'sales'});
+                        setSelectedOrder({ ...relatedOrder, type: "sales" });
                         setShowOrderDetail(true);
                       }
                     }}
@@ -701,7 +1063,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                     setConfirmAction({
                       title: "取消订单",
                       message: "确定要取消此进货订单吗？取消后将无法恢复。",
-                      onConfirm: () => toast.success("订单已取消")
+                      onConfirm: () => toast.success("订单已取消"),
                     });
                   }}
                   className={`flex-1 ${secondaryButtonClass}`}
@@ -727,16 +1089,19 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 </button>
                 <button
                   onClick={() => {
-                    setLogisticsOrderId(order.id);
-                    setShowLogistics(true);
+                    setConfirmAction({
+                      title: "确认实际到货",
+                      message: `确认 ${order.quantity} 件商品已实际到货？确认后可继续完成后续确认。`,
+                      onConfirm: () => onConfirmProcurementArrival?.(order),
+                    });
                   }}
-                  className={`flex-1 ${secondaryButtonClass}`}
+                  className={`flex-1 ${primaryButtonClass}`}
                 >
-                  看物流
+                  确认实际到货
                 </button>
               </div>
             )}
-            {order.status === "arrived" && (
+            {order.status === "arrived" && !order.completed && (
               <div className="contents">
                 <button
                   onClick={() => toast.info("再次进货：快速下单相同商品")}
@@ -747,29 +1112,48 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 </button>
                 <button
                   onClick={() => {
+                    const isDropship = order.procurementMode === "dropship";
                     setConfirmAction({
-                      title: "确认入库",
-                      message: `确认将 ${order.quantity} 件商品入库？`,
-                      onConfirm: () => toast.success("已确认入库，库存已更新")
+                      title: isDropship ? "确认供应商直发" : "确认入库",
+                      message: isDropship
+                        ? `确认供应商已向 ${order.recipientName} 直发 ${order.quantity} 件商品？`
+                        : `确认将 ${order.quantity} 件商品入库？`,
+                      onConfirm: () => onConfirmProcurementCompletion?.(order),
                     });
                   }}
                   className={`flex-1 ${primaryButtonClass}`}
                 >
-                  确认入库
+                  {order.procurementMode === "dropship"
+                    ? "确认供应商直发"
+                    : "确认入库"}
                 </button>
               </div>
             )}
             {order.status === "in_transit" && (
-              <button
-                onClick={() => {
-                  setLogisticsOrderId(order.id);
-                  setShowLogistics(true);
-                }}
-                className={`flex-1 ${secondaryButtonClass}`}
-              >
-                <Truck className="w-3 h-3" />
-                查看物流
-              </button>
+              <div className="contents">
+                <button
+                  onClick={() => {
+                    setLogisticsOrderId(order.id);
+                    setShowLogistics(true);
+                  }}
+                  className={`flex-1 ${secondaryButtonClass}`}
+                >
+                  <Truck className="w-3 h-3" />
+                  查看物流
+                </button>
+                <button
+                  onClick={() => {
+                    setConfirmAction({
+                      title: "确认实际到货",
+                      message: `确认 ${order.quantity} 件商品已实际到货？确认后可继续完成后续确认。`,
+                      onConfirm: () => onConfirmProcurementArrival?.(order),
+                    });
+                  }}
+                  className={`flex-1 ${primaryButtonClass}`}
+                >
+                  确认实际到货
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -782,7 +1166,10 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
     const statusInfo = salesStatusConfig[order.status];
     const StatusIcon = statusInfo.icon;
     const priorityInfo = getPriorityConfig(order.priority);
-    const sourceInfo = { text: "销售订单", color: "bg-green-50 text-green-700" };
+    const sourceInfo = {
+      text: "销售订单",
+      color: "bg-green-50 text-green-700",
+    };
 
     return (
       <motion.div
@@ -791,7 +1178,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: index * 0.05 }}
         onClick={() => {
-          setSelectedOrder({...order, type: 'sales'});
+          setSelectedOrder({ ...order, type: "sales" });
           setShowOrderDetail(true);
         }}
         className={`${getOrderCardClass(order.priority)} cursor-pointer active:scale-[0.995]`}
@@ -818,7 +1205,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   onClick={(e) => {
                     e.stopPropagation();
                     if (selectedOrders.includes(order.id)) {
-                      setSelectedOrders(selectedOrders.filter(id => id !== order.id));
+                      setSelectedOrders(
+                        selectedOrders.filter((id) => id !== order.id),
+                      );
                     } else {
                       setSelectedOrders([...selectedOrders, order.id]);
                     }
@@ -829,12 +1218,20 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       : "border-gray-300 bg-white"
                   }`}
                 >
-                  {selectedOrders.includes(order.id) && <Check className="w-3 h-3 text-[#CCFF00]" />}
+                  {selectedOrders.includes(order.id) && (
+                    <Check className="w-3 h-3 text-[#CCFF00]" />
+                  )}
                 </button>
               )}
-              <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">#{String(index + 1).padStart(2, "0")}</span>
-              <span className="text-[10px] text-gray-400 font-mono truncate max-w-[88px]">{order.id}</span>
-              <span className="text-[10px] text-gray-400 whitespace-nowrap">{order.orderDate}</span>
+              <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">
+                #{String(index + 1).padStart(2, "0")}
+              </span>
+              <span className="text-[10px] text-gray-400 font-mono truncate max-w-[88px]">
+                {order.id}
+              </span>
+              <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                {order.orderDate}
+              </span>
               <span className={`${statusChipClass} ${statusInfo.color}`}>
                 <StatusIcon className="w-2.5 h-2.5" />
                 {statusInfo.text}
@@ -849,9 +1246,14 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           <div className="flex gap-2">
             <div className="w-16 shrink-0">
               <div className="mini-order-image">
-                <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400"
+                >
                   <Package className="w-4 h-4 mb-0.5" />
-                  <span className="text-[9px] font-bold leading-tight">暂无商品图</span>
+                  <span className="text-[9px] font-bold leading-tight">
+                    暂无商品图
+                  </span>
                 </div>
                 <img
                   src={order.productImage}
@@ -868,27 +1270,52 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="text-[14px] font-black text-gray-900 line-clamp-2 leading-snug">{order.productName}</h4>
-              <div className="text-[10px] text-gray-500 line-clamp-1 mt-0.5">客户：{order.customerName}</div>
+              <h4 className="text-[14px] font-black text-gray-900 line-clamp-2 leading-snug">
+                {order.productName}
+              </h4>
+              <div className="text-[10px] text-gray-500 line-clamp-1 mt-0.5">
+                客户：{order.customerName}
+              </div>
               <div className="flex flex-wrap gap-1 mb-1 max-h-[18px] overflow-hidden">
-                <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold ${
-                  order.fulfillmentType === "from-stock" ? "bg-green-50 text-green-600" : "bg-blue-50 text-blue-600"
-                }`}>
-                  {order.fulfillmentType === "from-stock" ? "库存发货" : "上家代发"}
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[8px] font-bold ${
+                    order.fulfillmentType === "from-stock"
+                      ? "bg-green-50 text-green-600"
+                      : "bg-blue-50 text-blue-600"
+                  }`}
+                >
+                  {order.fulfillmentType === "from-stock"
+                    ? "库存发货"
+                    : "上家代发"}
                 </span>
                 {order.priority && order.priority !== "normal" && (
-                  <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold border ${priorityInfo.color}`}>
-                    {priorityInfo.icon}{priorityInfo.text}优先级
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[8px] font-bold border ${priorityInfo.color}`}
+                  >
+                    {priorityInfo.icon}
+                    {priorityInfo.text}优先级
                   </span>
                 )}
               </div>
               <div className="flex items-end justify-between gap-2 text-[10px] mt-1">
-                <span className="text-gray-500 truncate">共{order.quantity}件 · {order.fulfillmentType === "from-stock" ? "现货" : "代发"}</span>
-                <span className="text-[16px] font-black text-gray-900 whitespace-nowrap">¥{order.customerPaid}</span>
+                <span className="text-gray-500 truncate">
+                  共{order.quantity}件 ·{" "}
+                  {order.fulfillmentType === "from-stock" ? "现货" : "代发"}
+                </span>
+                <span className="text-[16px] font-black text-gray-900 whitespace-nowrap">
+                  ¥{order.customerPaid}
+                </span>
               </div>
               <div className="flex items-center justify-between text-[10px] text-gray-500 mt-1">
-                <span className="truncate">{order.destination || order.channel || order.projectName || "客户订单"}</span>
-                <span className="text-green-600 font-bold whitespace-nowrap">利润 ¥{order.profit}</span>
+                <span className="truncate">
+                  {order.destination ||
+                    order.channel ||
+                    order.projectName ||
+                    "客户订单"}
+                </span>
+                <span className="text-green-600 font-bold whitespace-nowrap">
+                  利润 ¥{order.profit}
+                </span>
               </div>
             </div>
           </div>
@@ -899,19 +1326,25 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               {order.projectName && (
                 <div className="flex items-center gap-1 text-[9px]">
                   <span className="text-gray-500">项目:</span>
-                  <span className="text-gray-700 font-medium">{order.projectName}</span>
+                  <span className="text-gray-700 font-medium">
+                    {order.projectName}
+                  </span>
                 </div>
               )}
               {order.channel && (
                 <div className="flex items-center gap-1 text-[9px]">
                   <span className="text-gray-500">渠道:</span>
-                  <span className="text-gray-700 font-medium">{order.channel}</span>
+                  <span className="text-gray-700 font-medium">
+                    {order.channel}
+                  </span>
                 </div>
               )}
               {order.destination && (
                 <div className="flex items-center gap-1 text-[9px]">
                   <span className="text-gray-500">去向:</span>
-                  <span className="text-gray-700 font-medium">{order.destination}</span>
+                  <span className="text-gray-700 font-medium">
+                    {order.destination}
+                  </span>
                 </div>
               )}
             </div>
@@ -919,12 +1352,16 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
 
           {order.relatedOrderId && (
             <div className="hidden">
-              <span className="text-[8px] text-green-700 font-bold">关联进货单</span>
+              <span className="text-[8px] text-green-700 font-bold">
+                关联进货单
+              </span>
               <button
                 onClick={() => {
-                  const relatedOrder = procurementOrders.find(o => o.id === order.relatedOrderId);
+                  const relatedOrder = procurementOrders.find(
+                    (o) => o.id === order.relatedOrderId,
+                  );
                   if (relatedOrder) {
-                    setSelectedOrder({...relatedOrder, type: 'procurement'});
+                    setSelectedOrder({ ...relatedOrder, type: "procurement" });
                     setShowOrderDetail(true);
                   }
                 }}
@@ -942,7 +1379,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               <div className="contents">
                 <button
                   onClick={() => {
-                    setSelectedOrder({...order, type: "sales"});
+                    setSelectedOrder({ ...order, type: "sales" });
                     setShowOrderDetail(true);
                   }}
                   className={`flex-1 ${primaryButtonClass}`}
@@ -954,8 +1391,10 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   onClick={() => {
                     setConfirmAction({
                       title: "汇总上级订单",
-                      message: "确认将此订单汇总给上级处理？提交后由上级统一安排履约。",
-                      onConfirm: () => toast.success("已汇总上级，等待上级处理")
+                      message:
+                        "确认将此订单汇总给上级处理？提交后由上级统一安排履约。",
+                      onConfirm: () =>
+                        toast.success("已汇总上级，等待上级处理"),
                     });
                   }}
                   className={`flex-1 ${secondaryButtonClass}`}
@@ -971,7 +1410,8 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   setConfirmAction({
                     title: "确认发货",
                     message: `确认发货 ${order.quantity} 件商品给客户？`,
-                    onConfirm: () => toast.success("已确认发货，请及时填写物流信息")
+                    onConfirm: () =>
+                      toast.success("已确认发货，请及时填写物流信息"),
                   });
                 }}
                 className={`flex-1 ${primaryButtonClass}`}
@@ -1004,15 +1444,17 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
             {order.relatedOrderId && (
               <button
                 onClick={() => {
-                  const relatedOrder = procurementOrders.find(o => o.id === order.relatedOrderId);
+                  const relatedOrder = procurementOrders.find(
+                    (o) => o.id === order.relatedOrderId,
+                  );
                   if (relatedOrder) {
-                    setSelectedOrder({...relatedOrder, type: 'procurement'});
+                    setSelectedOrder({ ...relatedOrder, type: "procurement" });
                     setShowOrderDetail(true);
                   } else {
                     toast.info("关联进货单：" + order.relatedOrderId);
                   }
                 }}
-                  className={`flex-1 ${secondaryButtonClass}`}
+                className={`flex-1 ${secondaryButtonClass}`}
               >
                 关联单
               </button>
@@ -1030,13 +1472,31 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
     const priorityInfo = getPriorityConfig(order.priority);
 
     const orderTypeMap = {
-      sales: { text: "销售订单", shortText: "销售", color: "text-green-600", tag: "bg-green-50 text-green-600" },
-      procurement: { text: "进货订单", shortText: "进货", color: "text-blue-600", tag: "bg-blue-50 text-blue-600" },
-      threshold: { text: "门槛订单", shortText: "门槛", color: "text-purple-600", tag: "bg-purple-50 text-purple-600" },
+      sales: {
+        text: "销售订单",
+        shortText: "销售",
+        color: "text-green-600",
+        tag: "bg-green-50 text-green-600",
+      },
+      procurement: {
+        text: "进货订单",
+        shortText: "进货",
+        color: "text-blue-600",
+        tag: "bg-blue-50 text-blue-600",
+      },
+      threshold: {
+        text: "门槛订单",
+        shortText: "门槛",
+        color: "text-purple-600",
+        tag: "bg-purple-50 text-purple-600",
+      },
     };
 
     const typeInfo = orderTypeMap[order.orderType];
-    const sourceInfo = { text: "下级订单", color: "bg-purple-50 text-purple-700" };
+    const sourceInfo = {
+      text: "下级订单",
+      color: "bg-purple-50 text-purple-700",
+    };
 
     return (
       <motion.div
@@ -1045,7 +1505,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: index * 0.05 }}
         onClick={() => {
-          setSelectedOrder({...order, type: 'subordinate'});
+          setSelectedOrder({ ...order, type: "subordinate" });
           setShowOrderDetail(true);
         }}
         className={`${getOrderCardClass(order.priority)} cursor-pointer active:scale-[0.995]`}
@@ -1072,7 +1532,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   onClick={(e) => {
                     e.stopPropagation();
                     if (selectedOrders.includes(order.id)) {
-                      setSelectedOrders(selectedOrders.filter(id => id !== order.id));
+                      setSelectedOrders(
+                        selectedOrders.filter((id) => id !== order.id),
+                      );
                     } else {
                       setSelectedOrders([...selectedOrders, order.id]);
                     }
@@ -1083,12 +1545,20 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       : "border-gray-300 bg-white"
                   }`}
                 >
-                  {selectedOrders.includes(order.id) && <Check className="w-3 h-3 text-[#CCFF00]" />}
+                  {selectedOrders.includes(order.id) && (
+                    <Check className="w-3 h-3 text-[#CCFF00]" />
+                  )}
                 </button>
               )}
-              <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">#{String(index + 1).padStart(2, "0")}</span>
-              <span className="text-[10px] text-gray-400 font-mono truncate max-w-[88px]">{order.id}</span>
-              <span className="text-[10px] text-gray-400 whitespace-nowrap">{order.orderDate}</span>
+              <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">
+                #{String(index + 1).padStart(2, "0")}
+              </span>
+              <span className="text-[10px] text-gray-400 font-mono truncate max-w-[88px]">
+                {order.id}
+              </span>
+              <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                {order.orderDate}
+              </span>
               <span className={`${statusChipClass} ${statusInfo.color}`}>
                 <StatusIcon className="w-2.5 h-2.5" />
                 {statusInfo.text}
@@ -1103,9 +1573,14 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           <div className="flex gap-2">
             <div className="w-16 shrink-0">
               <div className="mini-order-image">
-                <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400"
+                >
                   <Package className="w-4 h-4 mb-0.5" />
-                  <span className="text-[9px] font-bold leading-tight">暂无商品图</span>
+                  <span className="text-[9px] font-bold leading-tight">
+                    暂无商品图
+                  </span>
                 </div>
                 <img
                   src={order.productImage}
@@ -1122,27 +1597,42 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="text-[14px] font-black text-gray-900 line-clamp-2 leading-snug">{order.productName}</h4>
+              <h4 className="text-[14px] font-black text-gray-900 line-clamp-2 leading-snug">
+                {order.productName}
+              </h4>
               <div className="flex items-center gap-1.5 mt-0.5">
-                <div className="text-[10px] text-gray-500 line-clamp-1">下单人：{order.agentName}</div>
+                <div className="text-[10px] text-gray-500 line-clamp-1">
+                  下单人：{order.agentName}
+                </div>
                 <div className="px-1.5 py-0.5 rounded bg-purple-50 text-purple-600 text-[8px] font-bold shrink-0">
                   {order.agentLevel}
                 </div>
               </div>
               <div className="flex flex-wrap gap-1 mb-1 max-h-[18px] overflow-hidden">
                 {order.priority && order.priority !== "normal" && (
-                  <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold border ${priorityInfo.color}`}>
-                    {priorityInfo.icon}{priorityInfo.text}优先级
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[8px] font-bold border ${priorityInfo.color}`}
+                  >
+                    {priorityInfo.icon}
+                    {priorityInfo.text}优先级
                   </span>
                 )}
               </div>
               <div className="flex items-end justify-between gap-2 text-[10px] mt-1">
-                <span className="text-gray-500 truncate">共{order.quantity}件 · {typeInfo.shortText}</span>
-                <span className="text-[16px] font-black text-gray-900 whitespace-nowrap">¥{order.orderAmount}</span>
+                <span className="text-gray-500 truncate">
+                  共{order.quantity}件 · {typeInfo.shortText}
+                </span>
+                <span className="text-[16px] font-black text-gray-900 whitespace-nowrap">
+                  ¥{order.orderAmount}
+                </span>
               </div>
               <div className="flex items-center justify-between text-[10px] text-gray-500 mt-1">
-                <span className="truncate">{order.destination || order.projectName || "下级客户订单"}</span>
-                <span className="text-purple-600 font-bold whitespace-nowrap">佣金 ¥{order.myCommission}</span>
+                <span className="truncate">
+                  {order.destination || order.projectName || "下级客户订单"}
+                </span>
+                <span className="text-purple-600 font-bold whitespace-nowrap">
+                  佣金 ¥{order.myCommission}
+                </span>
               </div>
             </div>
           </div>
@@ -1153,13 +1643,17 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               {order.projectName && (
                 <div className="flex items-center gap-1 text-[9px]">
                   <span className="text-gray-500">项目:</span>
-                  <span className="text-gray-700 font-medium">{order.projectName}</span>
+                  <span className="text-gray-700 font-medium">
+                    {order.projectName}
+                  </span>
                 </div>
               )}
               {order.destination && (
                 <div className="flex items-center gap-1 text-[9px]">
                   <span className="text-gray-500">去向:</span>
-                  <span className="text-gray-700 font-medium">{order.destination}</span>
+                  <span className="text-gray-700 font-medium">
+                    {order.destination}
+                  </span>
                 </div>
               )}
             </div>
@@ -1174,7 +1668,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                     setConfirmAction({
                       title: "拒绝订单",
                       message: `确定要拒绝来自 ${order.agentName} 的订单吗？`,
-                      onConfirm: () => toast.error("订单已拒绝")
+                      onConfirm: () => toast.error("订单已拒绝"),
                     });
                   }}
                   className={`flex-1 ${secondaryButtonClass}`}
@@ -1186,7 +1680,8 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                     setConfirmAction({
                       title: "确认接单",
                       message: `确认接受 ${order.agentName} 的订单？接单后需要履约发货。`,
-                      onConfirm: () => toast.success("订单已确认，请选择履约方式")
+                      onConfirm: () =>
+                        toast.success("订单已确认，请选择履约方式"),
                     });
                   }}
                   className={`flex-1 ${primaryButtonClass}`}
@@ -1202,7 +1697,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                     setConfirmAction({
                       title: "从云仓发货",
                       message: "确认从云仓发货给下级渠道商/客户？",
-                      onConfirm: () => toast.success("已确认从云仓发货")
+                      onConfirm: () => toast.success("已确认从云仓发货"),
                     });
                   }}
                   className={`flex-1 ${secondaryButtonClass}`}
@@ -1214,7 +1709,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                     setConfirmAction({
                       title: "从实体仓发货",
                       message: "确认从实体仓发货给下级渠道商/客户？",
-                      onConfirm: () => toast.success("已确认从实体仓发货")
+                      onConfirm: () => toast.success("已确认从实体仓发货"),
                     });
                   }}
                   className={`flex-1 ${secondaryButtonClass}`}
@@ -1226,7 +1721,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                     setConfirmAction({
                       title: "一件代发",
                       message: "确认向供应商申请一件代发？",
-                      onConfirm: () => toast.success("已申请一件代发")
+                      onConfirm: () => toast.success("已申请一件代发"),
                     });
                   }}
                   className={`flex-1 ${secondaryButtonClass}`}
@@ -1238,7 +1733,8 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                     setConfirmAction({
                       title: "递交上级履约",
                       message: "确认将此订单递交给您的上级渠道商履约？",
-                      onConfirm: () => toast.success("已递交上级，等待上级处理")
+                      onConfirm: () =>
+                        toast.success("已递交上级，等待上级处理"),
                     });
                   }}
                   className={`flex-1 ${primaryButtonClass}`}
@@ -1256,76 +1752,127 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
   return (
     <div className="flex-1 flex flex-col bg-[#F5F7F9] overflow-hidden">
       {/* 顶部说明区 - 与进货清单保持一致 */}
-      {!controls && <div className="px-4 pt-3 pb-2">
-        <div className="bg-white rounded-xl p-3 border border-gray-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <div className="flex items-start gap-2">
-            <ShoppingCart className="w-4 h-4 text-[#6A8B00] mt-0.5 shrink-0" />
-            <div>
-              <div className="flex items-baseline gap-1.5 mb-1">
-                <div className="text-xs font-black text-gray-950">我的订单</div>
-                <div className="text-[9px] font-semibold text-gray-400">进货、出货与下级订单</div>
-              </div>
-              <div className="text-[10px] text-gray-500 leading-relaxed">
-                统一查看状态、处理履约动作与订单明细。
-              </div>
-              <div className="mt-2 flex gap-1.5 overflow-x-auto scrollbar-hide">
-                {false && (
+      {!controls && (
+        <div className="px-4 pt-3 pb-2">
+          <div className="bg-white rounded-xl p-3 border border-gray-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+            <div className="flex items-start gap-2">
+              <ShoppingCart className="w-4 h-4 text-[#6A8B00] mt-0.5 shrink-0" />
+              <div>
+                <div className="flex items-baseline gap-1.5 mb-1">
+                  <div className="text-xs font-black text-gray-950">
+                    我的订单
+                  </div>
+                  <div className="text-[9px] font-semibold text-gray-400">
+                    进货、出货与下级订单
+                  </div>
+                </div>
+                <div className="text-[10px] text-gray-500 leading-relaxed">
+                  统一查看状态、处理履约动作与订单明细。
+                </div>
+                <div className="mt-2 flex gap-1.5 overflow-x-auto scrollbar-hide">
+                  {false && (
+                    <button
+                      onClick={() => setOrderType("todo")}
+                      className={`min-w-[70px] px-2.5 py-1.5 rounded-lg text-[10px] font-black whitespace-nowrap transition-all ${
+                        orderType === "todo"
+                          ? "bg-black text-[#CCFF00]"
+                          : "bg-white text-gray-600 border border-blue-100"
+                      }`}
+                    >
+                      待处理{" "}
+                      <span
+                        className={
+                          orderType === "todo"
+                            ? "text-[#CCFF00]"
+                            : "text-gray-400"
+                        }
+                      >
+                        ({todoOrders.length})
+                      </span>
+                    </button>
+                  )}
                   <button
-                    onClick={() => setOrderType("todo")}
-                    className={`min-w-[70px] px-2.5 py-1.5 rounded-lg text-[10px] font-black whitespace-nowrap transition-all ${
-                      orderType === "todo"
+                    onClick={() => handleOrderTypeChange("all")}
+                    className={`min-w-[62px] px-2.5 py-1.5 rounded-lg text-[10px] font-black whitespace-nowrap transition-all ${
+                      orderType === "all"
                         ? "bg-black text-[#CCFF00]"
                         : "bg-white text-gray-600 border border-blue-100"
                     }`}
                   >
-                    待处理 <span className={orderType === "todo" ? "text-[#CCFF00]" : "text-gray-400"}>({todoOrders.length})</span>
+                    全部订单{" "}
+                    <span
+                      className={
+                        orderType === "all" ? "text-[#CCFF00]" : "text-gray-400"
+                      }
+                    >
+                      ({allOrders.length})
+                    </span>
                   </button>
-                )}
-                <button
-                    onClick={() => handleOrderTypeChange("all")}
-                  className={`min-w-[62px] px-2.5 py-1.5 rounded-lg text-[10px] font-black whitespace-nowrap transition-all ${
-                    orderType === "all"
-                      ? "bg-black text-[#CCFF00]"
-                      : "bg-white text-gray-600 border border-blue-100"
-                  }`}
-                >
-                  全部订单 <span className={orderType === "all" ? "text-[#CCFF00]" : "text-gray-400"}>({allOrders.length})</span>
-                </button>
-                <button
+                  <button
                     onClick={() => handleOrderTypeChange("sales")}
-                  className={`min-w-[88px] px-2.5 py-1.5 rounded-lg text-[10px] font-black whitespace-nowrap transition-all ${
-                    orderType === "sales"
-                      ? "bg-black text-[#CCFF00]"
-                      : "bg-white text-gray-600 border border-blue-100"
-                  }`}
-                >
-                  出货订单 <span className={orderType === "sales" ? "text-[#CCFF00]" : "text-gray-400"}>({filteredSalesOrders.length}/{salesOrders.length})</span>
-                </button>
-                <button
+                    className={`min-w-[88px] px-2.5 py-1.5 rounded-lg text-[10px] font-black whitespace-nowrap transition-all ${
+                      orderType === "sales"
+                        ? "bg-black text-[#CCFF00]"
+                        : "bg-white text-gray-600 border border-blue-100"
+                    }`}
+                  >
+                    出货订单{" "}
+                    <span
+                      className={
+                        orderType === "sales"
+                          ? "text-[#CCFF00]"
+                          : "text-gray-400"
+                      }
+                    >
+                      ({filteredSalesOrders.length}/{salesOrders.length})
+                    </span>
+                  </button>
+                  <button
                     onClick={() => handleOrderTypeChange("procurement")}
-                  className={`min-w-[88px] px-2.5 py-1.5 rounded-lg text-[10px] font-black whitespace-nowrap transition-all ${
-                    orderType === "procurement"
-                      ? "bg-black text-[#CCFF00]"
-                      : "bg-white text-gray-600 border border-blue-100"
-                  }`}
-                >
-                  我的进货 <span className={orderType === "procurement" ? "text-[#CCFF00]" : "text-gray-400"}>({filteredProcurementOrders.length}/{procurementOrders.length})</span>
-                </button>
-                <button
+                    className={`min-w-[88px] px-2.5 py-1.5 rounded-lg text-[10px] font-black whitespace-nowrap transition-all ${
+                      orderType === "procurement"
+                        ? "bg-black text-[#CCFF00]"
+                        : "bg-white text-gray-600 border border-blue-100"
+                    }`}
+                  >
+                    我的进货{" "}
+                    <span
+                      className={
+                        orderType === "procurement"
+                          ? "text-[#CCFF00]"
+                          : "text-gray-400"
+                      }
+                    >
+                      ({filteredProcurementOrders.length}/
+                      {procurementOrders.length})
+                    </span>
+                  </button>
+                  <button
                     onClick={() => handleOrderTypeChange("subordinate")}
-                  className={`min-w-[96px] px-2.5 py-1.5 rounded-lg text-[10px] font-black whitespace-nowrap transition-all ${
-                    orderType === "subordinate"
-                      ? "bg-black text-[#CCFF00]"
-                      : "bg-white text-gray-600 border border-blue-100"
-                  }`}
-                >
-                  下级订单 <span className={orderType === "subordinate" ? "text-[#CCFF00]" : "text-gray-400"}>({filteredSubordinateOrders.length}/{subordinateOrders.length})</span>
-                </button>
+                    className={`min-w-[96px] px-2.5 py-1.5 rounded-lg text-[10px] font-black whitespace-nowrap transition-all ${
+                      orderType === "subordinate"
+                        ? "bg-black text-[#CCFF00]"
+                        : "bg-white text-gray-600 border border-blue-100"
+                    }`}
+                  >
+                    下级订单{" "}
+                    <span
+                      className={
+                        orderType === "subordinate"
+                          ? "text-[#CCFF00]"
+                          : "text-gray-400"
+                      }
+                    >
+                      ({filteredSubordinateOrders.length}/
+                      {subordinateOrders.length})
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>}
+      )}
 
       {/* 详细统计面板 */}
       <AnimatePresence>
@@ -1346,19 +1893,27 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg p-3">
                     <p className="text-[9px] text-gray-600 mb-1">销售总额</p>
-                    <p className="text-lg font-black text-green-600">¥{stats.totalSalesAmount.toLocaleString()}</p>
+                    <p className="text-lg font-black text-green-600">
+                      ¥{stats.totalSalesAmount.toLocaleString()}
+                    </p>
                   </div>
                   <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-lg p-3">
                     <p className="text-[9px] text-gray-600 mb-1">进货成本</p>
-                    <p className="text-lg font-black text-blue-600">¥{stats.totalProcurementCost.toLocaleString()}</p>
+                    <p className="text-lg font-black text-blue-600">
+                      ¥{stats.totalProcurementCost.toLocaleString()}
+                    </p>
                   </div>
                   <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-lg p-3">
                     <p className="text-[9px] text-gray-600 mb-1">销售利润</p>
-                    <p className="text-lg font-black text-purple-600">¥{stats.totalProfit.toLocaleString()}</p>
+                    <p className="text-lg font-black text-purple-600">
+                      ¥{stats.totalProfit.toLocaleString()}
+                    </p>
                   </div>
                   <div className="bg-gradient-to-br from-yellow-50 to-orange-50 rounded-lg p-3">
                     <p className="text-[9px] text-gray-600 mb-1">下级佣金</p>
-                    <p className="text-lg font-black text-orange-600">¥{stats.totalCommission.toLocaleString()}</p>
+                    <p className="text-lg font-black text-orange-600">
+                      ¥{stats.totalCommission.toLocaleString()}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -1371,21 +1926,44 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 </h4>
                 <div className="space-y-2">
                   {[
-                    { label: "待发货", value: stats.salesByStatus.pending, color: "bg-orange-500" },
-                    { label: "待决策/补货", value: stats.salesByStatus.awaiting, color: "bg-yellow-500" },
-                    { label: "已发货", value: stats.salesByStatus.shipped, color: "bg-blue-500" },
-                    { label: "已完成", value: stats.salesByStatus.completed, color: "bg-green-500" },
-                  ].map(item => {
+                    {
+                      label: "待发货",
+                      value: stats.salesByStatus.pending,
+                      color: "bg-orange-500",
+                    },
+                    {
+                      label: "待决策/补货",
+                      value: stats.salesByStatus.awaiting,
+                      color: "bg-yellow-500",
+                    },
+                    {
+                      label: "已发货",
+                      value: stats.salesByStatus.shipped,
+                      color: "bg-blue-500",
+                    },
+                    {
+                      label: "已完成",
+                      value: stats.salesByStatus.completed,
+                      color: "bg-green-500",
+                    },
+                  ].map((item) => {
                     const total = salesOrders.length || 1;
-                    const percentage = (item.value / total * 100).toFixed(0);
+                    const percentage = ((item.value / total) * 100).toFixed(0);
                     return (
                       <div key={item.label}>
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs text-gray-600">{item.label}</span>
-                          <span className="text-xs font-bold text-gray-900">{item.value} ({percentage}%)</span>
+                          <span className="text-xs text-gray-600">
+                            {item.label}
+                          </span>
+                          <span className="text-xs font-bold text-gray-900">
+                            {item.value} ({percentage}%)
+                          </span>
                         </div>
                         <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${item.color} transition-all`} style={{ width: `${percentage}%` }}></div>
+                          <div
+                            className={`h-full ${item.color} transition-all`}
+                            style={{ width: `${percentage}%` }}
+                          ></div>
                         </div>
                       </div>
                     );
@@ -1401,21 +1979,44 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 </h4>
                 <div className="space-y-2">
                   {[
-                    { label: "待确认", value: stats.procurementByStatus.pending, color: "bg-orange-500" },
-                    { label: "已确认", value: stats.procurementByStatus.confirmed, color: "bg-blue-500" },
-                    { label: "运输中", value: stats.procurementByStatus.in_transit, color: "bg-purple-500" },
-                    { label: "已到货", value: stats.procurementByStatus.arrived, color: "bg-green-500" },
-                  ].map(item => {
+                    {
+                      label: "待确认",
+                      value: stats.procurementByStatus.pending,
+                      color: "bg-orange-500",
+                    },
+                    {
+                      label: "已确认",
+                      value: stats.procurementByStatus.confirmed,
+                      color: "bg-blue-500",
+                    },
+                    {
+                      label: "运输中",
+                      value: stats.procurementByStatus.in_transit,
+                      color: "bg-purple-500",
+                    },
+                    {
+                      label: "已到货",
+                      value: stats.procurementByStatus.arrived,
+                      color: "bg-green-500",
+                    },
+                  ].map((item) => {
                     const total = procurementOrders.length || 1;
-                    const percentage = (item.value / total * 100).toFixed(0);
+                    const percentage = ((item.value / total) * 100).toFixed(0);
                     return (
                       <div key={item.label}>
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs text-gray-600">{item.label}</span>
-                          <span className="text-xs font-bold text-gray-900">{item.value} ({percentage}%)</span>
+                          <span className="text-xs text-gray-600">
+                            {item.label}
+                          </span>
+                          <span className="text-xs font-bold text-gray-900">
+                            {item.value} ({percentage}%)
+                          </span>
                         </div>
                         <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${item.color} transition-all`} style={{ width: `${percentage}%` }}></div>
+                          <div
+                            className={`h-full ${item.color} transition-all`}
+                            style={{ width: `${percentage}%` }}
+                          ></div>
                         </div>
                       </div>
                     );
@@ -1437,13 +2038,13 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 key={status.id}
                 onClick={() => setFilterStatus(status.id)}
                 className={`mini-order-status-nav__item ${
-                  filterStatus === status.id
-                    ? "is-active"
-                    : ""
+                  filterStatus === status.id ? "is-active" : ""
                 }`}
               >
                 <StatusIcon className="mini-order-status-nav__icon" />
-                <span className="mini-order-status-nav__label">{status.label}</span>
+                <span className="mini-order-status-nav__label">
+                  {status.label}
+                </span>
                 <span className="mini-order-status-count">{status.count}</span>
               </button>
             );
@@ -1453,7 +2054,8 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
 
       <div className="sticky top-0 z-10 bg-[#F5F7F9] flex items-center justify-between px-4 pt-0.5 pb-1.5 border-b border-gray-200/80 shadow-[0_3px_10px_rgba(15,23,42,0.04)]">
         <div className="text-[10px] font-medium text-gray-600">
-          {orderSectionLabel} · {currentOrderStatus.label} ({displayedOrderCount})
+          {orderSectionLabel} · {currentOrderStatus.label} (
+          {displayedOrderCount})
           <span className="ml-2 text-gray-400">第1/1页</span>
         </div>
         <div className="flex items-center gap-1">
@@ -1487,54 +2089,56 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
       </div>
 
       {/* 搜索工具栏 */}
-      {!controls && <div className="px-4 pb-3 bg-white border-b border-gray-100">
-        <div className="flex items-center gap-2 rounded-2xl bg-gray-50 border border-gray-200 p-1.5 shadow-sm">
-          <div className="relative flex-1 min-w-0">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="搜索订单号、商品名、客户、供应商..."
-              className="w-full h-9 pl-8 pr-8 rounded-xl bg-white border border-gray-200 text-[11px] font-bold placeholder:text-gray-400 focus:border-black focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200"
-                aria-label="清空搜索"
-              >
-                <X className="w-3 h-3 text-gray-500" />
-              </button>
-            )}
+      {!controls && (
+        <div className="px-4 pb-3 bg-white border-b border-gray-100">
+          <div className="flex items-center gap-2 rounded-2xl bg-gray-50 border border-gray-200 p-1.5 shadow-sm">
+            <div className="relative flex-1 min-w-0">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="搜索订单号、商品名、客户、供应商..."
+                className="w-full h-9 pl-8 pr-8 rounded-xl bg-white border border-gray-200 text-[11px] font-bold placeholder:text-gray-400 focus:border-black focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200"
+                  aria-label="清空搜索"
+                >
+                  <X className="w-3 h-3 text-gray-500" />
+                </button>
+              )}
+            </div>
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className={`h-9 px-2.5 rounded-xl text-[10px] font-black whitespace-nowrap transition-all flex items-center gap-1 ${
+                showFilters || filterStatus !== "all" || filterTags.length > 0
+                  ? "bg-black text-[#CCFF00]"
+                  : "bg-white text-gray-600 border border-gray-200"
+              }`}
+            >
+              <Filter className="w-3.5 h-3.5" />
+              筛选
+            </button>
+            <button
+              onClick={() => {
+                setBatchMode(!batchMode);
+                setSelectedOrders([]);
+              }}
+              className={`h-9 px-2.5 rounded-xl text-[10px] font-black whitespace-nowrap transition-all flex items-center gap-1 ${
+                batchMode
+                  ? "bg-black text-[#CCFF00]"
+                  : "bg-white text-gray-600 border border-gray-200"
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              {batchMode ? `${selectedOrders.length}单` : "批量"}
+            </button>
           </div>
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className={`h-9 px-2.5 rounded-xl text-[10px] font-black whitespace-nowrap transition-all flex items-center gap-1 ${
-              showFilters || filterStatus !== "all" || filterTags.length > 0
-                ? "bg-black text-[#CCFF00]"
-                : "bg-white text-gray-600 border border-gray-200"
-            }`}
-          >
-            <Filter className="w-3.5 h-3.5" />
-            筛选
-          </button>
-          <button
-            onClick={() => {
-              setBatchMode(!batchMode);
-              setSelectedOrders([]);
-            }}
-            className={`h-9 px-2.5 rounded-xl text-[10px] font-black whitespace-nowrap transition-all flex items-center gap-1 ${
-              batchMode
-                ? "bg-black text-[#CCFF00]"
-                : "bg-white text-gray-600 border border-gray-200"
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            {batchMode ? `${selectedOrders.length}单` : "批量"}
-          </button>
         </div>
-      </div>}
+      )}
 
       {/* 筛选面板 */}
       <AnimatePresence>
@@ -1548,7 +2152,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
             <div className="bg-gray-50 rounded-xl p-3.5 space-y-3 border border-gray-200">
               {/* 状态筛选：与顶部状态导航共用同一套定义 */}
               <div>
-                <div className="text-[10px] font-bold text-gray-700 mb-2">订单状态</div>
+                <div className="text-[10px] font-bold text-gray-700 mb-2">
+                  订单状态
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {orderStatusTabs.map((status) => {
                     const StatusIcon = status.icon;
@@ -1563,7 +2169,8 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                         }`}
                       >
                         <StatusIcon className="w-3 h-3" />
-                        {status.label} <span className="opacity-60">{status.count}</span>
+                        {status.label}{" "}
+                        <span className="opacity-60">{status.count}</span>
                       </button>
                     );
                   })}
@@ -1572,14 +2179,16 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
 
               {/* 时间范围 */}
               <div>
-                <div className="text-[10px] font-bold text-gray-700 mb-2">时间范围</div>
+                <div className="text-[10px] font-bold text-gray-700 mb-2">
+                  时间范围
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {[
                     { value: "all", label: "全部" },
                     { value: "today", label: "今天" },
                     { value: "week", label: "近7天" },
                     { value: "month", label: "近30天" },
-                  ].map(item => (
+                  ].map((item) => (
                     <button
                       key={item.value}
                       onClick={() => setDateRange(item.value as any)}
@@ -1597,14 +2206,16 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
 
               {/* 排序方式 */}
               <div>
-                <div className="text-[10px] font-bold text-gray-700 mb-2">排序方式</div>
+                <div className="text-[10px] font-bold text-gray-700 mb-2">
+                  排序方式
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {[
                     { value: "date_desc", label: "最新订单" },
                     { value: "date_asc", label: "最早订单" },
                     { value: "amount_desc", label: "金额从高到低" },
                     { value: "amount_asc", label: "金额从低到高" },
-                  ].map(item => (
+                  ].map((item) => (
                     <button
                       key={item.value}
                       onClick={() => setSortBy(item.value as any)}
@@ -1622,9 +2233,11 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
 
               {/* 标签筛选 */}
               <div>
-                <div className="text-[10px] font-bold text-gray-700 mb-2">订单标签</div>
+                <div className="text-[10px] font-bold text-gray-700 mb-2">
+                  订单标签
+                </div>
                 <div className="flex flex-wrap gap-2">
-                  {Object.keys(orderTagsConfig).map(tag => {
+                  {Object.keys(orderTagsConfig).map((tag) => {
                     const tagInfo = orderTagsConfig[tag];
                     const isSelected = filterTags.includes(tag);
                     return (
@@ -1632,15 +2245,13 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                         key={tag}
                         onClick={() => {
                           if (isSelected) {
-                            setFilterTags(filterTags.filter(t => t !== tag));
+                            setFilterTags(filterTags.filter((t) => t !== tag));
                           } else {
                             setFilterTags([...filterTags, tag]);
                           }
                         }}
                         className={`px-2 py-1 rounded text-[8px] font-bold transition-all ${
-                          isSelected
-                            ? "bg-black text-[#CCFF00]"
-                            : tagInfo.color
+                          isSelected ? "bg-black text-[#CCFF00]" : tagInfo.color
                         }`}
                       >
                         {tagInfo.text}
@@ -1694,41 +2305,50 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
         )}
 
         {/* 筛选结果提示条 */}
-        {!isRefreshing && (filterStatus !== "all" || filterTags.length > 0 || filterPriority !== "all" || dateRange !== "all" || searchQuery) && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="sticky top-0 z-10 bg-gradient-to-r from-[#CCFF00]/20 to-yellow-100/20 backdrop-blur-sm border border-[#CCFF00]/30 rounded-lg p-2 mb-3"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Filter className="w-3.5 h-3.5 text-gray-700" />
-                <span className="text-[10px] font-bold text-gray-700">
-                  {orderType === "todo" && `找到 ${todoOrders.length} 个待处理订单`}
-                  {orderType === "all" && `找到 ${allOrders.length} 个订单`}
-                  {orderType === "procurement" && `找到 ${filteredProcurementOrders.length} 个进货订单`}
-                  {orderType === "sales" && `找到 ${filteredSalesOrders.length} 个销售订单`}
-                  {orderType === "subordinate" && `找到 ${filteredSubordinateOrders.length} 个下级订单`}
-                </span>
+        {!isRefreshing &&
+          (filterStatus !== "all" ||
+            filterTags.length > 0 ||
+            filterPriority !== "all" ||
+            dateRange !== "all" ||
+            searchQuery) && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="sticky top-0 z-10 bg-gradient-to-r from-[#CCFF00]/20 to-yellow-100/20 backdrop-blur-sm border border-[#CCFF00]/30 rounded-lg p-2 mb-3"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Filter className="w-3.5 h-3.5 text-gray-700" />
+                  <span className="text-[10px] font-bold text-gray-700">
+                    {orderType === "todo" &&
+                      `找到 ${todoOrders.length} 个待处理订单`}
+                    {orderType === "all" && `找到 ${allOrders.length} 个订单`}
+                    {orderType === "procurement" &&
+                      `找到 ${filteredProcurementOrders.length} 个进货订单`}
+                    {orderType === "sales" &&
+                      `找到 ${filteredSalesOrders.length} 个销售订单`}
+                    {orderType === "subordinate" &&
+                      `找到 ${filteredSubordinateOrders.length} 个下级订单`}
+                  </span>
+                </div>
+                <button
+                  onClick={() => {
+                    setFilterStatus("all");
+                    setFilterTags([]);
+                    setFilterPriority("all");
+                    setDateRange("all");
+                    setSearchQuery("");
+                    setSortBy("date_desc");
+                    toast.success("已清除所有筛选");
+                  }}
+                  className="text-[9px] text-gray-600 hover:text-black font-bold flex items-center gap-1"
+                >
+                  <X className="w-3 h-3" />
+                  清除
+                </button>
               </div>
-              <button
-                onClick={() => {
-                  setFilterStatus("all");
-                  setFilterTags([]);
-                  setFilterPriority("all");
-                  setDateRange("all");
-                  setSearchQuery("");
-                  setSortBy("date_desc");
-                  toast.success("已清除所有筛选");
-                }}
-                className="text-[9px] text-gray-600 hover:text-black font-bold flex items-center gap-1"
-              >
-                <X className="w-3 h-3" />
-                清除
-              </button>
-            </div>
-          </motion.div>
-        )}
+            </motion.div>
+          )}
 
         {!isRefreshing && orderType === "todo" && todoOrders.length === 0 && (
           <motion.div
@@ -1739,11 +2359,17 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
             <div className="w-24 h-24 bg-[#CCFF00] rounded-2xl flex items-center justify-center mb-4 shadow-sm">
               <CheckCircle2 className="w-12 h-12 text-black" />
             </div>
-            <p className="text-gray-700 font-bold mb-2 text-base">暂无待处理订单</p>
+            <p className="text-gray-700 font-bold mb-2 text-base">
+              暂无待处理订单
+            </p>
             <p className="text-gray-400 text-sm mb-4 text-center px-8">
               当前没有需要发货、入库或接单的任务
             </p>
-            {(filterStatus !== "all" || filterTags.length > 0 || filterPriority !== "all" || dateRange !== "all" || searchQuery) && (
+            {(filterStatus !== "all" ||
+              filterTags.length > 0 ||
+              filterPriority !== "all" ||
+              dateRange !== "all" ||
+              searchQuery) && (
               <button
                 onClick={() => {
                   setFilterStatus("all");
@@ -1761,15 +2387,17 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           </motion.div>
         )}
 
-        {!isRefreshing && orderType === "todo" && todoOrders.map((order, index) => {
-          if (order.type === 'procurement') {
-            return renderProcurementOrder(order as any, index);
-          } else if (order.type === 'sales') {
-            return renderSalesOrder(order as any, index);
-          } else {
-            return renderSubordinateOrder(order as any, index);
-          }
-        })}
+        {!isRefreshing &&
+          orderType === "todo" &&
+          todoOrders.map((order, index) => {
+            if (order.type === "procurement") {
+              return renderProcurementOrder(order as any, index);
+            } else if (order.type === "sales") {
+              return renderSalesOrder(order as any, index);
+            } else {
+              return renderSubordinateOrder(order as any, index);
+            }
+          })}
 
         {!isRefreshing && orderType === "all" && allOrders.length === 0 && (
           <motion.div
@@ -1791,7 +2419,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
             </motion.div>
             <p className="text-gray-700 font-bold mb-2 text-lg">订单中心</p>
             <p className="text-gray-400 text-sm mb-6 text-center px-8">
-              您的订单将在这里管理<br/>进货、销售、下级订单一目了然
+              您的订单将在这里管理
+              <br />
+              进货、销售、下级订单一目了然
             </p>
             <div className="grid grid-cols-3 gap-3 w-full px-8">
               <button
@@ -1819,150 +2449,193 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           </motion.div>
         )}
 
-        {!isRefreshing && orderType === "all" && allOrders.map((order, index) => {
-          if (order.type === 'procurement') {
-            return renderProcurementOrder(order as any, index);
-          } else if (order.type === 'sales') {
-            return renderSalesOrder(order as any, index);
-          } else {
-            return renderSubordinateOrder(order as any, index);
-          }
-        })}
+        {!isRefreshing &&
+          orderType === "all" &&
+          allOrders.map((order, index) => {
+            if (order.type === "procurement") {
+              return renderProcurementOrder(order as any, index);
+            } else if (order.type === "sales") {
+              return renderSalesOrder(order as any, index);
+            } else {
+              return renderSubordinateOrder(order as any, index);
+            }
+          })}
 
-        {!isRefreshing && orderType === "procurement" && filteredProcurementOrders.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center justify-center py-20"
-          >
+        {!isRefreshing &&
+          orderType === "procurement" &&
+          filteredProcurementOrders.length === 0 && (
             <motion.div
-              animate={{
-                rotate: [0, 5, -5, 0],
-                scale: [1, 1.05, 1]
-              }}
-              transition={{ duration: 3, repeat: Infinity }}
-              className="w-24 h-24 bg-[#CCFF00] rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-black/10"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-col items-center justify-center py-20"
             >
-              <ShoppingCart className="w-12 h-12 text-black" />
-            </motion.div>
-            <p className="text-gray-700 font-bold mb-2 text-base">
-              {procurementOrders.length === 0 ? "还没有进货订单" : "暂无符合条件的订单"}
-            </p>
-            <p className="text-gray-400 text-sm mb-4">
-              {procurementOrders.length === 0 ? "先去选品进货，订单会显示在这里" : "调整筛选条件试试"}
-            </p>
-            {procurementOrders.length === 0 && onGoToProducts && (
-              <button
-                onClick={onGoToProducts}
-                className="px-5 py-2 bg-black text-[#CCFF00] rounded-lg text-xs font-black hover:bg-gray-800 transition-all shadow-[0_2px_0_#000]"
-              >
-                去选品进货 →
-              </button>
-            )}
-            {(filterStatus !== "all" || filterTags.length > 0 || filterPriority !== "all" || dateRange !== "all") && (
-              <button
-                onClick={() => {
-                  setFilterStatus("all");
-                  setFilterTags([]);
-                  setFilterPriority("all");
-                  setDateRange("all");
-                  toast.success("已清除筛选条件");
+              <motion.div
+                animate={{
+                  rotate: [0, 5, -5, 0],
+                  scale: [1, 1.05, 1],
                 }}
-                className="px-4 py-2 bg-black text-[#CCFF00] rounded-lg text-xs font-bold hover:bg-gray-800 transition-all"
+                transition={{ duration: 3, repeat: Infinity }}
+                className="w-24 h-24 bg-[#CCFF00] rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-black/10"
               >
-                清除筛选条件
-              </button>
-            )}
-          </motion.div>
-        )}
-        {!isRefreshing && orderType === "procurement" && filteredProcurementOrders.map((order: any, index) => renderProcurementOrder(order, index))}
+                <ShoppingCart className="w-12 h-12 text-black" />
+              </motion.div>
+              <p className="text-gray-700 font-bold mb-2 text-base">
+                {procurementOrders.length === 0
+                  ? "还没有进货订单"
+                  : "暂无符合条件的订单"}
+              </p>
+              <p className="text-gray-400 text-sm mb-4">
+                {procurementOrders.length === 0
+                  ? "先去选品进货，订单会显示在这里"
+                  : "调整筛选条件试试"}
+              </p>
+              {procurementOrders.length === 0 && onGoToProducts && (
+                <button
+                  onClick={onGoToProducts}
+                  className="px-5 py-2 bg-black text-[#CCFF00] rounded-lg text-xs font-black hover:bg-gray-800 transition-all shadow-[0_2px_0_#000]"
+                >
+                  去选品进货 →
+                </button>
+              )}
+              {(filterStatus !== "all" ||
+                filterTags.length > 0 ||
+                filterPriority !== "all" ||
+                dateRange !== "all") && (
+                <button
+                  onClick={() => {
+                    setFilterStatus("all");
+                    setFilterTags([]);
+                    setFilterPriority("all");
+                    setDateRange("all");
+                    toast.success("已清除筛选条件");
+                  }}
+                  className="px-4 py-2 bg-black text-[#CCFF00] rounded-lg text-xs font-bold hover:bg-gray-800 transition-all"
+                >
+                  清除筛选条件
+                </button>
+              )}
+            </motion.div>
+          )}
+        {!isRefreshing &&
+          orderType === "procurement" &&
+          filteredProcurementOrders.map((order: any, index) =>
+            renderProcurementOrder(order, index),
+          )}
 
-        {!isRefreshing && orderType === "sales" && filteredSalesOrders.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center justify-center py-20"
-          >
+        {!isRefreshing &&
+          orderType === "sales" &&
+          filteredSalesOrders.length === 0 && (
             <motion.div
-              animate={{
-                rotate: [0, 5, -5, 0],
-                scale: [1, 1.05, 1]
-              }}
-              transition={{ duration: 3, repeat: Infinity }}
-              className="w-24 h-24 bg-[#CCFF00] rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-black/10"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-col items-center justify-center py-20"
             >
-              <DollarSign className="w-12 h-12 text-black" />
-            </motion.div>
-            <p className="text-gray-700 font-bold mb-2 text-base">
-              {salesOrders.length === 0 ? "还没有销售订单" : "暂无符合条件的订单"}
-            </p>
-            <p className="text-gray-400 text-sm mb-4">
-              {salesOrders.length === 0 ? "期待第一笔销售" : "调整筛选条件试试"}
-            </p>
-            {(filterStatus !== "all" || filterTags.length > 0 || filterPriority !== "all" || dateRange !== "all") && (
-              <button
-                onClick={() => {
-                  setFilterStatus("all");
-                  setFilterTags([]);
-                  setFilterPriority("all");
-                  setDateRange("all");
-                  toast.success("已清除筛选条件");
+              <motion.div
+                animate={{
+                  rotate: [0, 5, -5, 0],
+                  scale: [1, 1.05, 1],
                 }}
-                className="px-4 py-2 bg-black text-[#CCFF00] rounded-lg text-xs font-bold hover:bg-gray-800 transition-all"
+                transition={{ duration: 3, repeat: Infinity }}
+                className="w-24 h-24 bg-[#CCFF00] rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-black/10"
               >
-                清除筛选条件
-              </button>
-            )}
-          </motion.div>
-        )}
-        {!isRefreshing && orderType === "sales" && filteredSalesOrders.map((order: any, index) => renderSalesOrder(order, index))}
+                <DollarSign className="w-12 h-12 text-black" />
+              </motion.div>
+              <p className="text-gray-700 font-bold mb-2 text-base">
+                {salesOrders.length === 0
+                  ? "还没有销售订单"
+                  : "暂无符合条件的订单"}
+              </p>
+              <p className="text-gray-400 text-sm mb-4">
+                {salesOrders.length === 0
+                  ? "期待第一笔销售"
+                  : "调整筛选条件试试"}
+              </p>
+              {(filterStatus !== "all" ||
+                filterTags.length > 0 ||
+                filterPriority !== "all" ||
+                dateRange !== "all") && (
+                <button
+                  onClick={() => {
+                    setFilterStatus("all");
+                    setFilterTags([]);
+                    setFilterPriority("all");
+                    setDateRange("all");
+                    toast.success("已清除筛选条件");
+                  }}
+                  className="px-4 py-2 bg-black text-[#CCFF00] rounded-lg text-xs font-bold hover:bg-gray-800 transition-all"
+                >
+                  清除筛选条件
+                </button>
+              )}
+            </motion.div>
+          )}
+        {!isRefreshing &&
+          orderType === "sales" &&
+          filteredSalesOrders.map((order: any, index) =>
+            renderSalesOrder(order, index),
+          )}
 
-        {!isRefreshing && orderType === "subordinate" && filteredSubordinateOrders.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center justify-center py-20"
-          >
+        {!isRefreshing &&
+          orderType === "subordinate" &&
+          filteredSubordinateOrders.length === 0 && (
             <motion.div
-              animate={{
-                rotate: [0, 5, -5, 0],
-                scale: [1, 1.05, 1]
-              }}
-              transition={{ duration: 3, repeat: Infinity }}
-              className="w-24 h-24 bg-[#CCFF00] rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-black/10"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-col items-center justify-center py-20"
             >
-              <Users className="w-12 h-12 text-black" />
-            </motion.div>
-            <p className="text-gray-700 font-bold mb-2 text-base">
-              {subordinateOrders.length === 0 ? "还没有下级订单" : "暂无符合条件的订单"}
-            </p>
-            <p className="text-gray-400 text-sm mb-4">
-              {subordinateOrders.length === 0 ? "发展下级渠道商后订单将显示在这里" : "调整筛选条件试试"}
-            </p>
-            {(filterStatus !== "all" || filterTags.length > 0 || filterPriority !== "all" || dateRange !== "all") && (
-              <button
-                onClick={() => {
-                  setFilterStatus("all");
-                  setFilterTags([]);
-                  setFilterPriority("all");
-                  setDateRange("all");
-                  toast.success("已清除筛选条件");
+              <motion.div
+                animate={{
+                  rotate: [0, 5, -5, 0],
+                  scale: [1, 1.05, 1],
                 }}
-                className="px-4 py-2 bg-black text-[#CCFF00] rounded-lg text-xs font-bold hover:bg-gray-800 transition-all"
+                transition={{ duration: 3, repeat: Infinity }}
+                className="w-24 h-24 bg-[#CCFF00] rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-black/10"
               >
-                清除筛选条件
-              </button>
-            )}
-          </motion.div>
-        )}
-        {!isRefreshing && orderType === "subordinate" && filteredSubordinateOrders.map((order: any, index) => renderSubordinateOrder(order, index))}
+                <Users className="w-12 h-12 text-black" />
+              </motion.div>
+              <p className="text-gray-700 font-bold mb-2 text-base">
+                {subordinateOrders.length === 0
+                  ? "还没有下级订单"
+                  : "暂无符合条件的订单"}
+              </p>
+              <p className="text-gray-400 text-sm mb-4">
+                {subordinateOrders.length === 0
+                  ? "发展下级渠道商后订单将显示在这里"
+                  : "调整筛选条件试试"}
+              </p>
+              {(filterStatus !== "all" ||
+                filterTags.length > 0 ||
+                filterPriority !== "all" ||
+                dateRange !== "all") && (
+                <button
+                  onClick={() => {
+                    setFilterStatus("all");
+                    setFilterTags([]);
+                    setFilterPriority("all");
+                    setDateRange("all");
+                    toast.success("已清除筛选条件");
+                  }}
+                  className="px-4 py-2 bg-black text-[#CCFF00] rounded-lg text-xs font-bold hover:bg-gray-800 transition-all"
+                >
+                  清除筛选条件
+                </button>
+              )}
+            </motion.div>
+          )}
+        {!isRefreshing &&
+          orderType === "subordinate" &&
+          filteredSubordinateOrders.map((order: any, index) =>
+            renderSubordinateOrder(order, index),
+          )}
 
         {/* 列表底部提示 */}
         {((orderType === "todo" && todoOrders.length > 0) ||
           (orderType === "all" && allOrders.length > 0) ||
-          (orderType === "procurement" && filteredProcurementOrders.length > 0) ||
+          (orderType === "procurement" &&
+            filteredProcurementOrders.length > 0) ||
           (orderType === "sales" && filteredSalesOrders.length > 0) ||
-          (orderType === "subordinate" && filteredSubordinateOrders.length > 0)) && (
+          (orderType === "subordinate" &&
+            filteredSubordinateOrders.length > 0)) && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -1971,11 +2644,15 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
           >
             <div className="w-12 h-1 bg-gradient-to-r from-transparent via-gray-300 to-transparent rounded-full mb-2"></div>
             <p className="text-xs font-medium">
-              {orderType === "todo" && `已加载 ${todoOrders.length} 个待处理订单`}
+              {orderType === "todo" &&
+                `已加载 ${todoOrders.length} 个待处理订单`}
               {orderType === "all" && `已加载全部 ${allOrders.length} 个订单`}
-              {orderType === "procurement" && `已加载 ${filteredProcurementOrders.length} 个进货订单`}
-              {orderType === "sales" && `已加载 ${filteredSalesOrders.length} 个销售订单`}
-              {orderType === "subordinate" && `已加载 ${filteredSubordinateOrders.length} 个下级订单`}
+              {orderType === "procurement" &&
+                `已加载 ${filteredProcurementOrders.length} 个进货订单`}
+              {orderType === "sales" &&
+                `已加载 ${filteredSalesOrders.length} 个销售订单`}
+              {orderType === "subordinate" &&
+                `已加载 ${filteredSubordinateOrders.length} 个下级订单`}
             </p>
           </motion.div>
         )}
@@ -1997,7 +2674,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
 
             <div className="relative z-10 flex items-center gap-3">
               <div className="flex-1">
-                <p className="text-white font-bold text-sm mb-0.5">已选择 {selectedOrders.length} 个订单</p>
+                <p className="text-white font-bold text-sm mb-0.5">
+                  已选择 {selectedOrders.length} 个订单
+                </p>
                 <button
                   onClick={() => setSelectedOrders([])}
                   className="text-[10px] text-gray-400 hover:text-[#CCFF00]"
@@ -2021,7 +2700,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       onConfirm: () => {
                         toast.success(`已处理 ${selectedOrders.length} 个订单`);
                         setSelectedOrders([]);
-                      }
+                      },
                     });
                   }}
                   className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#CCFF00] to-[#B8E600] text-black text-[11px] font-bold shadow-[0_0_15px_rgba(204,255,0,0.4)]"
@@ -2055,9 +2734,13 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 <div className="w-10 h-10 rounded-full bg-yellow-100 flex items-center justify-center">
                   <AlertCircle className="w-5 h-5 text-yellow-600" />
                 </div>
-                <h3 className="text-base font-black text-gray-900">{confirmAction.title}</h3>
+                <h3 className="text-base font-black text-gray-900">
+                  {confirmAction.title}
+                </h3>
               </div>
-              <p className="text-sm text-gray-600 mb-6">{confirmAction.message}</p>
+              <p className="text-sm text-gray-600 mb-6">
+                {confirmAction.message}
+              </p>
               <div className="flex gap-3">
                 <button
                   onClick={() => setConfirmAction(null)}
@@ -2117,7 +2800,11 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       <div className="flex items-center gap-2">
                         <span className="inline-flex items-center gap-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 px-2.5 py-0.5 text-[10px] font-black text-[#CCFF00]">
                           <span className="w-1.5 h-1.5 rounded-full bg-[#CCFF00] animate-pulse"></span>
-                          {selectedOrder.type === "sales" ? "销售订单" : selectedOrder.type === "procurement" ? "进货单" : "下级订单"}
+                          {selectedOrder.type === "sales"
+                            ? "销售订单"
+                            : selectedOrder.type === "procurement"
+                              ? "进货单"
+                              : "下级订单"}
                         </span>
                       </div>
                       <button
@@ -2132,16 +2819,24 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                     {/* 标题行 */}
                     <div className="flex items-end justify-between gap-3 mb-2.5">
                       <div>
-                        <h3 className="text-[22px] font-black leading-tight text-white tracking-tight">订单详情</h3>
-                        <p className="text-[10px] font-medium text-[#CCFF00]/90 mt-0.5 tracking-wider uppercase">ORDER DETAIL · 经销商端履约工作台</p>
+                        <h3 className="text-[22px] font-black leading-tight text-white tracking-tight">
+                          订单详情
+                        </h3>
+                        <p className="text-[10px] font-medium text-[#CCFF00]/90 mt-0.5 tracking-wider uppercase">
+                          ORDER DETAIL · 经销商端履约工作台
+                        </p>
                       </div>
                       {/* 处理状态 badge（同QSD「待处理」款） */}
-                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-black leading-none border ${
-                        isActionableOrder(selectedOrder)
-                          ? "bg-[#CCFF00] text-black border-black shadow-[0_2px_0_#000]"
-                          : "bg-gray-700/60 text-gray-300 border-gray-600"
-                      }`}>
-                        {isActionableOrder(selectedOrder) ? "⚠️ 待处理" : "已流转"}
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-black leading-none border ${
+                          isActionableOrder(selectedOrder)
+                            ? "bg-[#CCFF00] text-black border-black shadow-[0_2px_0_#000]"
+                            : "bg-gray-700/60 text-gray-300 border-gray-600"
+                        }`}
+                      >
+                        {isActionableOrder(selectedOrder)
+                          ? "⚠️ 待处理"
+                          : "已流转"}
                       </span>
                     </div>
 
@@ -2150,10 +2845,16 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       {/* 单号 + 时间 mini */}
                       <div className="flex items-center gap-2 min-w-0">
                         <div className="inline-flex items-center gap-1.5 rounded-full bg-white/5 border border-white/15 px-2.5 py-1">
-                          <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">No.</span>
-                          <span className="font-mono text-[11px] font-black text-white/95 truncate max-w-[150px]">{selectedOrder.id}</span>
+                          <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">
+                            No.
+                          </span>
+                          <span className="font-mono text-[11px] font-black text-white/95 truncate max-w-[150px]">
+                            {selectedOrder.id}
+                          </span>
                         </div>
-                        <span className="text-[10px] text-gray-400 whitespace-nowrap">{formatRelativeTime(selectedOrder.orderDate)}</span>
+                        <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                          {formatRelativeTime(selectedOrder.orderDate)}
+                        </span>
                       </div>
 
                       {/* 快捷操作胶囊组（对齐QSD按钮：白底黑边+霓虹投影，非空心大按钮） */}
@@ -2161,16 +2862,24 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                         <button
                           onClick={() => {
                             toast.success("正在生成打印页面...");
-                            setTimeout(() => toast.success("打印预览已打开"), 800);
+                            setTimeout(
+                              () => toast.success("打印预览已打开"),
+                              800,
+                            );
                           }}
                           className="inline-flex items-center gap-1 h-8 rounded-xl bg-white border border-black text-[11px] font-bold text-black px-3 active:scale-[0.96] hover:bg-gray-50 shadow-[0_2px_0_#000] transition-transform"
                         >
-                          <Printer className="w-3.5 h-3.5 text-black" strokeWidth={2.2} />
+                          <Printer
+                            className="w-3.5 h-3.5 text-black"
+                            strokeWidth={2.2}
+                          />
                           打印
                         </button>
                         <button
                           onClick={() => {
-                            navigator.clipboard.writeText(`订单号：${selectedOrder.id}`);
+                            navigator.clipboard.writeText(
+                              `订单号：${selectedOrder.id}`,
+                            );
                             toast.success("订单信息已复制");
                           }}
                           className="inline-flex items-center gap-1 h-8 rounded-xl bg-[#CCFF00] border border-black text-[11px] font-black text-black px-3 active:scale-[0.96] hover:bg-[#b8e600] shadow-[0_2px_0_#000] transition-transform"
@@ -2194,33 +2903,49 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                     <div>
                       <div className="flex items-center gap-1.5 mb-1">
                         {/* Header icon方块 强制对齐QSD L2051规格：黄底黑字(#000 bg-[#CCFF00]) rounded-md，不是黑底霓虹绿 */}
-                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black font-black text-[10px]">#</span>
-                        <span className="text-[11px] font-bold text-gray-500 tracking-wide uppercase">订单号 · Order ID</span>
+                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black font-black text-[10px]">
+                          #
+                        </span>
+                        <span className="text-[11px] font-bold text-gray-500 tracking-wide uppercase">
+                          订单号 · Order ID
+                        </span>
                       </div>
-                      <div className="font-mono text-[14px] font-black text-gray-950 tracking-tight pl-[26px]">{selectedOrder.id}</div>
+                      <div className="font-mono text-[14px] font-black text-gray-950 tracking-tight pl-[26px]">
+                        {selectedOrder.id}
+                      </div>
                     </div>
                   </div>
                   {/* 时间 + 状态行（两端对齐） */}
                   <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-dashed border-gray-200">
                     <div className="flex items-start flex-col">
-                      <span className="text-[10px] font-bold text-gray-400 tracking-wide uppercase mb-0.5">下单时间</span>
-                      <div className="text-[13px] font-bold text-gray-900">{formatRelativeTime(selectedOrder.orderDate)}</div>
-                      <div className="text-[10px] text-gray-400 font-mono">{selectedOrder.orderDate}</div>
+                      <span className="text-[10px] font-bold text-gray-400 tracking-wide uppercase mb-0.5">
+                        下单时间
+                      </span>
+                      <div className="text-[13px] font-bold text-gray-900">
+                        {formatRelativeTime(selectedOrder.orderDate)}
+                      </div>
+                      <div className="text-[10px] text-gray-400 font-mono">
+                        {selectedOrder.orderDate}
+                      </div>
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
-                      <span className="text-[10px] font-bold text-gray-400 tracking-wide uppercase">订单状态</span>
+                      <span className="text-[10px] font-bold text-gray-400 tracking-wide uppercase">
+                        订单状态
+                      </span>
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
-                        {selectedOrder.tags && selectedOrder.tags.length > 0 ? selectedOrder.tags.map((tag: string) => {
-                          const tagInfo = orderTagsConfig[tag];
-                          return (
-                            <span
-                              key={tag}
-                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black border border-black/10 ${tagInfo?.color || "bg-gray-100 text-gray-600"}`}
-                            >
-                              {tagInfo?.text || tag}
-                            </span>
-                          );
-                        }) : (
+                        {selectedOrder.tags && selectedOrder.tags.length > 0 ? (
+                          selectedOrder.tags.map((tag: string) => {
+                            const tagInfo = orderTagsConfig[tag];
+                            return (
+                              <span
+                                key={tag}
+                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black border border-black/10 ${tagInfo?.color || "bg-gray-100 text-gray-600"}`}
+                              >
+                                {tagInfo?.text || tag}
+                              </span>
+                            );
+                          })
+                        ) : (
                           // 无 tag 时展示订单主状态作为 badge
                           <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-black border border-black bg-[#CCFF00] text-black">
                             {getStatusText(selectedOrder.status)}
@@ -2236,16 +2961,25 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   <div className="flex items-center justify-between mb-3">
                     <h4 className="text-[13px] font-black text-gray-950 flex items-center gap-1.5">
                       {/* Header icon方块规格对齐QSD L2051：bg-[#CCFF00] text-black 黄底黑字 */}
-                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">📦</span>
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">
+                        📦
+                      </span>
                       商品信息
                     </h4>
-                    <span className="text-[10px] font-bold text-gray-400">{selectedOrder.sku || "1 SKU"}</span>
+                    <span className="text-[10px] font-bold text-gray-400">
+                      {selectedOrder.sku || "1 SKU"}
+                    </span>
                   </div>
 
                   <div className="flex gap-3">
                     {/* 左：方图 rounded-xl 硬边（规格QSD L2065），图片尺寸 88px(订单卡) vs QSD商品卡的128px，取适中比例 */}
                     <div className="shrink-0 w-[88px] h-[88px] rounded-xl overflow-hidden border border-gray-200 bg-gray-100 shadow-sm relative">
-                      <img src={selectedOrder.productImage} alt={selectedOrder.productName} className="w-full h-full object-cover" loading="lazy" />
+                      <img
+                        src={selectedOrder.productImage}
+                        alt={selectedOrder.productName}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
                       {/* 角标：数量小胶囊 */}
                       <div className="absolute -right-1 -bottom-1 inline-flex items-center rounded-md bg-black border border-black text-[9px] font-black text-[#CCFF00] px-1.5 py-0.5 leading-none">
                         ×{selectedOrder.quantity}
@@ -2254,30 +2988,54 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
 
                     {/* 右：标题 + 供货彩色胶囊 + 价格数量 */}
                     <div className="flex-1 min-w-0">
-                      <h5 className="text-[13px] font-black text-gray-950 leading-snug line-clamp-2 mb-1.5">{selectedOrder.productName}</h5>
+                      <h5 className="text-[13px] font-black text-gray-950 leading-snug line-clamp-2 mb-1.5">
+                        {selectedOrder.productName}
+                      </h5>
 
                       {/* 供货方式胶囊 — 严格对齐QSD L2207规格：rounded-[3px] + borderWidth:1.5px + text-[8px] + 内联style颜色（不是Tailwind大圆角class） */}
                       <div className="flex flex-wrap gap-1 mb-2">
                         {(() => {
                           const methods = [];
                           const classMap: Record<string, string> = {
-                            "一件代发":  "bg-sky-50 border-sky-300 text-sky-700",
-                            "批采+囤货": "bg-violet-50 border-violet-300 text-violet-700",
-                            "递交上级":  "bg-orange-50 border-orange-300 text-orange-700",
-                            "微信":       "bg-emerald-50 border-emerald-300 text-emerald-700",
-                            "微信小店":   "bg-emerald-50 border-emerald-300 text-emerald-700",
-                            "抖音":       "bg-pink-50 border-pink-300 text-pink-700",
-                            "淘宝":       "bg-orange-50 border-orange-300 text-orange-700",
+                            一件代发: "bg-sky-50 border-sky-300 text-sky-700",
+                            "批采+囤货":
+                              "bg-violet-50 border-violet-300 text-violet-700",
+                            递交上级:
+                              "bg-orange-50 border-orange-300 text-orange-700",
+                            微信: "bg-emerald-50 border-emerald-300 text-emerald-700",
+                            微信小店:
+                              "bg-emerald-50 border-emerald-300 text-emerald-700",
+                            抖音: "bg-pink-50 border-pink-300 text-pink-700",
+                            淘宝: "bg-orange-50 border-orange-300 text-orange-700",
                           };
-                          const defClass = "bg-gray-50 border-gray-300 text-gray-700";
-                          if (selectedOrder.fulfillmentType === "dropship") methods.push({ label: "一件代发", cls: classMap["一件代发"] });
-                          else if (selectedOrder.fulfillmentType === "from-stock") methods.push({ label: "批采+囤货", cls: classMap["批采+囤货"] });
-                          else if (selectedOrder.fulfillmentType === "escalate") methods.push({ label: "递交上级", cls: classMap["递交上级"] });
+                          const defClass =
+                            "bg-gray-50 border-gray-300 text-gray-700";
+                          if (selectedOrder.fulfillmentType === "dropship")
+                            methods.push({
+                              label: "一件代发",
+                              cls: classMap["一件代发"],
+                            });
+                          else if (
+                            selectedOrder.fulfillmentType === "from-stock"
+                          )
+                            methods.push({
+                              label: "批采+囤货",
+                              cls: classMap["批采+囤货"],
+                            });
+                          else if (selectedOrder.fulfillmentType === "escalate")
+                            methods.push({
+                              label: "递交上级",
+                              cls: classMap["递交上级"],
+                            });
                           if (selectedOrder.channel) {
                             const channel = String(selectedOrder.channel);
-                            methods.push({ label: channel, cls: classMap[channel] || defClass });
+                            methods.push({
+                              label: channel,
+                              cls: classMap[channel] || defClass,
+                            });
                           }
-                          if (methods.length === 0) methods.push({ label: "直售发货", cls: defClass });
+                          if (methods.length === 0)
+                            methods.push({ label: "直售发货", cls: defClass });
                           return methods.map((m) => (
                             <span
                               key={m.label}
@@ -2294,13 +3052,21 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       <div className="flex items-baseline flex-wrap gap-3">
                         {selectedOrder.unitPrice && (
                           <div className="inline-flex items-baseline gap-1">
-                            <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[0_2px_0_black] whitespace-nowrap">单价</span>
-                            <span className="text-[14px] font-black text-gray-950 font-mono leading-tight">¥{selectedOrder.unitPrice}</span>
+                            <span className="text-[9px] font-bold bg-[#CCFF00] px-1 py-0.5 rounded-[4px] text-black leading-none border border-black shadow-[0_2px_0_black] whitespace-nowrap">
+                              单价
+                            </span>
+                            <span className="text-[14px] font-black text-gray-950 font-mono leading-tight">
+                              ¥{selectedOrder.unitPrice}
+                            </span>
                           </div>
                         )}
                         <div className="inline-flex items-baseline gap-1">
-                          <span className="text-[9px] font-bold bg-gray-100 px-1 py-0.5 rounded-[4px] text-gray-700 leading-none border border-gray-200 whitespace-nowrap">数量</span>
-                          <span className="text-[14px] font-black text-gray-950 font-mono leading-tight">× {selectedOrder.quantity}</span>
+                          <span className="text-[9px] font-bold bg-gray-100 px-1 py-0.5 rounded-[4px] text-gray-700 leading-none border border-gray-200 whitespace-nowrap">
+                            数量
+                          </span>
+                          <span className="text-[14px] font-black text-gray-950 font-mono leading-tight">
+                            × {selectedOrder.quantity}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -2308,11 +3074,15 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                 </div>
 
                 {/* ── 项目和渠道信息卡 — 对齐QSD收货方式卡 L3361：rounded-2xl/p-4/border-gray-100/shadow-sm ───── */}
-                {(selectedOrder.projectName || selectedOrder.channel || selectedOrder.destination) && (
+                {(selectedOrder.projectName ||
+                  selectedOrder.channel ||
+                  selectedOrder.destination) && (
                   <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
                     <h4 className="text-[13px] font-black text-gray-950 flex items-center gap-1.5 mb-3">
                       {/* icon方块规格：QSD L2051黄底黑字 */}
-                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">ℹ️</span>
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">
+                        ℹ️
+                      </span>
                       订单信息
                     </h4>
                     <div className="space-y-2.5">
@@ -2320,17 +3090,27 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       {selectedOrder.projectName && (
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#F0F9FF] border border-blue-200 text-blue-700 text-[11px] shrink-0">🏢</span>
-                            <span className="text-[11px] font-bold text-gray-500">所属项目</span>
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#F0F9FF] border border-blue-200 text-blue-700 text-[11px] shrink-0">
+                              🏢
+                            </span>
+                            <span className="text-[11px] font-bold text-gray-500">
+                              所属项目
+                            </span>
                           </div>
-                          <span className="text-[12px] font-bold text-gray-900 truncate">{selectedOrder.projectName}</span>
+                          <span className="text-[12px] font-bold text-gray-900 truncate">
+                            {selectedOrder.projectName}
+                          </span>
                         </div>
                       )}
                       {selectedOrder.channel && (
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 text-[11px] shrink-0">🛒</span>
-                            <span className="text-[11px] font-bold text-gray-500">收单渠道</span>
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 text-[11px] shrink-0">
+                              🛒
+                            </span>
+                            <span className="text-[11px] font-bold text-gray-500">
+                              收单渠道
+                            </span>
                           </div>
                           <span className="inline-flex items-center rounded-full bg-gray-50 border border-gray-200 px-2 py-0.5 text-[11px] font-bold text-gray-800">
                             {selectedOrder.channel}
@@ -2340,15 +3120,22 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       {selectedOrder.destination && (
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#F6FFE3] border border-[#CCFF00]/50 text-[#507300] text-[11px] shrink-0">🚚</span>
-                            <span className="text-[11px] font-bold text-gray-500">发货去向</span>
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#F6FFE3] border border-[#CCFF00]/50 text-[#507300] text-[11px] shrink-0">
+                              🚚
+                            </span>
+                            <span className="text-[11px] font-bold text-gray-500">
+                              发货去向
+                            </span>
                           </div>
-                          {(selectedOrder.destination === "待决策" || selectedOrder.status === "awaiting-decision") ? (
+                          {selectedOrder.destination === "待决策" ||
+                          selectedOrder.status === "awaiting-decision" ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-yellow-50 border border-yellow-300 px-2 py-0.5 text-[11px] font-black text-amber-700 animate-pulse">
                               ⚠️ {selectedOrder.destination}
                             </span>
                           ) : (
-                            <span className="text-[12px] font-bold text-gray-900 truncate">{selectedOrder.destination}</span>
+                            <span className="text-[12px] font-bold text-gray-900 truncate">
+                              {selectedOrder.destination}
+                            </span>
                           )}
                         </div>
                       )}
@@ -2363,12 +3150,16 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       <Truck className="w-4 h-4 text-black" strokeWidth={2.2} />
                       履约处理
                     </h4>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-black border ${
-                      isActionableOrder(selectedOrder)
-                        ? "bg-black text-[#CCFF00] border-black"
-                        : "bg-gray-100 text-gray-500 border-gray-200"
-                    }`}>
-                      {isActionableOrder(selectedOrder) ? "ACTION · 待处理" : "DONE · 已流转"}
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-black border ${
+                        isActionableOrder(selectedOrder)
+                          ? "bg-black text-[#CCFF00] border-black"
+                          : "bg-gray-100 text-gray-500 border-gray-200"
+                      }`}
+                    >
+                      {isActionableOrder(selectedOrder)
+                        ? "ACTION · 待处理"
+                        : "DONE · 已流转"}
                     </span>
                   </div>
 
@@ -2376,7 +3167,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   <div className="rounded-2xl bg-gray-50 border border-gray-200 shadow-sm p-1.5 mb-3">
                     {/* 顶部条：同 QSD Footer/3Tab 容器同款节奏：13px 黑体 + 右上小字 badge */}
                     <div className="flex items-center justify-between px-1.5 pt-1 pb-1.5">
-                      <span className="text-[10px] font-black text-gray-500 tracking-wide uppercase">下一步 · NEXT STEP</span>
+                      <span className="text-[10px] font-black text-gray-500 tracking-wide uppercase">
+                        下一步 · NEXT STEP
+                      </span>
                       <span className="inline-flex items-center rounded-full bg-black px-2 py-0.5 text-[9px] font-black text-[#CCFF00] leading-none">
                         {getNextStepText(selectedOrder)}
                       </span>
@@ -2386,69 +3179,117 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                     <div className="rounded-xl bg-white/80 border border-gray-100 p-1.5 space-y-1.5">
                       {selectedOrder.fulfillmentType && (
                         <div className="flex items-center justify-between gap-2 rounded-xl bg-gray-50 border border-gray-200 px-2.5 py-1.5">
-                          <span className="text-[9px] font-bold text-gray-400 tracking-wide uppercase">履约方式</span>
-                          <span className={`text-[11px] font-black leading-tight ${isActionableOrder(selectedOrder) ? "text-black" : "text-gray-700"}`}>
-                            {selectedOrder.fulfillmentType === "from-stock" ? "📦 库存发货" : selectedOrder.fulfillmentType === "dropship" ? "🚚 一件代发" : "⬆️ 递交上级"}
+                          <span className="text-[9px] font-bold text-gray-400 tracking-wide uppercase">
+                            履约方式
+                          </span>
+                          <span
+                            className={`text-[11px] font-black leading-tight ${isActionableOrder(selectedOrder) ? "text-black" : "text-gray-700"}`}
+                          >
+                            {selectedOrder.fulfillmentType === "from-stock"
+                              ? "📦 库存发货"
+                              : selectedOrder.fulfillmentType === "dropship"
+                                ? "🚚 一件代发"
+                                : "⬆️ 递交上级"}
                           </span>
                         </div>
                       )}
                       {selectedOrder.destination && (
-                        <div className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 border ${selectedOrder.destination === '待决策' || selectedOrder.status === 'awaiting-decision' ? 'bg-[#FFFBEB] border-yellow-200' : 'bg-gray-50 border-gray-200'}`}>
-                          <span className="text-[9px] font-bold text-gray-400 tracking-wide uppercase">发货去向</span>
-                          {(selectedOrder.destination === "待决策" || selectedOrder.status === "awaiting-decision") ? (
+                        <div
+                          className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 border ${selectedOrder.destination === "待决策" || selectedOrder.status === "awaiting-decision" ? "bg-[#FFFBEB] border-yellow-200" : "bg-gray-50 border-gray-200"}`}
+                        >
+                          <span className="text-[9px] font-bold text-gray-400 tracking-wide uppercase">
+                            发货去向
+                          </span>
+                          {selectedOrder.destination === "待决策" ||
+                          selectedOrder.status === "awaiting-decision" ? (
                             <span className="inline-flex items-center gap-1 text-[11px] font-black leading-tight text-amber-700">
                               ⚠️ {selectedOrder.destination}
                             </span>
                           ) : (
-                            <span className="text-[11px] font-black leading-tight text-gray-800 truncate max-w-[55%] text-right">{selectedOrder.destination}</span>
+                            <span className="text-[11px] font-black leading-tight text-gray-800 truncate max-w-[55%] text-right">
+                              {selectedOrder.destination}
+                            </span>
                           )}
                         </div>
                       )}
                       {selectedOrder.channel && (
                         <div className="flex items-center justify-between gap-2 rounded-xl bg-gray-50 border border-gray-200 px-2.5 py-1.5">
-                          <span className="text-[9px] font-bold text-gray-400 tracking-wide uppercase">收单渠道</span>
-                          <span className="text-[11px] font-black leading-tight text-gray-800">{selectedOrder.channel}</span>
+                          <span className="text-[9px] font-bold text-gray-400 tracking-wide uppercase">
+                            收单渠道
+                          </span>
+                          <span className="text-[11px] font-black leading-tight text-gray-800">
+                            {selectedOrder.channel}
+                          </span>
                         </div>
                       )}
                       {selectedOrder.relatedOrderId && (
                         <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F6FFE3] border border-[#CCFF00]/40 px-2.5 py-1.5">
-                          <span className="text-[9px] font-bold text-[#507300] tracking-wide uppercase">关联订单</span>
-                          <span className="text-[11px] font-black font-mono leading-tight text-[#364e00]">{selectedOrder.relatedOrderId}</span>
+                          <span className="text-[9px] font-bold text-[#507300] tracking-wide uppercase">
+                            关联订单
+                          </span>
+                          <span className="text-[11px] font-black font-mono leading-tight text-[#364e00]">
+                            {selectedOrder.relatedOrderId}
+                          </span>
                         </div>
                       )}
                     </div>
                   </div>
 
                   {/* 履约提示条（黑底 + 霓虹黄字 + 下划线加深；对齐截图「从库存发货 / 一件代发 / 汇总上级」的下划线视觉） */}
-                  {selectedOrder.type === "sales" && selectedOrder.status === "awaiting-decision" && (
-                    <div className="rounded-2xl bg-black text-[#CCFF00] px-3 py-2.5 border border-black shadow-[0_2px_0_#000]">
-                      <div className="flex items-center gap-1.5 text-[10.5px] font-black leading-snug">
-                        <Truck className="w-3.5 h-3.5 shrink-0 text-[#CCFF00]" strokeWidth={2.2} />
-                        <span>请在页面底部选择履约方式：</span>
-                        <span className="underline decoration-[#CCFF00] decoration-2 underline-offset-[3px]">从库存发货 / 一件代发 / 汇总上级</span>
+                  {selectedOrder.type === "sales" &&
+                    selectedOrder.status === "awaiting-decision" && (
+                      <div className="rounded-2xl bg-black text-[#CCFF00] px-3 py-2.5 border border-black shadow-[0_2px_0_#000]">
+                        <div className="flex items-center gap-1.5 text-[10.5px] font-black leading-snug">
+                          <Truck
+                            className="w-3.5 h-3.5 shrink-0 text-[#CCFF00]"
+                            strokeWidth={2.2}
+                          />
+                          <span>请在页面底部选择履约方式：</span>
+                          <span className="underline decoration-[#CCFF00] decoration-2 underline-offset-[3px]">
+                            从库存发货 / 一件代发 / 汇总上级
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {selectedOrder.type === "procurement" && (selectedOrder.status === "confirmed" || selectedOrder.status === "in_transit" || selectedOrder.status === "arrived") && (
-                    <div className="rounded-2xl bg-black text-[#CCFF00] px-3 py-2.5 border border-black shadow-[0_2px_0_#000]">
-                      <div className="flex items-center gap-1.5 text-[10.5px] font-black leading-snug">
-                        <Truck className="w-3.5 h-3.5 shrink-0 text-[#CCFF00]" strokeWidth={2.2} />
-                        <span>请在页面底部操作：</span>
-                        <span className="underline decoration-[#CCFF00] decoration-2 underline-offset-[3px]">{selectedOrder.status === "arrived" ? "查看物流 / 确认入库" : "查看物流 / 催发货"}</span>
+                  {selectedOrder.type === "procurement" &&
+                    !selectedOrder.completed &&
+                    (selectedOrder.status === "confirmed" ||
+                      selectedOrder.status === "in_transit" ||
+                      selectedOrder.status === "arrived") && (
+                      <div className="rounded-2xl bg-black text-[#CCFF00] px-3 py-2.5 border border-black shadow-[0_2px_0_#000]">
+                        <div className="flex items-center gap-1.5 text-[10.5px] font-black leading-snug">
+                          <Truck
+                            className="w-3.5 h-3.5 shrink-0 text-[#CCFF00]"
+                            strokeWidth={2.2}
+                          />
+                          <span>请在页面底部操作：</span>
+                          <span className="underline decoration-[#CCFF00] decoration-2 underline-offset-[3px]">
+                            {selectedOrder.status === "arrived"
+                              ? selectedOrder.procurementMode === "dropship"
+                                ? "查看物流 / 确认供应商直发"
+                                : "查看物流 / 确认入库"
+                              : "查看物流 / 催发货"}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {selectedOrder.type === "subordinate" && selectedOrder.status === "confirmed" && (
-                    <div className="rounded-2xl bg-black text-[#CCFF00] px-3 py-2.5 border border-black shadow-[0_2px_0_#000]">
-                      <div className="flex items-center gap-1.5 text-[10.5px] font-black leading-snug">
-                        <Truck className="w-3.5 h-3.5 shrink-0 text-[#CCFF00]" strokeWidth={2.2} />
-                        <span>请在页面底部选择：</span>
-                        <span className="underline decoration-[#CCFF00] decoration-2 underline-offset-[3px]">云仓 / 实体仓 / 代发 / 递交上级</span>
+                  {selectedOrder.type === "subordinate" &&
+                    selectedOrder.status === "confirmed" && (
+                      <div className="rounded-2xl bg-black text-[#CCFF00] px-3 py-2.5 border border-black shadow-[0_2px_0_#000]">
+                        <div className="flex items-center gap-1.5 text-[10.5px] font-black leading-snug">
+                          <Truck
+                            className="w-3.5 h-3.5 shrink-0 text-[#CCFF00]"
+                            strokeWidth={2.2}
+                          />
+                          <span>请在页面底部选择：</span>
+                          <span className="underline decoration-[#CCFF00] decoration-2 underline-offset-[3px]">
+                            云仓 / 实体仓 / 代发 / 递交上级
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
                 </div>
 
                 {/* ── 金额卡（对齐QSD Footer L3342白卡规格：bg-white + rounded-2xl + p-4 + border-gray-100 + shadow-sm；移除赛博渐变/网格/光晕） */}
@@ -2456,30 +3297,63 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-1.5">
                       {/* Header icon：统一黄底黑字规格（对齐QSD L2051） */}
-                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">💰</span>
-                      <h4 className="text-[13px] font-black text-gray-950">金额明细</h4>
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">
+                        💰
+                      </span>
+                      <h4 className="text-[13px] font-black text-gray-950">
+                        金额明细
+                      </h4>
                     </div>
-                    <span className="text-[10px] font-bold text-gray-400">总计 {selectedOrder.totalCost || selectedOrder.orderAmount || selectedOrder.customerPaid || "—"}</span>
+                    <span className="text-[10px] font-bold text-gray-400">
+                      总计{" "}
+                      {selectedOrder.totalCost ||
+                        selectedOrder.orderAmount ||
+                        selectedOrder.customerPaid ||
+                        "—"}
+                    </span>
                   </div>
 
                   <div className="space-y-2">
                     {selectedOrder.totalCost && (
-                      <Row label="订单总额" value={`¥${selectedOrder.totalCost}`} highlight="white" />
+                      <Row
+                        label="订单总额"
+                        value={`¥${selectedOrder.totalCost}`}
+                        highlight="white"
+                      />
                     )}
                     {selectedOrder.customerPaid && (
                       <>
-                        <Row label="客户支付" value={`¥${selectedOrder.customerPaid}`} highlight="white" />
+                        <Row
+                          label="客户支付"
+                          value={`¥${selectedOrder.customerPaid}`}
+                          highlight="white"
+                        />
                         <div className="border-t border-dashed border-gray-200 my-1"></div>
-                        <Row label="我的成本" value={`¥${selectedOrder.cost}`} />
-                        <Row label="我的利润" value={`¥${selectedOrder.profit}`} highlight="neon" />
+                        <Row
+                          label="我的成本"
+                          value={`¥${selectedOrder.cost}`}
+                        />
+                        <Row
+                          label="我的利润"
+                          value={`¥${selectedOrder.profit}`}
+                          highlight="neon"
+                        />
                       </>
                     )}
                     {selectedOrder.orderAmount && (
                       <>
-                        <Row label="订单金额" value={`¥${selectedOrder.orderAmount}`} highlight="white" />
+                        <Row
+                          label="订单金额"
+                          value={`¥${selectedOrder.orderAmount}`}
+                          highlight="white"
+                        />
                         <div className="border-t border-dashed border-gray-200 my-1"></div>
                         {selectedOrder.myCommission && (
-                          <Row label="我的佣金" value={`¥${selectedOrder.myCommission}`} highlight="neon" />
+                          <Row
+                            label="我的佣金"
+                            value={`¥${selectedOrder.myCommission}`}
+                            highlight="neon"
+                          />
                         )}
                       </>
                     )}
@@ -2491,12 +3365,17 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="text-[13px] font-black text-gray-950 flex items-center gap-1.5">
                       {/* icon方块：黄底黑字规格 */}
-                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">📝</span>
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">
+                        📝
+                      </span>
                       订单备注
                     </h4>
                     <button
                       onClick={() => {
-                        const note = prompt("添加备注：", selectedOrder.note || "");
+                        const note = prompt(
+                          "添加备注：",
+                          selectedOrder.note || "",
+                        );
                         if (note !== null) toast.success("备注已保存");
                       }}
                       /* 编辑胶囊：对齐截图黑底白字 不是霓虹绿字（区别于主操作CTA） */
@@ -2507,75 +3386,98 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                   </div>
                   {selectedOrder.note ? (
                     <div className="rounded-xl bg-[#FFFBEB] border border-yellow-200 p-3">
-                      <p className="text-[12px] font-medium text-gray-800 leading-snug">{selectedOrder.note}</p>
+                      <p className="text-[12px] font-medium text-gray-800 leading-snug">
+                        {selectedOrder.note}
+                      </p>
                     </div>
                   ) : (
-                    <p className="text-[11px] font-bold text-gray-400">暂无备注 · 点击右上角添加</p>
+                    <p className="text-[11px] font-bold text-gray-400">
+                      暂无备注 · 点击右上角添加
+                    </p>
                   )}
                 </div>
 
                 {/* ── 操作历史时间轴（白卡规格：bg-white rounded-2xl/p-4/border-gray-100/shadow-sm；保留时间轴/节点/motion，仅改颜色token） ─────── */}
-                {selectedOrder.operationHistory && selectedOrder.operationHistory.length > 0 && (
-                  <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
-                    <div>
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-1.5">
-                          {/* Header icon：统一黄底黑字规格 */}
-                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">⏱️</span>
-                          <h4 className="text-[13px] font-black text-gray-950">操作历史</h4>
+                {selectedOrder.operationHistory &&
+                  selectedOrder.operationHistory.length > 0 && (
+                    <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+                      <div>
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex items-center gap-1.5">
+                            {/* Header icon：统一黄底黑字规格 */}
+                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#CCFF00] text-black text-[10px] font-black">
+                              ⏱️
+                            </span>
+                            <h4 className="text-[13px] font-black text-gray-950">
+                              操作历史
+                            </h4>
+                          </div>
+                          <span className="inline-flex items-center rounded-full bg-[#CCFF00] border border-black px-2 py-0.5 text-[10px] font-black text-black leading-none">
+                            共 {selectedOrder.operationHistory.length} 条
+                          </span>
                         </div>
-                        <span className="inline-flex items-center rounded-full bg-[#CCFF00] border border-black px-2 py-0.5 text-[10px] font-black text-black leading-none">
-                          共 {selectedOrder.operationHistory.length} 条
-                        </span>
-                      </div>
 
-                      <div className="space-y-3">
-                        {selectedOrder.operationHistory.map((record, index) => (
-                          <motion.div
-                            key={index}
-                            initial={{ opacity: 0, x: -20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: index * 0.08 }}
-                            className="flex gap-3 relative"
-                          >
-                            {/* 时间轴线 + 节点：dot保持霓虹色点缀，轴线变灰 */}
-                            {index < selectedOrder.operationHistory!.length - 1 && (
-                              <div className="absolute left-[9px] top-6 w-[2px] h-full bg-gradient-to-b from-gray-200 to-transparent"></div>
-                            )}
-                            <div className="relative flex-shrink-0">
-                              <div className="w-5 h-5 rounded-full bg-[#CCFF00] border-2 border-black flex items-center justify-center">
-                                <div className="w-2 h-2 rounded-full bg-black"></div>
-                              </div>
-                              {index === 0 && (
-                                <motion.div
-                                  className="absolute inset-0 rounded-full bg-[#CCFF00]"
-                                  animate={{ scale: [1, 1.6, 1], opacity: [0.4, 0, 0.4] }}
-                                  transition={{ duration: 2.2, repeat: Infinity }}
-                                />
-                              )}
-                            </div>
+                        <div className="space-y-3">
+                          {selectedOrder.operationHistory.map(
+                            (record, index) => (
+                              <motion.div
+                                key={index}
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: index * 0.08 }}
+                                className="flex gap-3 relative"
+                              >
+                                {/* 时间轴线 + 节点：dot保持霓虹色点缀，轴线变灰 */}
+                                {index <
+                                  selectedOrder.operationHistory!.length -
+                                    1 && (
+                                  <div className="absolute left-[9px] top-6 w-[2px] h-full bg-gradient-to-b from-gray-200 to-transparent"></div>
+                                )}
+                                <div className="relative flex-shrink-0">
+                                  <div className="w-5 h-5 rounded-full bg-[#CCFF00] border-2 border-black flex items-center justify-center">
+                                    <div className="w-2 h-2 rounded-full bg-black"></div>
+                                  </div>
+                                  {index === 0 && (
+                                    <motion.div
+                                      className="absolute inset-0 rounded-full bg-[#CCFF00]"
+                                      animate={{
+                                        scale: [1, 1.6, 1],
+                                        opacity: [0.4, 0, 0.4],
+                                      }}
+                                      transition={{
+                                        duration: 2.2,
+                                        repeat: Infinity,
+                                      }}
+                                    />
+                                  )}
+                                </div>
 
-                            {/* 内容卡：白灰底浅边（对齐截图小tag盒），保留硬投影阴影层 */}
-                            <div className="flex-1 pb-3">
-                              <div className="rounded-xl bg-gray-50 border border-gray-200 p-2.5 shadow-sm">
-                                <div className="flex items-start justify-between gap-2 mb-1">
-                                  <span className="text-[12px] font-black text-gray-950 leading-tight">{record.action}</span>
-                                  <span className="text-[9px] text-gray-500 font-mono whitespace-nowrap shrink-0">{record.time}</span>
+                                {/* 内容卡：白灰底浅边（对齐截图小tag盒），保留硬投影阴影层 */}
+                                <div className="flex-1 pb-3">
+                                  <div className="rounded-xl bg-gray-50 border border-gray-200 p-2.5 shadow-sm">
+                                    <div className="flex items-start justify-between gap-2 mb-1">
+                                      <span className="text-[12px] font-black text-gray-950 leading-tight">
+                                        {record.action}
+                                      </span>
+                                      <span className="text-[9px] text-gray-500 font-mono whitespace-nowrap shrink-0">
+                                        {record.time}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center flex-wrap gap-1.5 text-[10px] text-gray-500">
+                                      <span>操作人：</span>
+                                      <span className="inline-flex items-center rounded-full bg-[#F6FFE3] border border-[#CCFF00]/40 px-1.5 py-[1px] text-[#364e00] font-black leading-none">
+                                        {record.operator}
+                                      </span>
+                                    </div>
+                                  </div>
                                 </div>
-                                <div className="flex items-center flex-wrap gap-1.5 text-[10px] text-gray-500">
-                                  <span>操作人：</span>
-                                  <span className="inline-flex items-center rounded-full bg-[#F6FFE3] border border-[#CCFF00]/40 px-1.5 py-[1px] text-[#364e00] font-black leading-none">
-                                    {record.operator}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </motion.div>
-                        ))}
+                              </motion.div>
+                            ),
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
+                  )}
               </div>
 
               {/* ========== FUL 履约吸底操作栏（sticky bottom-0 滚动常驻） ==========
@@ -2585,104 +3487,149 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                    - z-20: 比内容区高，不被赛博朋克卡的绝对定位背景遮住
                    - top border + shadow: 视觉分割明确
               */}
-              {(
-                (selectedOrder.type === "sales" && selectedOrder.status === "awaiting-decision") ||
-                (selectedOrder.type === "procurement" && (selectedOrder.status === "confirmed" || selectedOrder.status === "in_transit" || selectedOrder.status === "arrived")) ||
-                (selectedOrder.type === "subordinate" && selectedOrder.status === "confirmed")
-              ) && (
+              {((selectedOrder.type === "sales" &&
+                selectedOrder.status === "awaiting-decision") ||
+                (selectedOrder.type === "procurement" &&
+                  (selectedOrder.status === "confirmed" ||
+                    selectedOrder.status === "in_transit" ||
+                    selectedOrder.status === "arrived")) ||
+                (selectedOrder.type === "subordinate" &&
+                  selectedOrder.status === "confirmed")) && (
                 <div className="sticky bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-gray-100 px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(0,0,0,0.08)]">
                   {/* 顶部提示条：对齐 QSD「推荐」同款胶囊语言 */}
                   <div className="mx-auto mb-2.5 flex items-center justify-center gap-1.5">
                     <div className="h-1 w-10 rounded-full bg-gray-200"></div>
-                    <span className="text-[9px] font-black text-gray-400 tracking-[0.15em] uppercase">Decision · 履约决策</span>
+                    <span className="text-[9px] font-black text-gray-400 tracking-[0.15em] uppercase">
+                      Decision · 履约决策
+                    </span>
                   </div>
 
                   {/* sales 待决策：3 并列 · QSD 三选一同款容器（圆角容器 + 推荐项黑底霓虹 + 硬投影） */}
-                  {selectedOrder.type === "sales" && selectedOrder.status === "awaiting-decision" && (
-                    <div className="flex rounded-2xl bg-gray-50 p-1.5 shadow-sm border border-gray-200 gap-1">
-                      {([
-                        { key: "从库存发货", primary: false, icon: "📦" },
-                        { key: "一件代发", primary: true, icon: "🚚" },
-                        { key: "汇总上级", primary: false, icon: "⬆️" },
-                      ] as const).map(({ key, primary, icon }) => (
-                        <button
-                          key={key}
-                          onClick={() => {
-                            setConfirmAction({
-                              title: key,
-                              message: `确认执行「${key}」？`,
-                              onConfirm: () => toast.success(`已选择${key}`)
-                            });
-                          }}
-                          className={`relative flex-1 rounded-xl px-1 py-3 text-[10.5px] font-black transition-all active:scale-[0.96] flex flex-col items-center gap-0.5 ${
-                            primary
-                              ? "bg-black text-[#CCFF00] shadow-[0_2px_0_#000]"
-                              : "text-gray-500 hover:bg-white"
-                          }`}
-                        >
-                          <span className="text-[13px] leading-none">{icon}</span>
-                          <span className="leading-none tracking-tight">{key}</span>
-                          {primary && (
-                            <span className="absolute -top-1.5 -right-1.5 rounded-full bg-[#CCFF00] border border-black px-1.5 py-[1px] text-[8px] font-black text-black leading-none">
-                              推荐
+                  {selectedOrder.type === "sales" &&
+                    selectedOrder.status === "awaiting-decision" && (
+                      <div className="flex rounded-2xl bg-gray-50 p-1.5 shadow-sm border border-gray-200 gap-1">
+                        {(
+                          [
+                            { key: "从库存发货", primary: false, icon: "📦" },
+                            { key: "一件代发", primary: true, icon: "🚚" },
+                            { key: "汇总上级", primary: false, icon: "⬆️" },
+                          ] as const
+                        ).map(({ key, primary, icon }) => (
+                          <button
+                            key={key}
+                            onClick={() => {
+                              setConfirmAction({
+                                title: key,
+                                message: `确认执行「${key}」？`,
+                                onConfirm: () => toast.success(`已选择${key}`),
+                              });
+                            }}
+                            className={`relative flex-1 rounded-xl px-1 py-3 text-[10.5px] font-black transition-all active:scale-[0.96] flex flex-col items-center gap-0.5 ${
+                              primary
+                                ? "bg-black text-[#CCFF00] shadow-[0_2px_0_#000]"
+                                : "text-gray-500 hover:bg-white"
+                            }`}
+                          >
+                            <span className="text-[13px] leading-none">
+                              {icon}
                             </span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                            <span className="leading-none tracking-tight">
+                              {key}
+                            </span>
+                            {primary && (
+                              <span className="absolute -top-1.5 -right-1.5 rounded-full bg-[#CCFF00] border border-black px-1.5 py-[1px] text-[8px] font-black text-black leading-none">
+                                推荐
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
                   {/* procurement 状态：2 并列 · 同款容器（左次操作白边 / 右主操作黑底霓虹 + 硬投影） */}
-                  {selectedOrder.type === "procurement" && (selectedOrder.status === "confirmed" || selectedOrder.status === "in_transit" || selectedOrder.status === "arrived") && (
-                    <div className="flex rounded-2xl bg-gray-50 p-1.5 shadow-sm border border-gray-200 gap-1">
-                      <button
-                        onClick={() => {
-                          setLogisticsOrderId(selectedOrder.id);
-                          setShowLogistics(true);
-                        }}
-                        className="flex-1 rounded-xl px-1 py-3 text-[10.5px] font-black text-gray-500 hover:bg-white active:scale-[0.96] transition-all flex flex-col items-center gap-0.5"
-                      >
-                        <span className="text-[13px] leading-none">📍</span>
-                        <span className="leading-none tracking-tight">查看物流</span>
-                      </button>
-                      <button
-                        onClick={() => toast.success(selectedOrder.status === "arrived" ? "已确认入库" : "已提醒供应商发货")}
-                        className="relative flex-1 rounded-xl px-1 py-3 text-[10.5px] font-black bg-black text-[#CCFF00] shadow-[0_2px_0_#000] active:scale-[0.96] transition-all flex flex-col items-center gap-0.5"
-                      >
-                        <span className="text-[13px] leading-none">
-                          {selectedOrder.status === "arrived" ? "✅" : "📣"}
-                        </span>
-                        <span className="leading-none tracking-tight">
-                          {selectedOrder.status === "arrived" ? "确认入库" : "催发货"}
-                        </span>
-                      </button>
-                    </div>
-                  )}
+                  {selectedOrder.type === "procurement" &&
+                    !selectedOrder.completed &&
+                    (selectedOrder.status === "confirmed" ||
+                      selectedOrder.status === "in_transit" ||
+                      selectedOrder.status === "arrived") && (
+                      <div className="flex rounded-2xl bg-gray-50 p-1.5 shadow-sm border border-gray-200 gap-1">
+                        <button
+                          onClick={() => {
+                            setLogisticsOrderId(selectedOrder.id);
+                            setShowLogistics(true);
+                          }}
+                          className="flex-1 rounded-xl px-1 py-3 text-[10.5px] font-black text-gray-500 hover:bg-white active:scale-[0.96] transition-all flex flex-col items-center gap-0.5"
+                        >
+                          <span className="text-[13px] leading-none">📍</span>
+                          <span className="leading-none tracking-tight">
+                            查看物流
+                          </span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (selectedOrder.status === "arrived") {
+                              onConfirmProcurementCompletion?.(selectedOrder);
+                              setShowOrderDetail(false);
+                              return;
+                            }
+                            if (selectedOrder.status === "in_transit") {
+                              onConfirmProcurementArrival?.(selectedOrder);
+                              setShowOrderDetail(false);
+                              return;
+                            }
+                            toast.success("已提醒供应商发货");
+                          }}
+                          className="relative flex-1 rounded-xl px-1 py-3 text-[10.5px] font-black bg-black text-[#CCFF00] shadow-[0_2px_0_#000] active:scale-[0.96] transition-all flex flex-col items-center gap-0.5"
+                        >
+                          <span className="text-[13px] leading-none">
+                            {selectedOrder.status === "arrived"
+                              ? "✅"
+                              : selectedOrder.status === "in_transit"
+                                ? "📦"
+                                : "📣"}
+                          </span>
+                          <span className="leading-none tracking-tight">
+                            {selectedOrder.status === "arrived"
+                              ? selectedOrder.procurementMode === "dropship"
+                                ? "确认供应商直发"
+                                : "确认入库"
+                              : selectedOrder.status === "in_transit"
+                                ? "确认实际到货"
+                                : "催发货"}
+                          </span>
+                        </button>
+                      </div>
+                    )}
 
                   {/* subordinate 已确认：4 并列 2×2 · 同款圆角容器组 + 「云仓/一件代发」做强操作 */}
-                  {selectedOrder.type === "subordinate" && selectedOrder.status === "confirmed" && (
-                    <div className="grid grid-cols-2 gap-2">
-                      {([
-                        { key: "云仓发货", primary: true, icon: "☁️" },
-                        { key: "实体仓发货", primary: false, icon: "🏢" },
-                        { key: "一件代发", primary: true, icon: "🚚" },
-                        { key: "递交上级", primary: false, icon: "⬆️" },
-                      ] as const).map(({ key, primary, icon }) => (
-                        <button
-                          key={key}
-                          onClick={() => toast.success(`已选择${key}`)}
-                          className={`rounded-xl h-12 text-[11px] font-black active:scale-[0.96] transition-all flex items-center justify-center gap-1 ${
-                            primary
-                              ? "bg-black text-[#CCFF00] shadow-[0_2px_0_#000]"
-                              : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
-                          }`}
-                        >
-                          <span className="text-[13px] leading-none">{icon}</span>
-                          {key}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  {selectedOrder.type === "subordinate" &&
+                    selectedOrder.status === "confirmed" && (
+                      <div className="grid grid-cols-2 gap-2">
+                        {(
+                          [
+                            { key: "云仓发货", primary: true, icon: "☁️" },
+                            { key: "实体仓发货", primary: false, icon: "🏢" },
+                            { key: "一件代发", primary: true, icon: "🚚" },
+                            { key: "递交上级", primary: false, icon: "⬆️" },
+                          ] as const
+                        ).map(({ key, primary, icon }) => (
+                          <button
+                            key={key}
+                            onClick={() => toast.success(`已选择${key}`)}
+                            className={`rounded-xl h-12 text-[11px] font-black active:scale-[0.96] transition-all flex items-center justify-center gap-1 ${
+                              primary
+                                ? "bg-black text-[#CCFF00] shadow-[0_2px_0_#000]"
+                                : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
+                            }`}
+                          >
+                            <span className="text-[13px] leading-none">
+                              {icon}
+                            </span>
+                            {key}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                 </div>
               )}
             </motion.div>
@@ -2710,8 +3657,12 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
             >
               <div className="sticky top-0 bg-white border-b border-gray-100 p-4 flex items-center justify-between z-10">
                 <div>
-                  <h3 className="text-base font-black text-gray-900">物流详情</h3>
-                  <p className="text-xs text-gray-500 font-medium mt-0.5">订单号：{logisticsOrderId}</p>
+                  <h3 className="text-base font-black text-gray-900">
+                    物流详情
+                  </h3>
+                  <p className="text-xs text-gray-500 font-medium mt-0.5">
+                    订单号：{logisticsOrderId}
+                  </p>
                 </div>
                 <button
                   onClick={() => setShowLogistics(false)}
@@ -2731,36 +3682,71 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       <span className="text-sm font-bold">顺丰速运</span>
                     </div>
                     <p className="text-2xl font-black mb-1">SF1234567890</p>
-                    <p className="text-xs text-white/80 font-medium">运单号（点击复制）</p>
+                    <p className="text-xs text-white/80 font-medium">
+                      运单号（点击复制）
+                    </p>
                   </div>
                 </div>
 
                 {/* 物流轨迹 */}
                 <div className="bg-white rounded-xl p-4 border border-gray-200">
-                  <h4 className="text-sm font-bold text-gray-900 mb-4">物流轨迹</h4>
+                  <h4 className="text-sm font-bold text-gray-900 mb-4">
+                    物流轨迹
+                  </h4>
 
                   <div className="space-y-4">
                     {[
-                      { time: "2026-04-03 15:30", status: "已送达", desc: "您的快件已签收，感谢使用顺丰速运", active: true },
-                      { time: "2026-04-03 09:15", status: "派送中", desc: "快件正在派送中，快递员：张师傅 13800138000", active: false },
-                      { time: "2026-04-03 06:20", status: "运输中", desc: "快件到达【广州天河中转场】", active: false },
-                      { time: "2026-04-02 22:45", status: "运输中", desc: "快件离开【深圳龙岗集散中心】", active: false },
-                      { time: "2026-04-02 18:30", status: "已揽收", desc: "快件已由【深圳龙岗营业点】揽收", active: false },
+                      {
+                        time: "2026-04-03 15:30",
+                        status: "已送达",
+                        desc: "您的快件已签收，感谢使用顺丰速运",
+                        active: true,
+                      },
+                      {
+                        time: "2026-04-03 09:15",
+                        status: "派送中",
+                        desc: "快件正在派送中，快递员：张师傅 13800138000",
+                        active: false,
+                      },
+                      {
+                        time: "2026-04-03 06:20",
+                        status: "运输中",
+                        desc: "快件到达【广州天河中转场】",
+                        active: false,
+                      },
+                      {
+                        time: "2026-04-02 22:45",
+                        status: "运输中",
+                        desc: "快件离开【深圳龙岗集散中心】",
+                        active: false,
+                      },
+                      {
+                        time: "2026-04-02 18:30",
+                        status: "已揽收",
+                        desc: "快件已由【深圳龙岗营业点】揽收",
+                        active: false,
+                      },
                     ].map((item, idx) => (
                       <div key={idx} className="flex gap-3">
                         <div className="flex flex-col items-center">
-                          <div className={`w-3 h-3 rounded-full ${
-                            item.active
-                              ? "bg-gradient-to-br from-[#CCFF00] to-[#B8E600] shadow-[0_0_10px_rgba(204,255,0,0.5)]"
-                              : "bg-gray-300"
-                          }`}></div>
+                          <div
+                            className={`w-3 h-3 rounded-full ${
+                              item.active
+                                ? "bg-gradient-to-br from-[#CCFF00] to-[#B8E600] shadow-[0_0_10px_rgba(204,255,0,0.5)]"
+                                : "bg-gray-300"
+                            }`}
+                          ></div>
                           {idx < 4 && (
-                            <div className={`w-0.5 h-full mt-1 ${item.active ? "bg-[#CCFF00]" : "bg-gray-200"}`}></div>
+                            <div
+                              className={`w-0.5 h-full mt-1 ${item.active ? "bg-[#CCFF00]" : "bg-gray-200"}`}
+                            ></div>
                           )}
                         </div>
                         <div className="flex-1 pb-4">
                           <div className="flex items-center gap-2 mb-1">
-                            <span className={`text-sm font-bold ${item.active ? "text-black" : "text-gray-700"}`}>
+                            <span
+                              className={`text-sm font-bold ${item.active ? "text-black" : "text-gray-700"}`}
+                            >
                               {item.status}
                             </span>
                             {item.active && (
@@ -2769,8 +3755,12 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-gray-600 mb-1">{item.desc}</p>
-                          <p className="text-[10px] text-gray-400 font-medium">{item.time}</p>
+                          <p className="text-xs text-gray-600 mb-1">
+                            {item.desc}
+                          </p>
+                          <p className="text-[10px] text-gray-400 font-medium">
+                            {item.time}
+                          </p>
                         </div>
                       </div>
                     ))}
@@ -2821,7 +3811,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               className="bg-white rounded-t-3xl w-full max-h-[85vh] overflow-y-auto"
             >
               <div className="sticky top-0 bg-white border-b border-gray-100 p-4 flex items-center justify-between z-10">
-                <h3 className="text-base font-black text-gray-900">导出订单数据</h3>
+                <h3 className="text-base font-black text-gray-900">
+                  导出订单数据
+                </h3>
                 <button
                   onClick={() => setShowExportOptions(false)}
                   className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200"
@@ -2833,55 +3825,80 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               <div className="p-4 space-y-4 bg-gray-50">
                 {/* 导出范围 */}
                 <div className="bg-white rounded-xl p-4 border border-gray-200">
-                  <h4 className="text-sm font-bold text-gray-900 mb-3">导出范围</h4>
+                  <h4 className="text-sm font-bold text-gray-900 mb-3">
+                    导出范围
+                  </h4>
                   <div className="space-y-2">
                     <button
                       onClick={() => {
-                        toast.success(`已导出当前筛选的 ${allOrders.length} 个订单`);
+                        toast.success(
+                          `已导出当前筛选的 ${allOrders.length} 个订单`,
+                        );
                         setShowExportOptions(false);
                       }}
                       className="w-full p-3 rounded-lg border-2 border-gray-200 hover:border-black hover:bg-gray-50 text-left"
                     >
-                      <p className="text-sm font-bold text-gray-900">当前筛选结果</p>
-                      <p className="text-xs text-gray-500 mt-1">导出 {allOrders.length} 个订单</p>
+                      <p className="text-sm font-bold text-gray-900">
+                        当前筛选结果
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        导出 {allOrders.length} 个订单
+                      </p>
                     </button>
                     {batchMode && selectedOrders.length > 0 && (
                       <button
                         onClick={() => {
-                          toast.success(`已导出选中的 ${selectedOrders.length} 个订单`);
+                          toast.success(
+                            `已导出选中的 ${selectedOrders.length} 个订单`,
+                          );
                           setShowExportOptions(false);
                           setSelectedOrders([]);
                         }}
                         className="w-full p-3 rounded-lg border-2 border-black bg-black text-white"
                       >
                         <p className="text-sm font-bold">已选订单</p>
-                        <p className="text-xs text-gray-400 mt-1">导出 {selectedOrders.length} 个订单</p>
+                        <p className="text-xs text-gray-400 mt-1">
+                          导出 {selectedOrders.length} 个订单
+                        </p>
                       </button>
                     )}
                     <button
                       onClick={() => {
-                        const total = procurementOrders.length + salesOrders.length + subordinateOrders.length;
+                        const total =
+                          procurementOrders.length +
+                          salesOrders.length +
+                          subordinateOrders.length;
                         toast.success(`已导出全部 ${total} 个订单`);
                         setShowExportOptions(false);
                       }}
                       className="w-full p-3 rounded-lg border-2 border-gray-200 hover:border-black hover:bg-gray-50 text-left"
                     >
-                      <p className="text-sm font-bold text-gray-900">全部订单</p>
-                      <p className="text-xs text-gray-500 mt-1">导出 {procurementOrders.length + salesOrders.length + subordinateOrders.length} 个订单</p>
+                      <p className="text-sm font-bold text-gray-900">
+                        全部订单
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        导出{" "}
+                        {procurementOrders.length +
+                          salesOrders.length +
+                          subordinateOrders.length}{" "}
+                        个订单
+                      </p>
                     </button>
                   </div>
                 </div>
 
                 {/* 导出格式 */}
                 <div className="bg-white rounded-xl p-4 border border-gray-200">
-                  <h4 className="text-sm font-bold text-gray-900 mb-3">导出格式</h4>
+                  <h4 className="text-sm font-bold text-gray-900 mb-3">
+                    导出格式
+                  </h4>
                   <div className="grid grid-cols-2 gap-3">
                     {[
                       { format: "Excel", desc: ".xlsx 表格", icon: "📊" },
                       { format: "CSV", desc: ".csv 文件", icon: "📄" },
                       { format: "PDF", desc: ".pdf 文档", icon: "📋" },
                       { format: "JSON", desc: ".json 数据", icon: "💾" },
-                    ].map(item => (
+                    ].map((item) => (
                       <button
                         key={item.format}
                         onClick={() => {
@@ -2894,7 +3911,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                         className="p-3 rounded-lg border-2 border-gray-200 hover:border-black hover:bg-gray-50 text-left"
                       >
                         <p className="text-xl mb-1">{item.icon}</p>
-                        <p className="text-sm font-bold text-gray-900">{item.format}</p>
+                        <p className="text-sm font-bold text-gray-900">
+                          {item.format}
+                        </p>
                         <p className="text-xs text-gray-500">{item.desc}</p>
                       </button>
                     ))}
@@ -2903,7 +3922,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
 
                 {/* 导出内容选项 */}
                 <div className="bg-white rounded-xl p-4 border border-gray-200">
-                  <h4 className="text-sm font-bold text-gray-900 mb-3">包含内容</h4>
+                  <h4 className="text-sm font-bold text-gray-900 mb-3">
+                    包含内容
+                  </h4>
                   <div className="space-y-2">
                     {[
                       { label: "订单基本信息", checked: true },
@@ -2913,13 +3934,18 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       { label: "订单备注", checked: false },
                       { label: "关联订单", checked: false },
                     ].map((item, idx) => (
-                      <label key={idx} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer">
+                      <label
+                        key={idx}
+                        className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer"
+                      >
                         <input
                           type="checkbox"
                           defaultChecked={item.checked}
                           className="w-4 h-4 rounded border-gray-300"
                         />
-                        <span className="text-sm text-gray-700">{item.label}</span>
+                        <span className="text-sm text-gray-700">
+                          {item.label}
+                        </span>
                       </label>
                     ))}
                   </div>
@@ -2969,7 +3995,11 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
               <div className="p-2">
                 {[
                   {
-                    icon: <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />,
+                    icon: (
+                      <RefreshCw
+                        className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`}
+                      />
+                    ),
                     label: "刷新数据",
                     desc: "重新加载订单",
                     action: () => {
@@ -2980,7 +4010,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                         setIsRefreshing(false);
                         toast.success("刷新成功！");
                       }, 1500);
-                    }
+                    },
                   },
                   {
                     icon: <BarChart3 className="w-4 h-4" />,
@@ -2989,7 +4019,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                     action: () => {
                       setShowStats(true);
                       setShowQuickActions(false);
-                    }
+                    },
                   },
                   {
                     icon: <DollarSign className="w-4 h-4" />,
@@ -2998,7 +4028,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                     action: () => {
                       setShowExportOptions(true);
                       setShowQuickActions(false);
-                    }
+                    },
                   },
                   {
                     icon: <AlertCircle className="w-4 h-4" />,
@@ -3008,7 +4038,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       setFilterStatus("pending");
                       toast.info("已切换到待处理订单");
                       setShowQuickActions(false);
-                    }
+                    },
                   },
                   {
                     icon: <Clock className="w-4 h-4" />,
@@ -3018,7 +4048,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       setDateRange("today");
                       toast.info("已切换到今日订单");
                       setShowQuickActions(false);
-                    }
+                    },
                   },
                   {
                     icon: <CheckCircle2 className="w-4 h-4" />,
@@ -3028,7 +4058,7 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       setBatchMode(true);
                       toast.info("已开启批量模式");
                       setShowQuickActions(false);
-                    }
+                    },
                   },
                 ].map((item, idx) => (
                   <button
@@ -3040,7 +4070,9 @@ export function MyOrdersTab({ procurementOrders, salesOrders, subordinateOrders,
                       {item.icon}
                     </div>
                     <div className="flex-1">
-                      <p className="text-sm font-bold text-gray-900">{item.label}</p>
+                      <p className="text-sm font-bold text-gray-900">
+                        {item.label}
+                      </p>
                       <p className="text-xs text-gray-500">{item.desc}</p>
                     </div>
                   </button>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>订单关系链路三个方案</title>
+</head>
+<body>
+<style>
+  .intro { margin-bottom: 22px; }
+  .intro strong { color: #ccff00; }
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+  .card { min-width: 0; cursor: pointer; overflow: hidden; border: 1px solid #dce1e8; }
+  .card:hover { border-color: #9ccb00; }
+  .card-image { background: #101216; padding: 12px; min-height: 440px; }
+  .phone { width: 100%; max-width: 250px; min-height: 410px; margin: 0 auto; background: #07090c; border: 7px solid #000; border-radius: 24px; color: #f7f8f9; overflow: hidden; font-family: Inter, system-ui, sans-serif; box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+  .p-top { padding: 12px 13px 9px; border-bottom: 1px solid rgba(255,255,255,.12); }
+  .p-title { font-weight: 800; font-size: 14px; display: flex; justify-content: space-between; align-items:center; }
+  .p-sub { color:#959da8; font-size:9px; margin-top:4px; }
+  .p-status { background: linear-gradient(135deg,#3a4615,#141a0b); color:#ccff00; padding:8px 13px; font-size:10px; font-weight:700; }
+  .p-card { margin: 9px; padding: 10px; border-radius: 12px; background: #161a20; border:1px solid #2a3039; }
+  .order-line { display:flex; justify-content:space-between; align-items:center; font-size:9px; font-weight:800; color:#fff; }
+  .order-line time { color:#aab2be; font-weight:600; }
+  .person { display:flex; align-items:center; gap:7px; padding:9px 0; border-bottom:1px solid #272d35; }
+  .avatar { width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,#6f7987,#242a31); position:relative; flex:none; }
+  .level { position:absolute; right:-5px; bottom:-3px; color:#0b0c0e; background:#ccff00; border:1px solid #efff9e; font-size:7px; border-radius:7px; padding:1px 3px; font-weight:900; }
+  .name {font-size:10px; font-weight:800;}.role {font-size:8px;color:#a7b0ba;margin-top:2px}.amount { margin-left:auto; font-weight:900; font-size:12px; }
+  .prod { display:flex; gap:7px; margin-top:9px; align-items:center; }.prodimg {width:33px;height:33px;border-radius:7px;background:linear-gradient(135deg,#c8ced5,#4c5660)}.prodtext {font-size:9px;font-weight:700;line-height:1.4}.prodtext span {display:block;color:#9ba5b2;font-size:8px;margin-top:2px}
+  .flow { display:flex; align-items:center; gap:3px; margin-top:10px; overflow:hidden; }.node { min-width: 36px; text-align:center; border-radius:5px; background:#232934; padding:5px 3px; color:#b9c2cd; font-size:7px; line-height:1.25; }.node.active {color:#101307;background:#ccff00;font-weight:900}.arrow {color:#7d8794;font-size:10px}.bottom {margin-top:10px;display:flex;justify-content:space-between;align-items:center}.badge {font-size:8px;color:#c8ff39;font-weight:800}.action {border:none;border-radius:8px;background:#ccff00;color:#101209;font-weight:900;font-size:9px;padding:6px 8px}
+  .tree { margin-top:9px;border-left:1px solid #4f5b67;padding-left:8px; }.tree-row {display:flex; align-items:center; gap:6px;font-size:8px;margin:7px 0;position:relative}.tree-row:before{content:'';width:6px;height:1px;background:#4f5b67;position:absolute;left:-8px}.mini-av{width:15px;height:15px;border-radius:50%;background:#596470;position:relative}.mini-level{position:absolute;right:-5px;bottom:-3px;font-size:5px;background:#ccff00;color:#111;padding:0 2px;border-radius:3px;font-weight:900}.tree-row b{font-size:8px}.tree-row em{font-style:normal;color:#9ca6b0;margin-left:auto}.summary {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px}.metric{background:#161a20;border:1px solid #2b313a;border-radius:8px;padding:7px;font-size:8px;color:#aab2bd}.metric strong{color:#fff;font-size:12px;display:block;margin-top:3px}
+  .note { margin-top: 17px; padding: 14px 16px; background: #f5f7f9; border-left: 3px solid #ccff00; font-size: 14px; line-height: 1.65; }
+  .note b {color:#111827} .card-body h3{font-size:17px}.card-body p{line-height:1.55}
+  @media (max-width:900px){.cards{grid-template-columns:1fr}.card-image{min-height:auto}.phone{max-width:310px}}
+</style>
+<h2>订单卡片重构：三个关系链路方案</h2>
+<p class="subtitle">保留现有 aiopc-app 的黑色底、荧光绿主操作与状态色；只调整订单信息结构。已把“下单时间 + 订单号同一行”“微信头像 + 微信名 + 会员等级”“逐级汇总关系”放入每个方案。</p>
+<div class="intro"><strong>参考逻辑拆解：</strong>图 2 的“待发货 / 已发货 / 已取消 / 下级汇总 / 已汇总上级”状态模型；图 3 的“我的进货单 → 出货订单”分层与详情链路；图 4 的“待发货状态 + 收货与明细 + 提交上级”审核动作。图 1 作为列表页信息密度和快捷处理结构的参考。</div>
+<div class="cards">
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="phone">
+      <div class="p-top"><div class="p-title">订单管理 <span style="color:#ccff00">•••</span></div><div class="p-sub">渠道订单 · 待发货</div></div><div class="p-status">● 待发货　当前处理人：李老板</div>
+      <div class="p-card"><div class="order-line"><span>A20260901012</span><time>下单 09/01 10:12</time></div><div class="person"><div class="avatar"><span class="level">V3</span></div><div><div class="name">李老板 · 直营进货</div><div class="role">微信下单人 · 直属代理</div></div><div class="amount">¥3,100</div></div><div class="prod"><div class="prodimg"></div><div class="prodtext">维生素B族复合片<span>10件 · 平台直送</span></div></div><div class="flow"><div class="node active">李老板<br>下单</div><div class="arrow">›</div><div class="node">我<br>审核</div><div class="arrow">›</div><div class="node">平台<br>发货</div></div><div class="bottom"><span class="badge">一级关系 · 直接订单</span><button class="action">确认订单</button></div></div>
+    </div></div>
+    <div class="card-body"><h3>方案 A｜订单内嵌短链路</h3><p>每张订单只显示当前订单人与“我”的三节点关系；适合以高频处理、快速确认发货为主的列表。</p><div class="pros-cons"><div class="pros"><h4>优势</h4><ul><li>下单时间与订单号在首行，扫描最快</li><li>关系不占空间，直接单与汇总单一眼分开</li></ul></div><div class="cons"><h4>限制</h4><ul><li>多级来源需点击详情查看完整链路</li></ul></div></div></div>
+  </div>
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="phone">
+      <div class="p-top"><div class="p-title">订单管理 <span style="color:#ccff00">•••</span></div><div class="p-sub">团队订单 · 下级汇总</div></div><div class="p-status">◌ 已汇总上级　等待审核</div>
+      <div class="p-card"><div class="order-line"><span>A20260901013</span><time>下单 09/01 11:35</time></div><div class="person"><div class="avatar"><span class="level">V5</span></div><div><div class="name">王经理 · 团队汇总单</div><div class="role">微信下单人 · 团队长</div></div><div class="amount">¥3,560</div></div><div class="tree"><div class="tree-row"><div class="mini-av"><span class="mini-level">V1</span></div><b>小雨</b><span>→</span><span>孙倩</span><em>¥1,280</em></div><div class="tree-row"><div class="mini-av"><span class="mini-level">V2</span></div><b>阿泽</b><span>→</span><span>孙倩</span><em>¥1,120</em></div><div class="tree-row"><div class="mini-av"><span class="mini-level">V3</span></div><b>小北</b><span>→</span><span>孙倩</span><em>¥1,160</em></div></div><div class="bottom"><span class="badge">3笔下级订单已聚合</span><button class="action">审核汇总</button></div></div>
+    </div></div>
+    <div class="card-body"><h3>方案 B｜订单内展开汇总树</h3><p>将一级级汇总过程直接放在订单卡中：下单人作为汇总节点，展示 2–3 条下级来源和金额。</p><div class="pros-cons"><div class="pros"><h4>优势</h4><ul><li>最贴近图 2、图 3 的“下级汇总—提交上级”逻辑</li><li>审核前能看清来源、层级与汇总金额</li></ul></div><div class="cons"><h4>限制</h4><ul><li>卡片高度更大，订单密集时滚动更多</li></ul></div></div></div>
+  </div>
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="phone">
+      <div class="p-top"><div class="p-title">订单管理 <span style="color:#ccff00">•••</span></div><div class="p-sub">团队订单 · 聚合视图</div></div><div class="p-status">◌ 待审核　已接收下级汇总</div>
+      <div class="p-card"><div class="order-line"><span>A20260901014</span><time>下单 09/01 09:20</time></div><div class="person"><div class="avatar"><span class="level">V4</span></div><div><div class="name">赵总 · 关系链 3 级</div><div class="role">微信下单人 · 团队管理者</div></div><div class="amount">¥1,550</div></div></div>
+      <div class="summary"><div class="metric">下级订单<strong>6 笔</strong></div><div class="metric">参与会员<strong>4 人</strong></div><div class="metric">汇总层级<strong>3 级</strong></div><div class="metric">待我审核<strong>¥1,550</strong></div></div>
+      <div class="p-card"><div class="prod"><div class="prodimg"></div><div class="prodtext">万益蓝莓纯 EPA 鱼油<span>共 18件 · 明细可展开</span></div></div><div class="flow"><div class="node">下级<br>订单</div><div class="arrow">›</div><div class="node active">赵总<br>汇总</div><div class="arrow">›</div><div class="node">我<br>审核</div><div class="arrow">›</div><div class="node">平台<br>履约</div></div><div class="bottom"><span class="badge">查看 6 笔来源明细</span><button class="action">进入审核</button></div></div>
+    </div></div>
+    <div class="card-body"><h3>方案 C｜汇总主卡 + 关系摘要</h3><p>列表只呈现汇总单与可量化的链路摘要；完整树移入详情抽屉，保持大订单量下的扫描效率。</p><div class="pros-cons"><div class="pros"><h4>优势</h4><ul><li>信息密度和可读性最平衡</li><li>适合多级汇总、多人多单的大规模团队</li></ul></div><div class="cons"><h4>限制</h4><ul><li>来源人和每笔下级单需进入详情展开</li></ul></div></div></div>
+  </div>
+</div>
+<div class="note"><b>统一字段规则：</b>订单号与下单时间固定首行；头像右下角展示会员等级；微信名是主要身份，角色 / 与当前用户的关系置于次行；订单状态采用“待处理、待发货、已发货、已取消、下级汇总、已汇总上级”；只有汇总单显示关系链。<br><b>我的建议：</b>选 <b>方案 C</b> 做主列表，既保留图 2–4 的汇总与审核业务逻辑，也避免方案 B 在订单量增大后卡片过高；在详情中再使用方案 B 的完整关系树。</div>
+<script>
+  function toggleSelect(card) {
+    document.querySelectorAll('.card').forEach((item) => item.classList.remove('selected'));
+    card.classList.add('selected');
+  }
+</script>
+</body>
+</html>

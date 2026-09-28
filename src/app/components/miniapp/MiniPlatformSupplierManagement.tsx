@@ -180,6 +180,62 @@ const suppliers = [
 type SupplierRecord = (typeof suppliers)[number];
 type SupplierSheetType = "detail" | "wechat" | "corpWechat" | "group" | "audit" | "relation" | "progress";
 
+const referralProfileByName: Record<
+  string,
+  { beneficiaryId: string; role: string; reviewStatus: string; effectiveAt: string; status: string }
+> = {
+  李明: {
+    beneficiaryId: "BEN-G5-011",
+    role: "G5 供应商推荐专员",
+    reviewStatus: "待平台审核",
+    effectiveAt: "审核通过后生效",
+    status: "待生效",
+  },
+  陈立: {
+    beneficiaryId: "BEN-G4-018",
+    role: "G4 供应商推荐经理",
+    reviewStatus: "待平台审核",
+    effectiveAt: "审核通过后生效",
+    status: "待生效",
+  },
+  赵敏: {
+    beneficiaryId: "BEN-G4-021",
+    role: "G4 供应商推荐经理",
+    reviewStatus: "平台审核通过",
+    effectiveAt: "2026/05/18 09:30",
+    status: "生效中",
+  },
+  周杰: {
+    beneficiaryId: "BEN-G5-032",
+    role: "G5 供应商推荐专员",
+    reviewStatus: "审核已退回",
+    effectiveAt: "未生效",
+    status: "已失效",
+  },
+  平台风控: {
+    beneficiaryId: "SYSTEM-RISK",
+    role: "平台风控处理",
+    reviewStatus: "风控拦截",
+    effectiveAt: "不产生推荐佣金",
+    status: "已冻结",
+  },
+};
+
+const getSupplierReferralSnapshot = (supplier: SupplierRecord) => {
+  const profile = referralProfileByName[supplier.referrerName] ?? {
+    beneficiaryId: "待绑定",
+    role: "待确认",
+    reviewStatus: "待审核",
+    effectiveAt: "审核通过后生效",
+    status: "待生效",
+  };
+  return {
+    ...profile,
+    relationId: `SRR-${supplier.id}`,
+    beneficiaryName: supplier.referrerName,
+  };
+};
+
 const statusTabs = [
   { id: "all", label: "全部供应商", count: 156 },
   { id: "pending", label: "待审核", count: 12 },
@@ -451,12 +507,12 @@ export function MiniPlatformSupplierManagement({ onNavigate, onReviewModeChange 
 
   const getRelationNodes = (supplier: SupplierRecord) => [
     {
-      label: "推荐人",
-      name: supplier.referrerName,
-      id: supplier.referrerId,
+      label: "推荐收益归属",
+      name: getSupplierReferralSnapshot(supplier).beneficiaryName,
+      id: getSupplierReferralSnapshot(supplier).relationId,
       avatar: supplier.referrerAvatar,
       tone: "text-purple-700",
-      desc: "绑定邀请关系，负责首轮沟通与资料提醒",
+      desc: `${getSupplierReferralSnapshot(supplier).role} · ${getSupplierReferralSnapshot(supplier).status}`,
     },
     {
       label: "申请人",
@@ -1963,6 +2019,7 @@ export function MiniPlatformSupplierManagement({ onNavigate, onReviewModeChange 
     const relationNodes = getRelationNodes(supplier);
     const auditNodes = getAuditNodes(supplier);
     const auditTone = getSupplierAuditTone(supplier);
+    const referralSnapshot = getSupplierReferralSnapshot(supplier);
     const titleMap: Record<SupplierSheetType, { title: string; subtitle: string }> = {
       detail: { title: "供应商详情", subtitle: "PC端供应商资料、供品、关系链与审核同步" },
       wechat: { title: "微信添加", subtitle: "AI监测微信状态与添加记录" },
@@ -2079,17 +2136,18 @@ export function MiniPlatformSupplierManagement({ onNavigate, onReviewModeChange 
                   className="w-full bg-purple-50 border border-purple-100 rounded-[16px] p-3 text-left"
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-sm font-black text-black">推荐关系链</h4>
+                    <h4 className="text-sm font-black text-black">供应商推荐归属</h4>
                     <ChevronRight className="w-4 h-4 text-gray-300" />
                   </div>
-                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                    {relationNodes.map((node) => (
-                      <div key={node.label} className="flex items-center gap-1.5 min-w-[120px]">
-                        <img src={node.avatar} alt={node.name} className="w-8 h-8 rounded-full object-cover border-2 border-white" />
-                        <div className="min-w-0">
-                          <div className={`text-[11px] font-black truncate ${node.tone}`}>{node.label} {node.name}</div>
-                          <div className="text-[9px] text-gray-500 font-bold truncate">{node.id}</div>
-                        </div>
+                  <div className="grid grid-cols-3 gap-1.5 text-center">
+                    {[
+                      ["关系编号", referralSnapshot.relationId],
+                      ["推荐角色", referralSnapshot.role],
+                      ["当前状态", referralSnapshot.status],
+                    ].map(([label, value]) => (
+                      <div key={label} className="rounded-[10px] bg-white px-1.5 py-2">
+                        <div className="text-[8px] font-bold text-gray-400">{label}</div>
+                        <div className="mt-1 truncate text-[9px] font-black text-gray-900">{value}</div>
                       </div>
                     ))}
                   </div>
@@ -2265,6 +2323,25 @@ export function MiniPlatformSupplierManagement({ onNavigate, onReviewModeChange 
 
             {type === "relation" && (
               <div className="space-y-2">
+                <div className="rounded-[16px] border border-[#D7FF4A] bg-[#FAFFF0] p-3">
+                  <div className="text-[11px] font-black text-gray-950">推荐关系快照</div>
+                  <div className="mt-2 space-y-1.5">
+                    {[
+                      ["关系编号", referralSnapshot.relationId],
+                      ["收益归属人", referralSnapshot.beneficiaryName],
+                      ["收益主体 ID", referralSnapshot.beneficiaryId],
+                      ["G1-G5 角色", referralSnapshot.role],
+                      ["审核状态", referralSnapshot.reviewStatus],
+                      ["生效时间", referralSnapshot.effectiveAt],
+                      ["关系状态", referralSnapshot.status],
+                    ].map(([label, value]) => (
+                      <div key={label} className="flex items-center justify-between gap-3 border-b border-[#D7FF4A]/70 pb-1.5 last:border-b-0 last:pb-0">
+                        <span className="text-[9px] font-bold text-[#557400]">{label}</span>
+                        <span className="max-w-[62%] truncate text-right text-[10px] font-black text-gray-900">{value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
                 {relationNodes.map((node, index) => (
                   <div key={node.label} className="bg-purple-50 border border-purple-100 rounded-[16px] p-3 flex items-center gap-2">
                     <span className="w-6 h-6 rounded-full bg-white text-purple-700 text-[10px] font-black flex items-center justify-center shrink-0">{index + 1}</span>

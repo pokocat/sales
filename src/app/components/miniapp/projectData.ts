@@ -94,9 +94,52 @@ export interface AgentProject {
   projectId: string;
   status: 'approved' | 'pending' | 'rejected';
   joinDate: string;
-  myChannels: string[]; // 我擅长的渠道（项目范围内）
-  selectedCount: number; // 已选商品数
+  myChannels: string[];
+  selectedCount: number;
 }
+
+export type ProjectMiniAppTab = 'home' | 'catalog' | 'orders' | 'profile';
+
+export interface ProjectMiniAppConfig {
+  projectId: string;
+  name: string;
+  primaryColor: string;
+  accentColor: string;
+  homeTitle: string;
+  homeSubtitle: string;
+  tabs: Array<{ id: ProjectMiniAppTab; label: string }>;
+  homeModule: 'retail' | 'generic';
+  enabled: boolean;
+}
+
+const projectMiniAppTabs: ProjectMiniAppConfig['tabs'] = [
+  { id: 'home', label: '首页' },
+  { id: 'catalog', label: '商品' },
+  { id: 'orders', label: '订单' },
+  { id: 'profile', label: '我的' },
+];
+
+export const projectMiniAppConfigs: Record<string, ProjectMiniAppConfig> = {
+  proj_caiyun: {
+    projectId: 'proj_caiyun',
+    name: '财运便利店',
+    primaryColor: '#0A0A0A',
+    accentColor: '#CCFF00',
+    homeTitle: '把好货，变成持续的收入',
+    homeSubtitle: '24小时无人便利店 · 智能零售',
+    tabs: projectMiniAppTabs,
+    homeModule: 'retail',
+    enabled: true,
+  },
+  proj_kaosheng: { projectId: 'proj_kaosheng', name: '考生星球教育社群', primaryColor: '#101827', accentColor: '#4A90E2', homeTitle: '陪你找到更好的学习路径', homeSubtitle: '考试规划 · 学习资料 · 社群服务', tabs: projectMiniAppTabs, homeModule: 'generic', enabled: true },
+  proj_nutrition: { projectId: 'proj_nutrition', name: '营养补充剂平台', primaryColor: '#06251D', accentColor: '#10B981', homeTitle: '把健康方案带给更多人', homeSubtitle: '营养知识 · 精选方案 · 服务支持', tabs: projectMiniAppTabs, homeModule: 'generic', enabled: true },
+  proj_jingyan: { projectId: 'proj_jingyan', name: '惊艳知识付费平台', primaryColor: '#1B102D', accentColor: '#8B5CF6', homeTitle: '让每一份知识产生价值', homeSubtitle: '知识内容 · 推广素材 · 服务专区', tabs: projectMiniAppTabs, homeModule: 'generic', enabled: true },
+  proj_aisinger: { projectId: 'proj_aisinger', name: 'AI歌手一人公司', primaryColor: '#2D1022', accentColor: '#EC4899', homeTitle: '用AI创作，打开内容新机会', homeSubtitle: 'AI音乐 · 创作素材 · 项目服务', tabs: projectMiniAppTabs, homeModule: 'generic', enabled: true },
+  proj_aiad: { projectId: 'proj_aiad', name: 'AI超级广告一人公司', primaryColor: '#2B1D05', accentColor: '#F59E0B', homeTitle: '让每一次创意都更接近成交', homeSubtitle: 'AI广告 · 创意工具 · 服务方案', tabs: projectMiniAppTabs, homeModule: 'generic', enabled: true },
+  proj_aimedia: { projectId: 'proj_aimedia', name: 'AI自媒体一人公司', primaryColor: '#06242B', accentColor: '#06B6D4', homeTitle: '把内容做成持续的影响力', homeSubtitle: 'AI内容 · 运营素材 · 增长服务', tabs: projectMiniAppTabs, homeModule: 'generic', enabled: true },
+  proj_aiip: { projectId: 'proj_aiip', name: 'AI创始人IP', primaryColor: '#2B1010', accentColor: '#EF4444', homeTitle: '打造属于你的创始人品牌', homeSubtitle: '个人品牌 · 内容资产 · IP服务', tabs: projectMiniAppTabs, homeModule: 'generic', enabled: true },
+};
+
 
 // 收单渠道配置 - 更新为8个项目的小程序
 export const channelConfig: Record<string, { 
@@ -719,6 +762,74 @@ export const setOrderMgmtIntent = (value: OrderMgmtIntent) => {
 };
 
 export type PlatformOrderPurchaseIntent = {
+  procurementFlow?: "single" | "batch";
+  sourceOrderAllocations?: { sourceOrderId: string; quantity: number; existingQuantity?: number; purchaseQuantity?: number; recipientName?: string; recipientPhone?: string; recipientCity?: string; recipientAddress?: string }[];
+  procurementRequestId?: string;
+  supplier?: string;
+  supplierId?: string;
+  quoteConfigId?: string;
+  catalogMatched?: boolean;
+  catalogAuthBlocked?: boolean;
+  sourceProductName?: string;
+  sourceProductSku?: string;
+  candidateOrderLines?: {
+    sourceOrderId: string;
+    sourceProductId: string;
+    sourceProductName: string;
+    sourceProductSku?: string;
+    supplierId: string;
+    supplier: string;
+    quoteConfigId: string;
+    quantity: number;
+    availableStockByWarehouse: { cloud: number; physical: number };
+    requiredWarehouse?: 'cloud' | 'physical';
+    recipientName: string;
+    recipientPhone: string;
+    recipientCity: string;
+    recipientAddress: string;
+    projectName?: string;
+    productImage?: string;
+  }[];
+  inventoryAllocations?: {
+    sourceOrderId: string;
+    productId: string;
+    supplierId: string;
+    quoteConfigId: string;
+    productName: string;
+    warehouse: 'cloud' | 'physical';
+    quantity: number;
+    existingQuantity: number;
+    purchaseQuantity: number;
+  }[];
+  purchaseLines?: {
+    productId: string;
+    supplierId: string;
+    quoteConfigId: string;
+    projectNames: string[];
+    productName: string;
+    supplier: string;
+    specification?: string;
+    productImage?: string;
+    orderQuantity: number;
+    existingQuantity: number;
+    allocatedQuantity: number;
+    surplusQuantity: number;
+    quantity: number;
+    unitPrice: number;
+    freightAmount: number;
+    totalCost: number;
+    destinationType: 'cloud' | 'physical';
+    sourceOrderAllocations: { sourceOrderId: string; productId: string; supplierId: string; quoteConfigId: string; productName: string; warehouse: 'cloud' | 'physical'; quantity: number; existingQuantity: number; purchaseQuantity: number; recipientName?: string; recipientPhone?: string; recipientCity?: string; recipientAddress?: string }[];
+  }[];
+  totalFreight?: number;
+  specification?: string;
+  sourceChain?: { name: string; badge?: string; detail?: string; avatar?: string }[];
+  availableStock?: number;
+  priceTiers?: { minimum: number; unitPrice: number }[];
+  orderQuantity?: number;
+  existingQuantity?: number;
+  allocatedQuantity?: number;
+  surplusQuantity?: number;
   sourceOrderId: string;
   productId: string;
   productName: string;
@@ -727,14 +838,21 @@ export type PlatformOrderPurchaseIntent = {
   recipientName: string;
   recipientPhone: string;
   recipientCity: string;
+  destinationType?: "cloud" | "physical" | "customer";
+  destinationName?: string;
+  destinationAddress?: string;
+  projectName?: string;
   orderSource: string;
   linkedOrderId?: string;
-  procurementMode: "stock" | "dropship";
+  unitPrice?: number;
+  totalCost?: number;
+  procurementMode: "stock";
 };
 
 export type PlatformOrderPurchaseCompletion = {
   sourceOrderId: string;
-  procurementMode: "stock" | "dropship";
+  sourceOrderAllocations?: { sourceOrderId: string; quantity: number; existingQuantity?: number; purchaseQuantity?: number }[];
+  procurementMode: "stock";
 };
 
 export let platformOrderPurchaseIntent: PlatformOrderPurchaseIntent | null = null;

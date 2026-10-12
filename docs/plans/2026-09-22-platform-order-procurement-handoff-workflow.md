@@ -1,6 +1,6 @@
 ---
 intent: Keep platform order handling in order management, route only purchase-required orders into procurement with their source context, and return stocked orders to pending shipment after receipt.
-success_criteria: Platform orders can be handled with cloud or physical warehouse fulfillment without leaving order management; purchase-required orders open procurement with the source order and product context; direct dropship and stock procurement are distinct; stock procurement completion returns its source platform order to pending shipment; and the application builds cleanly.
+success_criteria: Platform orders can be handled with cloud or physical warehouse fulfillment without leaving order management; single and batch purchase actions open linked procurement with source-order context; supplier delivery destinations are stored on platform purchase orders rather than modeled as a supplier-direct fulfillment mode; and purchase completion returns affected source orders to the correct fulfillment state.
 risk_level: medium
 auto_approve: true
 worktree: host
@@ -17,7 +17,7 @@ verify: npm run build
 gate: auto
 
 - [ ] **Step 2: Normalize platform order fulfillment names and status choices**
-action: In src/app/components/miniapp/MiniAppRender.tsx, replace the displayed and stored physical fulfillment variants 自营仓发货 and 转门店发货 with the single fulfillment value 实体仓发货, and replace their logistics output with 实体仓出库. Keep 云仓发货, 供应商直发, 采购入仓, and 延期等货 as separate procurement or fulfillment outcomes. Do not add physical address, address tag, warehouse owner, or other warehouse-detail fields to PlatformOrderRow.
+action: In src/app/components/miniapp/MiniAppRender.tsx, replace the displayed and stored physical fulfillment variants 自营仓发货 and 转门店发货 with the single fulfillment value 实体仓发货, and replace their logistics output with 实体仓出库. Keep 云仓发货, 实体仓发货, 采购入仓, and 延期等货 as order outcomes. Supplier delivery destination is configured on the platform purchase order; it is not a separate order fulfillment mode. Do not add physical address, address tag, warehouse owner, or other warehouse-detail fields to PlatformOrderRow.
 loop: until npm run build passes
 max_iterations: 3
 verify: npm run build
@@ -31,28 +31,28 @@ verify: npm run build
 gate: auto
 
 - [ ] **Step 4: Consume platform-order context in procurement**
-action: In src/app/components/miniapp/MiniAppRender.tsx and src/app/components/miniapp/MiniAgentPurchase.tsx, pass the purchase handoff context into MiniAgentPurchase. Preselect the source product and quantity, show the linked platform order reference, and limit the user to the procurement modes permitted by the selected product. Preserve CPS attribution as order-source context only; it must not prevent stock procurement or direct dropship when the supply offer allows them.
+action: In src/app/components/miniapp/MiniAppRender.tsx and src/app/components/miniapp/MiniAgentPurchase.tsx, pass the purchase handoff context into MiniAgentPurchase. Preselect the source product and quantity, show the linked platform order reference, and distinguish single-order procurement from batch aggregation. Preserve CPS attribution as order-source context only; platform orders use the platform purchase-order flow, while ordinary product supply offers remain in the catalog.
 loop: until npm run build passes
 max_iterations: 3
 verify: npm run build
 gate: auto
 
-- [ ] **Step 5: Separate stock procurement from direct dropship execution**
-action: In src/app/components/miniapp/MiniAgentPurchase.tsx, extend ProcurementOrder with an optional sourcePlatformOrderId and procurement mode. For stock procurement, create a procurement record without immediately adding inventory or marking it arrived; completion must represent received-and-stocked inventory. For direct dropship, do not add inventory and record the customer-directed procurement. Preserve the existing independent-cart purchase experience when no source platform order is present.
+- [ ] **Step 5: Use the platform purchase-order flow for order replenishment**
+action: In src/app/components/miniapp/MiniAgentPurchase.tsx, extend ProcurementOrder with an optional sourcePlatformOrderId and platform purchase context. Create a procurement record without immediately adding inventory or marking it arrived; completion must represent confirmed supply at the platform-designated destination. Do not create a separate supplier-direct mode for platform orders. Preserve the existing independent-cart purchase experience when no source platform order is present.
 loop: until npm run build passes
 max_iterations: 3
 verify: npm run build
 gate: auto
 
 - [ ] **Step 6: Return completed procurement results to the original platform order**
-action: In src/app/components/miniapp/projectData.ts, src/app/components/miniapp/MiniAppRender.tsx, and src/app/components/miniapp/MiniAgentPurchase.tsx, add a purchase completion result channel keyed by sourcePlatformOrderId. When stock procurement is marked received and inventory is added, return the platform order as 待发货 with action 选择履约方式. When direct dropship procurement is confirmed, return the platform order as 已发货 with fulfillment 供应商直发 and action 查看物流. Clear the handoff and completion intents after the result is applied so a later order cannot consume stale data.
+action: In src/app/components/miniapp/projectData.ts, src/app/components/miniapp/MiniAppRender.tsx, and src/app/components/miniapp/MiniAgentPurchase.tsx, add a purchase completion result channel keyed by sourcePlatformOrderId. When platform supply is confirmed, record the configured purchase destination and update each original platform order from its own fulfillment result; if inventory was received, return it to 待发货 and dispatch from stock. Clear the handoff and completion intents after the result is applied so a later order cannot consume stale data.
 loop: until npm run build passes
 max_iterations: 3
 verify: npm run build
 gate: auto
 
 - [ ] **Step 7: Add focused automated behavior coverage**
-action: Inspect the existing test tooling in package.json and add the smallest matching automated coverage for: physical warehouse fulfillment displays 实体仓发货 and 实体仓出库; a purchase-required order transfers its ID and SKU to procurement; stock procurement receipt returns that order to 待发货; and direct dropship returns it to 已发货 without inventory addition. Do not introduce a new test framework.
+action: Inspect the existing test tooling in package.json and add the smallest matching automated coverage for: physical warehouse fulfillment displays 实体仓发货 and 实体仓出库; single and batch purchase actions preserve their source order IDs and SKU data; platform procurement completion updates only the allocated source orders; and received inventory changes are applied once. Do not introduce a new test framework.
 loop: until the discovered test command and npm run build pass
 max_iterations: 3
 verify:

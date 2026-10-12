@@ -746,6 +746,7 @@ export function MiniAppShowcase({ onBackToHome }: MiniAppShowcaseProps) {
           </motion.div>
         )}
       </AnimatePresence>
+
     </div>
   );
 }

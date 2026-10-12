@@ -33,9 +33,9 @@
 </head>
 <body>
 <div class="wrap">
-  <a class="back" href="index.html">← 返回索引</a>
-  <h1>CPS模块流程 · 归因与分钱</h1>
-  <p class="subtitle">CPS归因链路 → 三条分支 → 利润对比 · 唯一归因入口⑨</p>
+  <a class="back" href="index.html">← 返回索引</a> <a class="back" href="业务逻辑总说明.html">查看业务逻辑说明</a>
+  <h1>CPS模块流程 · 渠道客户归因与分佣</h1>
+  <p class="subtitle">CPS归因链路 → 三条分支 → 利润对比 · CPS只记录客户来源与收益归属，平台订单交付见 03、11，订单级佣金与退款回冲由 12–13 统一承接</p>
 
   <div class="svg-box">
     <svg viewBox="0 0 720 900" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, 'PingFang SC', sans-serif">
@@ -66,11 +66,11 @@
       </g>
       <line x1="360" y1="106" x2="360" y2="124" stroke="#6f6fff" stroke-width="1.4" marker-end="url(#arrow)"/>
 
-      <!-- Step 2: ¥100进入旗舰店 + CPS归因ID -->
+      <!-- Step 2: ¥100进入渠道收单账户 + CPS归因ID -->
       <g transform="translate(160, 124)">
         <rect width="400" height="56" rx="8" fill="#1a1a2e" stroke="rgba(229,229,229,0.12)"/>
-        <text x="200" y="22" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">② ¥100 进入旗舰店账户</text>
-        <text x="200" y="40" text-anchor="middle" fill="#d4d4d4" font-size="11">CPS 归因ID记录 · 谁推的单</text>
+        <text x="200" y="22" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">② ¥100 进入渠道收单账户</text>
+        <text x="200" y="40" text-anchor="middle" fill="#d4d4d4" font-size="11">CPS 归因ID记录 · 渠道客户来源</text>
       </g>
       <text x="585" y="156" fill="#a1a1aa" font-size="10">归因ID贯穿全流程</text>
 
@@ -92,10 +92,10 @@
         <rect y="18" width="200" height="10" fill="#10271b"/>
         <text x="100" y="20" text-anchor="middle" fill="#1DC981" font-size="11" font-weight="600">分支1 · 纯CPS模式</text>
 
-        <text x="100" y="50" text-anchor="middle" fill="#E5EAFF" font-size="11" font-weight="500">旗舰店直发</text>
+        <text x="100" y="50" text-anchor="middle" fill="#E5EAFF" font-size="11" font-weight="500">CPS渠道收单</text>
         <line x1="20" y1="60" x2="180" y2="60" stroke="rgba(29,201,129,0.3)"/>
         <text x="100" y="78" text-anchor="middle" fill="#d4d4d4" font-size="10.5">小B赚 ¥15 佣金⑩</text>
-        <text x="100" y="94" text-anchor="middle" fill="#a1a1aa" font-size="9.5">¥85 留旗舰店</text>
+        <text x="100" y="94" text-anchor="middle" fill="#a1a1aa" font-size="9.5">按真实成交结算</text>
 
         <g transform="translate(40, 108)">
           <rect width="120" height="26" rx="13" fill="#10271b" stroke="#1DC981"/>
@@ -206,11 +206,11 @@
 
         <g font-size="10" fill="#d4d4d4">
           <text x="20" y="44">▸ 归因ID⑨ 在 CPS→自履约切换时全程保留，用于分钱追溯</text>
-          <text x="20" y="62">▸ 分支1 旗舰店直发：小B仅拿佣金，¥85 留旗舰店作为成本</text>
+          <text x="20" y="62">▸ 分支1 CPS交付：渠道客户订单保留归因，收益按真实成交结算</text>
           <text x="20" y="80">▸ 分支2 转自履约：¥100 代收款全归小B，原¥15 佣金有两种处理方案⑫</text>
           <text x="20" y="98">▸ 分支3 纯佣金品⑪：永不进入批发体系，强约束防止误转</text>
           <text x="20" y="116">▸ 前端始终只显示 ¥100 代收款，账务差异在后端处理</text>
-          <text x="20" y="134">▸ 升级驱动：CPS ¥15 → 代发 &lt; ¥30 → 囤货 &lt; ¥50 递增引导</text>
+          <text x="20" y="134">▸ 升级驱动：CPS ¥15 → 代发 &lt; ¥30 → 囤货 &lt; ¥50；平台不设自营零售客户</text>
           <text x="20" y="156" fill="#EFAA17">⚠ 外部大平台商品需在商品中台打"纯佣金"标签，避免误转批发</text>
         </g>
       </g>
@@ -229,7 +229,7 @@
     <ul>
       <li><span class="num">①</span>利润阶梯：CPS ¥15 → 代发 &lt; ¥30 → 囤货 &lt; ¥50</li>
       <li><span class="num">②</span>autoShip 开关：影响转后是代发体感还是囤货体感</li>
-      <li><span class="num">⑨</span>CPS归因入口：唯一归因入口，¥100 进入旗舰店账户</li>
+      <li><span class="num">⑨</span>CPS归因入口：唯一归因入口，¥100 进入渠道收单账户</li>
       <li><span class="num">⑩</span>小B赚佣金：纯CPS模式 ¥15</li>
       <li><span class="num">⑪</span>纯佣金品：外部大平台，不可转批发，永远走佣金</li>
       <li><span class="num">⑫</span>转自履约记账：15+85=100 或 15作废+100，前端只显示 ¥100 代收</li>

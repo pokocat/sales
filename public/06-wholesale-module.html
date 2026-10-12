@@ -33,9 +33,9 @@
 </head>
 <body>
 <div class="wrap">
-  <a class="back" href="index.html">← 返回索引</a>
+  <a class="back" href="index.html">← 返回索引</a> <a class="back" href="业务逻辑总说明.html">查看业务逻辑说明</a>
   <h1>批发模块流程 · autoShip开关与进货去向</h1>
-  <p class="subtitle">批发价无门槛③ → autoShip开关② → 进货去向④ → 利润阶梯</p>
+  <p class="subtitle">批发价无门槛③ → autoShip开关② → 订单去向④；货源选择下沉到平台订单派单与我的订单，履约与供应商货款由 11–12 承接</p>
 
   <div class="svg-box">
     <svg viewBox="0 0 720 900" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, 'PingFang SC', sans-serif">
@@ -117,7 +117,7 @@
       <!-- Step 3: 进货去向 -->
       <g transform="translate(160, 364)">
         <rect width="400" height="44" rx="8" fill="#1a1a2e" stroke="rgba(229,229,229,0.12)"/>
-        <text x="200" y="28" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">③ 进货去向④ · 发货到哪</text>
+        <text x="200" y="28" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">③ 订单去向④ · 货源另选</text>
       </g>
 
       <!-- 去向 fan-out -->
@@ -228,7 +228,7 @@
       <li><span class="num">①</span>利润阶梯：CPS ¥15 → 代发 &lt; ¥30 → 囤货 &lt; ¥50，递增驱动升级</li>
       <li><span class="num">②</span>autoShip 开关：ON=自动进1件发货(代发体感)，OFF=手动决定进货量(囤货体感)</li>
       <li><span class="num">③</span>批发无门槛：1件也行，批发价不分梯度</li>
-      <li><span class="num">④</span>进货去向：云仓(default，开通代发服务) vs 实体地址(货权完全转移)</li>
+      <li><span class="num">④</span>订单去向：云仓(default，入仓后进入待渠道提货) vs 指定地址；货源不在此处决定</li>
       <li><span class="num">⑤</span>C端运费：所有模式都由进货方出，供应商可选择性补贴</li>
       <li><span class="num">⑩</span>小B赚：CPS ¥15 / 代发 &lt; ¥30 / 囤货 &lt; ¥50</li>
     </ul>

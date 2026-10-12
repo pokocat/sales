@@ -33,9 +33,9 @@
 </head>
 <body>
 <div class="wrap">
-  <a class="back" href="index.html">← 返回索引</a>
+  <a class="back" href="index.html">← 返回索引</a> <a class="back" href="业务逻辑总说明.html">查看业务逻辑说明</a>
   <h1>进货方案对比 · A/B/C三方案</h1>
-  <p class="subtitle">三套进货入口设计 · 14条规则映射对比 · 方案C为推荐</p>
+  <p class="subtitle">三套进货入口设计 · 14条规则映射对比 · 方案C为推荐；采购是货源选择，不改变平台订单交付状态 · 授权门槛订单与结算边界见 09–13</p>
 
   <div class="svg-box">
     <svg viewBox="0 0 720 900" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, 'PingFang SC', sans-serif">
@@ -115,8 +115,8 @@
           <text x="10" y="84" fill="#a1a1aa" font-size="9.5">代发/囤货 补货决策</text>
 
           <rect y="104" width="192" height="44" rx="6" fill="#20202e" stroke="rgba(229,229,229,0.08)"/>
-          <text x="10" y="120" fill="#E5EAFF" font-size="10.5" font-weight="500">入口3 · 订单履约决策</text>
-          <text x="10" y="136" fill="#a1a1aa" font-size="9.5">转自履约 vs CPS直发</text>
+          <text x="10" y="120" fill="#E5EAFF" font-size="10.5" font-weight="500">入口3 · 平台订单货源决策</text>
+          <text x="10" y="136" fill="#a1a1aa" font-size="9.5">单笔进货 / 合并采购 / 采购入仓</text>
         </g>
 
         <line x1="14" y1="248" x2="206" y2="248" stroke="rgba(229,229,229,0.08)"/>
@@ -194,7 +194,7 @@
           <!-- ④ -->
           <rect y="124" width="680" height="32" fill="#13131f"/>
           <text x="20" y="144" fill="#EFAA17" font-weight="500">④ 进货去向</text>
-          <text x="180" y="144">云仓 vs 实体地址</text>
+          <text x="180" y="144">货源与订单去向分开：云仓 / 指定地址</text>
           <text x="430" y="144" text-anchor="middle" fill="#a1a1aa">手动选</text>
           <text x="550" y="144" text-anchor="middle" fill="#a1a1aa">入口2选</text>
           <text x="650" y="144" text-anchor="middle" fill="#1DC981" font-weight="500">按品类推荐</text>
@@ -293,7 +293,7 @@
       <li><span class="num">①</span>利润阶梯驱动：CPS ¥15 → 代发 &lt; ¥30 → 囤货 &lt; ¥50，递增引导升级</li>
       <li><span class="num">②</span>autoShip 开关：ON=代发体感，OFF=手动囤货体感</li>
       <li><span class="num">③</span>批发无门槛：1件也行</li>
-      <li><span class="num">④</span>进货去向：云仓(default) vs 实体地址</li>
+      <li><span class="num">④</span>订单去向：云仓(default) vs 指定地址；货源由派单另选</li>
       <li><span class="num">⑤</span>C端运费：所有模式进货方出，供应商可补贴</li>
       <li><span class="num">⑥</span>云仓货权双层：协议/名义层已转移，实际控制权在供应商</li>
       <li><span class="num">⑦</span>仓储费：30天免租→第2月按面积/货量收，出单可抵扣</li>

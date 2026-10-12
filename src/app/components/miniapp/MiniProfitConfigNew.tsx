@@ -69,7 +69,7 @@ export function MiniProfitConfigNew({
   pageSubtitle = "G1-G5分润等级体系设置",
   levelPrefix = "G",
   tabCompanyLabel = "公司角色 (G1-G3)",
-  tabAgentLabel = "供应商推荐角色 (G4-G5)",
+  tabAgentLabel = "招商等级 (G4-G5)",
   levelNames,
 }: {
   onBack: () => void;
@@ -502,7 +502,7 @@ export function MiniProfitConfigNew({
         </div>
       </div>
       <div className="mt-2 text-[9px] text-gray-400 leading-relaxed">
-        平台先从真实利润中预留基础利润，不参与当前角色体系分配
+        平台先从真实利润中预留的基础利润，不参与 G1-G5 角色分配
       </div>
     </div>
   );
@@ -611,50 +611,50 @@ export function MiniProfitConfigNew({
   const recruitPanelMeta = activeRecruitPanel
     ? {
         rules: {
-          title: "供应商推荐规则",
-          subtitle: "先确认推荐归属，再由真实交易触发佣金",
+          title: "招募规则",
+          subtitle: "供应商招募机制、生效口径与审核规则",
           icon: GitBranch,
           rows: [
-            ["推荐对象", "供应商、品牌方、供应链服务商"],
-            ["归属前提", "供应商推荐关系审核通过并进入生效状态"],
-            ["计佣时点", "实际支付完成且售后或服务交付条件满足后"],
-            ["历史保护", "推荐改绑或冻结后不改写已生成佣金"],
+            ["邀请对象", "供应商、品牌方、供应链服务商"],
+            ["审核方式", "供应商提交资料后进入供应商管理待审核"],
+            ["默认状态", "审核通过后可上品，商品仍需进入货盘中心筛选"],
+            ["链接有效期", "30天，可重新生成邀请链接"],
           ],
           actions: [],
         },
         commission: {
-          title: "交易佣金规则",
-          subtitle: "规则按交易类型、商品范围和版本生效",
+          title: "商品分佣",
+          subtitle: "不同供应商、不同商品按产品配置分润",
           icon: Package,
           rows: [
-            ["平台汇总订单采购", "按订单成交金额计佣 · 默认 8%"],
-            ["软件/服务消费", "按供应商实际消费金额计佣 · 默认 8%"],
-            ["算力消费", "按供应商实际消费金额计佣 · 默认 10%"],
-            ["利润保护", "佣金不得超过本笔订单利润，超限自动拦截"],
+            ["默认模式", "先按供应商招募默认模板计算"],
+            ["商品例外", "单品、组合、礼包可单独设置分润"],
+            ["佣金归属", "佣金跟产品走，不跟供应商统一固定"],
+            ["优先级", "商品级配置 > 供应商默认模板 > 平台默认模板"],
           ],
-          actions: ["进入交易佣金配置", "保存规则版本"],
+          actions: ["进入商品级分润", "保存分佣参数"],
         },
         permission: {
-          title: "供应商推荐权限",
-          subtitle: "G4-G5 的推荐资格与审核约束",
+          title: "招募权限",
+          subtitle: "G4-G5 对外招商权限与审核约束",
           icon: Users,
           rows: [
-            ["G5 供应商推荐专员", "可发起供应商推荐，须平台审核后生效"],
-            ["G4 供应商推荐经理", "可管理重点供应商推荐关系并发起复核"],
-            ["收益归属", "一条有效供应商推荐关系只绑定一个收益主体"],
-            ["风控约束", "黑名单、异常资质、冻结关系不生成新佣金"],
+            ["G5 招商专员", "可按预设规则招募供应商"],
+            ["G4 招商经理", "可管理下级招商与重点供应商"],
+            ["越级招募", "按权限预设决定是否允许"],
+            ["风控约束", "黑名单、异常资质、低评分供应商需复核"],
           ],
           actions: ["保存权限配置"],
         },
         history: {
           title: "生效记录",
-          subtitle: "当前交易规则版本与变更记录",
+          subtitle: "当前招募机制版本与变更记录",
           icon: Clock,
           rows: [
-            ["当前版本", "V2.0 供应商推荐交易佣金规则"],
+            ["当前版本", "V1.3 标准招募机制"],
             ["生效时间", "2026-06-23 00:00"],
-            ["影响范围", "新完成的供应商订单、软件服务和算力消费"],
-            ["最近修改", "平台管理员 · 增加利润保护与关系快照"],
+            ["影响范围", "新邀请供应商、新上架商品分润"],
+            ["最近修改", "平台管理员 · 调整平台留存比例为 30%"],
           ],
           actions: ["查看历史版本", "复制当前配置"],
         },
@@ -662,7 +662,9 @@ export function MiniProfitConfigNew({
     : null;
   const ActiveRecruitPanelIcon = recruitPanelMeta?.icon;
 
-  if (isRecruitConfig) {
+  // Keep the established 招商配置 page intact; the alternative layout is retained but inactive.
+  const showRevisedRecruitConfig = false;
+  if (isRecruitConfig && showRevisedRecruitConfig) {
     const recruitActions = [
       { id: "rules" as const, label: "交易规则", icon: GitBranch },
       { id: "commission" as const, label: "佣金配置", icon: DollarSign },

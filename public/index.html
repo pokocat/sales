@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>系统架构图解索引 · 14条规则</title>
+<title>系统架构图解索引 · 14条规则 · 13张流程图</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #0a0a0f; color: #e5e5e5; font-family: -apple-system, "PingFang SC", system-ui, sans-serif; padding: 32px; }
@@ -17,23 +17,46 @@
   .card .desc { font-size: 12px; color: #a1a1aa; line-height: 1.6; }
   .card .rules { font-size: 11px; color: #6f6fff; margin-top: 8px; opacity: 0.7; }
   .section { font-size: 14px; color: #6f6fff; font-weight: 500; margin: 24px 0 12px; max-width: 960px; margin-left: auto; margin-right: auto; }
+  .logic-document { max-width: 960px; margin: 0 auto; display: grid; gap: 10px; }
+  .logic-document details { background: #151522; border: 1px solid rgba(229,229,229,0.1); border-radius: 10px; padding: 15px 18px; }
+  .logic-document summary { cursor: pointer; color: #f2f2ff; font-size: 14px; font-weight: 600; }
+  .logic-document summary::marker { color: #6f6fff; }
+  .logic-document .logic-body { color: #b4b4bf; font-size: 12px; line-height: 1.8; padding-top: 12px; }
+  .logic-document code { color: #d0ccff; background: #0b0b12; border-radius: 4px; padding: 2px 5px; }
+  .logic-document .logic-flow { margin: 8px 0; padding: 10px 12px; border-left: 2px solid #6f6fff; background: #10101a; color: #dedcff; }
+  .logic-document .logic-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .logic-document .logic-links a { color: #8b82ff; border: 1px solid #39355e; border-radius: 6px; padding: 4px 8px; text-decoration: none; }
+  .logic-docs { max-width: 960px; margin: 0 auto; display: grid; gap: 10px; }
+  .logic-doc { background: #12121f; border: 1px solid rgba(229,229,229,0.1); border-radius: 10px; padding: 0 16px; }
+  .logic-doc[open] { border-color: #6054F1; }
+  .logic-doc summary { cursor: pointer; list-style: none; padding: 15px 0; color: #f2f2ff; font-size: 14px; font-weight: 600; }
+  .logic-doc summary::-webkit-details-marker { display: none; }
+  .logic-doc summary::after { content: "+"; float: right; color: #8b82ff; font-size: 18px; line-height: 1; }
+  .logic-doc[open] summary::after { content: "−"; }
+  .logic-body { border-top: 1px solid rgba(229,229,229,0.08); padding: 14px 0 17px; color: #b8b8c4; font-size: 12px; line-height: 1.8; }
+  .logic-body strong { color: #f2f2ff; }
+  .logic-body pre { margin: 9px 0; padding: 11px 13px; overflow-x: auto; border-radius: 8px; background: #0a0a0f; color: #c8c5ff; font: 11px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+  .logic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 9px; }
+  .logic-box { padding: 10px 11px; border-radius: 7px; background: #1a1a2e; color: #a1a1aa; }
+  .logic-box b { display: block; margin-bottom: 3px; color: #8b82ff; }
+  @media (max-width: 680px) { .logic-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<h1>系统架构图解索引</h1>
-<p class="subtitle">14条业务规则完整映射 · 8张流程图 · 可在浏览器中直接打开</p>
+<h1>系统架构图解索引</h1><section class="section" id="channel-confirmed-20261010"><h2>渠道授权规则更新 · 2026-10-10 已确认</h2><p>意向登记可跳过；正式链接不锁定等级，申请人从配置允许的等级中自选。无关系自动归属默认推荐账号。有关系沿用，变更留痕。</p><p>正式申请 → 条件任务（购买从任务直接下单）→ 涉及款项核验到账 → 按配置人工审批或自动授权 → 身份/项目生效 → 补授权书资料、发放授权书。</p><p>D4可发展D5、团长、客户；D5仅团长、客户。云仓提货可送本人、其他渠道、客户指定地址，不限定下属关系。</p><p><a href="10-channel-management-logic.html">确认版业务说明</a> · <a href="10-channel-management-flow.html">对应流程图</a> · <a href="10-channel-management-page-plan.html">三Tab页面规划（待审核）</a></p></section>
+<p class="subtitle">14条业务规则完整映射 · 13张流程图 · 1张总览 + 3张模块详图 + 1张数据关系图</p>
 
 <div class="section">总览</div>
 <div class="grid">
   <a class="card" href="01-system-overview.html">
     <div class="num">01</div>
     <div class="title">系统架构总览图</div>
-    <div class="desc">6个区域、14条规则完整映射：店铺矩阵、两大链路、利润阶梯、云仓货权、ERP双向同步、规则速查</div>
+    <div class="desc">6个区域、14条规则完整映射：店铺矩阵、两大链路、利润阶梯、云仓货权、ERP双向同步；平台交付与渠道监督边界见 03、09–13</div>
     <div class="rules">①-⑭ 全部</div>
   </a>
 </div>
 
-<div class="section">业务流程</div>
+<div class="section">01–04 · 现有供应链逻辑图</div>
 <div class="grid">
   <a class="card" href="02-product-lifecycle.html">
     <div class="num">02</div>
@@ -44,35 +67,35 @@
   <a class="card" href="03-order-flow.html">
     <div class="num">03</div>
     <div class="title">订单流转状态机</div>
-    <div class="desc">CPS归因必走入口 → 三条履约分支的分钱模型 → CPS转自履约保留归因ID</div>
+    <div class="desc">平台订单统一交付状态机：待确认、待发货、地址签收或入云仓待提货；采购下沉到我的订单，渠道订单只做监督</div>
     <div class="rules">①②⑨⑩⑪</div>
   </a>
   <a class="card" href="04-procurement-comparison.html">
     <div class="num">04</div>
     <div class="title">进货方案对比</div>
-    <div class="desc">方案A统一入口 / 方案B场景拆分 / 方案C智能路由，含14条规则在三方案中的映射表</div>
+    <div class="desc">方案A统一入口 / 方案B场景拆分 / 方案C智能路由；货源选择与订单去向分开，含14条规则映射表</div>
     <div class="rules">①-⑭ 全部</div>
   </a>
 </div>
 
-<div class="section">模块详细流程</div>
+<div class="section">05–08 · 供应链模块详细流程</div>
 <div class="grid">
   <a class="card" href="05-cps-module.html">
     <div class="num">05</div>
     <div class="title">CPS模块流程</div>
-    <div class="desc">CPS归因链路 → 可转品/纯佣金品分支 → ¥100代收分钱模型 → 转自履约记账规则</div>
+    <div class="desc">CPS渠道客户归因 → 可转品/纯佣金品分支 → 真实成交分佣；平台订单交付与退款回冲见 03、11–13</div>
     <div class="rules">①②⑨⑩⑪⑫</div>
   </a>
   <a class="card" href="06-wholesale-module.html">
     <div class="num">06</div>
     <div class="title">批发模块流程</div>
-    <div class="desc">autoShip开关 → 代发体感/囤货体感 → 进货去向(云仓/实体) → 利润阶梯与成本结构</div>
+    <div class="desc">autoShip开关 → 代发体感/囤货体感 → 订单去向(云仓/指定地址)；货源另由平台派单选择</div>
     <div class="rules">①②③④⑤⑩</div>
   </a>
   <a class="card" href="07-cloud-warehouse.html">
     <div class="num">07</div>
     <div class="title">云仓模块流程</div>
-    <div class="desc">货权双层状态 → 平台调度保障 → 仓储费计算 → 品类差异化倒逼机制</div>
+    <div class="desc">货权双层状态 → 平台确认发货后同步待提货 → 仓储费计算 → 品类差异化倒逼机制</div>
     <div class="rules">④⑤⑥⑦⑧</div>
   </a>
   <a class="card" href="08-erp-sync.html">
@@ -83,6 +106,95 @@
   </a>
 </div>
 
+<div class="section">09–13 · 授权与订单模块</div>
+<div class="grid">
+  <a class="card" href="09-authorization-order-flow.html">
+    <div class="num">09</div>
+    <div class="title">授权与订单业务逻辑总览</div>
+    <div class="desc">授权门槛与正常平台订单分开：采购下沉到我的订单，云仓待提货与渠道监督回写到对应模块</div>
+    <div class="rules">总览 · 授权 · 订单 · 结算</div>
+  </a>
+  <a class="card" href="10-channel-management-flow.html">
+    <div class="num">10</div>
+    <div class="title">渠道管理业务逻辑</div>
+    <div class="desc">平台身份授权、项目授权、推荐人分配、门槛核验、资料待办与渠道关系链</div>
+    <div class="rules">PA · PJ · D1-D5</div>
+  </a>
+  <a class="card" href="11-order-management-flow.html">
+    <div class="num">11</div>
+    <div class="title">订单管理业务逻辑</div>
+    <div class="desc">订单进货、PO报价拆分、收货分配、库存发货、云仓提货与原订单回写</div>
+    <div class="rules">PO · 库存 · 履约 · 页面效果</div>
+  </a>
+  <a class="card" href="12-supply-settlement-flow.html">
+    <div class="num">12</div>
+    <div class="title">供应结算业务逻辑</div>
+    <div class="desc">供应商货款、渠道佣金、按收款人汇总、账单确认、打款与余额提现边界</div>
+    <div class="rules">对账 · 佣金 · 打款</div>
+  </a>
+  <a class="card" href="13-authorization-order-data-map.html">
+    <div class="num">13</div>
+    <div class="title">授权订单数据关系图</div>
+    <div class="desc">授权申请、门槛订单、支付、履约和结算账单的主键关系、回写方向、幂等与审计边界</div>
+    <div class="rules">数据关系 · 审计链路</div>
+  </a>
+</div>
+
+<div class="section">业务逻辑说明（本页直接查看）</div>
+<div class="logic-document">
+  <details open>
+    <summary>总原则 · 渠道资格、交易事实、库存履约、资金结算</summary>
+    <div class="logic-body">
+      <div class="logic-flow">渠道管理决定有没有资格 → 订单管理记录实际交易 → 库存管理记录云仓/实体仓货权与出库 → 供应结算确认到账、供应商应付和佣金。</div>
+      平台身份授权和项目授权分开；平台身份申请不显示项目，项目授权申请才显示项目。门槛条件在项目上线时预配置，申请时由系统自动判断。
+      <div class="logic-links"><a href="09-authorization-order-flow.html">查看总览图</a><a href="业务逻辑总说明.html">打开完整 HTML 说明</a></div>
+    </div>
+  </details>
+  <details>
+    <summary>渠道管理 · 授权、D1-D5、关系链、渠道订单监管</summary>
+    <div class="logic-body">
+      D1-D3 是平台公司角色，D4-D5 是渠道商角色；G1-G3 是供应链公司角色，G4-G5 是供应商招商角色。D/G 两套关系链分开记录，权限由上线前配置决定，默认 D1/G1 可操作，D2/D3/G2/G3 查看。
+      <div class="logic-flow">提交申请 → 系统判断预配置条件 → 条件任务 → 财务核验 → 按配置人工审批或自动授权 → 正式生效 → 补授权书资料并发放。</div>
+      渠道订单监管查看旗下订单、待发货、逾期、待平台处理和履约能力；订单详情回到订单管理，不复制订单。
+      <div class="logic-links"><a href="10-channel-management-flow.html">查看流程图</a><a href="10-channel-management-logic.html">查看模块说明</a></div>
+    </div>
+  </details>
+  <details>
+    <summary>订单管理 · 平台采购、渠道进货、提货、零售订单</summary>
+    <div class="logic-body">
+      <code>平台采购</code>是平台向供应商下采购单；<code>渠道进货</code>是逐级交易并形成渠道货权；<code>提货</code>仅由有云仓货权的渠道向指定地址发起；<code>零售订单</code>先识别渠道，再由平台库存发货或采购入库后发货。
+      <div class="logic-flow">零售客户下单 → 识别归属渠道 → 扣减库存或生成合并采购方案 → 采购单按商品/供应商/报价配置拆分 → 入库存管理 → 回原订单逐单发货 → 渠道收益结算。</div>
+      零售订单创建时不锁定批次；只有启用批次管理的商品进入云仓出库执行时才匹配批次，普通商品直接按 SKU 扣减。
+      <div class="logic-links"><a href="11-order-management-flow.html">查看流程图</a><a href="11-order-management-logic.html">查看模块说明</a></div>
+    </div>
+  </details>
+  <details>
+    <summary>库存管理 · 云仓/实体仓货权、库存和出库</summary>
+    <div class="logic-body">
+      渠道付款并选择平台云仓后，货权归渠道，实物仍在平台云仓，前端显示“待提货”。这不是平台欠款，而是平台待交付货品。
+      <div class="logic-flow">库存充足 → 从云仓 / 实体仓出库；库存不足 → 多笔订单合并采购 → 按商品、供应商和报价配置拆采购单 → 供应商按平台指定地址供货 → 入库存管理 → 原订单逐单发货。</div>
+      供应商只向平台供货。平台可以指定送到平台云仓、实体仓、渠道地址或渠道零售客户地址；指定地址始终关联平台采购单与原订单，由平台跟踪签收和履约状态。
+      提货只适用于已有云仓货权：由货权渠道发起，可送本人、其他渠道或客户指定地址；实体仓使用常规库存出库/发货。
+      <div class="logic-links"><a href="07-cloud-warehouse.html">查看仓储图</a><a href="13-authorization-order-data-map.html">查看数据关系图</a></div>
+    </div>
+  </details>
+  <details>
+    <summary>供应结算 · 供应商货款、渠道收益、G 系列招商佣金</summary>
+    <div class="logic-body">
+      供应商货款按采购订单和账期归集；渠道佣金按客户 → 渠道 → 平台关系链，从订单级明细汇总。D4/D5 渠道收益与 G4/G5 供应商招商佣金分开核算。
+      <div class="logic-flow">订单完成 → 订单金额核验 → 计算本笔收益 → 按收款人生成账单 → 确认账单 → 待打款 / 收益余额 → 归档。</div>
+      <div class="logic-links"><a href="12-supply-settlement-flow.html">查看流程图</a><a href="12-supply-settlement-logic.html">查看模块说明</a></div>
+    </div>
+  </details>
+  <details>
+    <summary>数据关系 · PA/PJ、CO、WD、SO、FO、PO、PAY、BILL</summary>
+    <div class="logic-body">
+      <code>PA/PJ</code> 授权申请，<code>CO</code> 渠道进货，<code>WD</code> 提货单（货权渠道发往指定地址），<code>SO</code> 零售订单，<code>PR</code> 合并采购方案，<code>PO</code> 平台采购单，<code>FO</code> 履约出库，<code>PAY</code> 支付，<code>BILL</code> 结算账单。来源订单通过采购/履约分配明细与采购单连接，供应商账单从 PO 采购行归集。
+      <div class="logic-links"><a href="13-authorization-order-data-map.html">查看数据关系图</a><a href="13-order-data-model.html">查看数据模型说明</a></div>
+    </div>
+  </details>
+</div>
+
 <div class="section">技术文档</div>
 <div class="grid">
   <a class="card" href="技术实现文档.md">
@@ -91,6 +203,92 @@
     <div class="desc">14条规则定义与代码映射 · 两态状态模型 · 数据结构定义 · 价格体系与利润阶梯 · UI组件映射</div>
     <div class="rules">①-⑭ 全部</div>
   </a>
+  <a class="card" href="业务逻辑总说明.html">
+    <div class="num">SPEC</div>
+    <div class="title">一人公司业务逻辑总说明</div>
+    <div class="desc">平台授权、逐级进货、云仓提货、零售履约、双仓库存、合并采购和供应结算的统一口径</div>
+    <div class="rules">PA · CO · WD · SO · PO · FO</div>
+  </a>
+  <a class="card" href="10-channel-management-logic.html">
+    <div class="num">DOC-10</div>
+    <div class="title">渠道管理业务逻辑说明</div>
+    <div class="desc">授权申请、D1-D5、条件任务、关系链和渠道订单监管字段</div>
+    <div class="rules">对应 10 图</div>
+  </a>
+  <a class="card" href="11-order-management-logic.html">
+    <div class="num">DOC-11</div>
+    <div class="title">订单管理业务逻辑说明</div>
+    <div class="desc">平台采购、渠道进货、提货、零售订单、库存发货和采购入库后逐单履约</div>
+    <div class="rules">对应 11 图</div>
+  </a>
+  <a class="card" href="12-supply-settlement-logic.html">
+    <div class="num">DOC-12</div>
+    <div class="title">供应结算业务逻辑说明</div>
+    <div class="desc">供应商货款、D 系列渠道收益、G 系列招商佣金、提现边界</div>
+    <div class="rules">对应 12 图</div>
+  </a>
+  <a class="card" href="13-order-data-model.html">
+    <div class="num">DOC-13</div>
+    <div class="title">授权订单数据关系说明</div>
+    <div class="desc">PA/PJ、CO、WD、SO、FO、PO、PAY、BATCH、BILL 主键关系</div>
+    <div class="rules">对应 13 图</div>
+  </a>
+</div>
+
+<div class="section">业务逻辑文档 · 页面内查看</div>
+<div class="logic-docs">
+  <details class="logic-doc">
+    <summary>10 · 渠道管理：授权、等级、关系链和渠道订单监管</summary>
+    <div class="logic-body">
+      <strong>模块职责：</strong>渠道管理负责资格、授权、D1-D5 关系链和渠道订单监管，不承载真实交易明细。
+      <pre>选择平台身份 / 项目授权
+→ 读取上线时配置的升级条件
+→ 系统判断条件是否满足
+→ 不满足：执行指定购买 / 消费 / 绑定任务
+→ 满足：财务核验 → 按配置人工审批或自动授权 → 正式生效 → 补授权书资料并发放</pre>
+      <div class="logic-grid"><div class="logic-box"><b>平台身份申请</b>不显示项目，只显示等级、条件、推荐人和任务进度。</div><div class="logic-box"><b>项目授权申请</b>显示具体项目、项目门槛和项目账号授权。</div><div class="logic-box"><b>D1-D3</b>平台公司角色；默认 D1 可操作，D2/D3 默认查看，权限可配置。</div><div class="logic-box"><b>D4-D5</b>渠道商角色，负责项目经营、订单、团长和推荐客户。</div></div>
+    </div>
+  </details>
+  <details class="logic-doc">
+    <summary>11 · 订单管理：平台采购、渠道进货、提货和零售履约</summary>
+    <div class="logic-body">
+      <strong>订单类型：</strong>平台采购、渠道进货、零售客户订单、提货单。提货单只服务于已有云仓货权的渠道向旗下渠道交付。
+      <pre>零售客户下单
+→ 识别归属渠道和客户地址
+→ 库存可发：从云仓 / 实体仓出库
+→ 库存不足：合并采购方案 → 拆采购单 → 到货入库
+→ 回原订单逐单发货 → 履约完成并进入渠道收益结算</pre>
+      <div class="logic-grid"><div class="logic-box"><b>渠道进货</b>形成渠道货权；货收到平台云仓时，显示待提货。</div><div class="logic-box"><b>提货</b>由货权渠道发起，可送本人、其他渠道或客户指定地址，只扣减已有云仓货权，不重复收款。</div><div class="logic-box"><b>批次边界</b>订单创建时不匹配批次；只有商品配置了批次管理，出库时才选批次。</div><div class="logic-box"><b>合并采购</b>库存不足时将多笔订单汇总需求、按商品/供应商/报价配置拆 PO，入库后原订单逐单发货。</div></div>
+    </div>
+  </details>
+  <details class="logic-doc">
+    <summary>12 · 供应结算：供应商货款、渠道佣金和提现</summary>
+    <div class="logic-body">
+      <strong>供应商货款：</strong>
+      <pre>采购单到货 / 验收 → 按供应商、采购单和账期归集 → 对账采购行 → 生成账单 → 打款 → 回单归档</pre>
+      <strong>渠道佣金：</strong>
+      <pre>订单完成并过售后窗口 → 读取客户 / 渠道关系链 → 计算本笔佣金
+→ 按收款人汇总 → 确认账单 → 待打款 / 收益余额 → 归档</pre>
+      <div class="logic-grid"><div class="logic-box"><b>D 系列</b>D4/D5 渠道收益；D1-D3 为平台公司角色收益和权限。</div><div class="logic-box"><b>G 系列</b>G1-G3 供应链公司角色；G4/G5 供应商招商角色。</div><div class="logic-box"><b>平台打款</b>账单确认后直接向收款主体打款。</div><div class="logic-box"><b>余额提现</b>仅在余额模式出现，不是每张账单的必经步骤。</div></div>
+    </div>
+  </details>
+  <details class="logic-doc">
+    <summary>13 · 数据关系：申请、订单、库存和结算如何关联</summary>
+    <div class="logic-body">
+      <strong>核心主键：</strong>
+      <pre>PA / PJ  授权申请单
+CO       渠道进货订单
+      WD       云仓提货单（货权渠道发往指定地址）
+SO       零售客户订单
+PR       合并采购方案
+FO       履约出库单
+PO       平台供应商采购单
+PAY      支付记录
+BATCH?   可选库存批次
+BILL     结算账单</pre>
+      <div class="logic-grid"><div class="logic-box"><b>授权链</b>授权申请 → 门槛订单 → 财务核验 → 资格回写。</div><div class="logic-box"><b>订单采购链</b>多笔原订单 → PR 合并采购方案 → 拆 PO → 到货入库 → 原订单逐单履约。</div><div class="logic-box"><b>提货链</b>货权渠道 → 指定收件人 → 云仓货权校验 → 提货出库。</div><div class="logic-box"><b>结算链</b>供应商应付从 PO 采购行汇总；渠道收益从零售订单行汇总。</div></div>
+    </div>
+  </details>
 </div>
 
 </body>

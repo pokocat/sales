@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   ArrowLeft,
@@ -34,12 +34,27 @@ import {
 } from "lucide-react";
 import { ReplenishDialog } from "./warehouse/ReplenishDialog";
 import { PickupDialog } from "./warehouse/PickupDialog";
+import { BusinessRuleNote } from "./BusinessRuleNote";
 import { toast } from "sonner";
+
+interface PlatformPickupOrder {
+  id: string;
+  productId: string;
+  productName: string;
+  productImage?: string;
+  sku?: string;
+  quantity: number;
+  status: string;
+}
 
 interface MiniAgentWarehouseProps {
   onBack: () => void;
   /** 身份：platform=平台总视角（双层货权/仓储费/倒逼台账），agent=渠道商只看自己的 */
   role?: "agent" | "supplier" | "platform";
+  platformPickupOrders?: PlatformPickupOrder[];
+  initialPickupOrderId?: string | null;
+  inventoryAdjustments?: Record<string, number>;
+  onPlatformOrderPickupCompleted?: (result: { orderId: string; quantity: number; targetSubChannelId?: string; targetSubChannelName?: string; productName: string }) => void;
 }
 
 // 云仓商品数据结构（完全按照文档要求）
@@ -80,6 +95,7 @@ interface CloudProduct {
   turnoverSpeed: 'fast' | 'normal' | 'slow' | 'stagnant';
   turnoverRate: number;
   expiryDays?: number;
+  batchManaged: boolean;
   inventoryBatches?: Array<{
     id: string;
     name: string;
@@ -110,7 +126,14 @@ interface FlowRecord {
   trackingNumber?: string;
 }
 
-export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehouseProps) {
+export function MiniAgentWarehouse({
+  onBack,
+  role = "agent",
+  platformPickupOrders = [],
+  initialPickupOrderId,
+  inventoryAdjustments = {},
+  onPlatformOrderPickupCompleted,
+}: MiniAgentWarehouseProps) {
   // UI模式切换：true = AI模式（暗色）false = 普通模式（亮色）
   const [isAI, setIsAI] = useState(true);
   
@@ -146,7 +169,7 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
   const [selectedProduct, setSelectedProduct] = useState<CloudProduct | null>(null);
 
   // Mock 数据 - 云仓商品列表
-  const cloudProducts: CloudProduct[] = [
+  const [cloudProducts, setCloudProducts] = useState<CloudProduct[]>([
     {
       id: "CP001",
       name: "补水保湿紧致面膜",
@@ -176,6 +199,7 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
       turnoverSpeed: "normal",
       turnoverRate: 85,
       expiryDays: 730,
+      batchManaged: true,
       tags: ["复购品", "热卖"],
       purchaseTime: "2024-01-15",
       expiryDate: "2026-10-11"
@@ -229,6 +253,7 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
       stockHealthStatus: "sufficient",
       turnoverSpeed: "fast",
       turnoverRate: 95,
+      batchManaged: false,
       tags: ["门槛", "利润品"],
       purchaseTime: "2024-04-01",
       inventoryBatches: [
@@ -269,6 +294,7 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
       turnoverSpeed: "slow",
       turnoverRate: 55,
       expiryDays: 365,
+      batchManaged: true,
       tags: ["引流品"],
       purchaseTime: "2024-02-15",
       expiryDate: "2025-04-06"
@@ -314,6 +340,7 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
       turnoverSpeed: "stagnant",
       turnoverRate: 25,
       expiryDays: 540,
+      batchManaged: false,
       tags: ["库存积压"],
       purchaseTime: "2024-01-10",
       expiryDate: "2025-09-28"
@@ -337,7 +364,59 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
         },
       ],
     }
-  ];
+  ]);
+
+  useEffect(() => {
+    if (!initialPickupOrderId) return;
+    const order = platformPickupOrders.find((item) => item.id === initialPickupOrderId);
+    if (!order) return;
+    let matchingProduct = cloudProducts.find((item) => item.name === order.productName);
+    if (!matchingProduct) {
+      const openQuantity = platformPickupOrders
+        .filter((item) => item.productName === order.productName && item.status === "待渠道提货")
+        .reduce((total, item) => total + item.quantity, 0);
+      matchingProduct = {
+        id: order.productId,
+        name: order.productName,
+        image: order.productImage || "",
+        sku: order.sku || order.productId,
+        category: "平台订单商品",
+        project: "平台订单",
+        type: "physical",
+        marketPrice: 0,
+        sourceOriginalPrice: 0,
+        distributionPrice: 0,
+        sourceMode: "self",
+        sourceName: "平台库存",
+        supplyMethod: "平台采购入库",
+        productType: "普通商品",
+        stock: openQuantity,
+        warehouses: [{ id: "cloud", name: "平台云仓", stock: openQuantity }],
+        pendingPickup: openQuantity,
+        stockAge: 0,
+        lastReplenish: "平台订单入库",
+        capitalOccupied: 0,
+        stockHealthStatus: "sufficient",
+        turnoverSpeed: "normal",
+        turnoverRate: 0,
+        batchManaged: false,
+        tags: ["平台订单"],
+        purchaseTime: "-",
+      };
+      setCloudProducts((current) => current.some((item) => item.name === order.productName) ? current : [matchingProduct!, ...current]);
+    }
+    setSelectedProduct(matchingProduct);
+    setPickupDialogOpen(true);
+  }, [initialPickupOrderId]);
+
+  useEffect(() => {
+    const adjustments = Object.entries(inventoryAdjustments);
+    if (!adjustments.length) return;
+    setCloudProducts((products) => products.map((product) => {
+      const delta = inventoryAdjustments[product.name] || inventoryAdjustments[product.id] || 0;
+      return delta ? { ...product, stock: product.stock + delta } : product;
+    }));
+  }, [inventoryAdjustments]);
 
   // Mock 数据 - AI补货建议列表
   const suggestionProducts = cloudProducts.filter(p => 
@@ -405,7 +484,7 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
     }, 0);
 
     if (warehouseType === "cloud") {
-      return { stockLabel: "云仓库存", stock: cloudStock, pendingLabel: "待云仓提货", pending: cloudPending };
+      return { stockLabel: "云仓库存", stock: cloudStock, pendingLabel: "待提货", pending: cloudPending };
     }
     if (warehouseType === "physical") {
       return { stockLabel: "实体仓库存", stock: physicalStock, pendingLabel: "待调拨", pending: Math.max(0, stats.pendingPickup - cloudPending) };
@@ -597,6 +676,42 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
     setPickupDialogOpen(true);
   };
 
+  const handlePickupCompleted = ({ productId, quantity, selectedAgent, selectedAgentName, sourceOrderId }: { productId: string; quantity: number; selectedAgent?: string; selectedAgentName?: string; sourceOrderId?: string }) => {
+    const linkedOrder = platformPickupOrders.find((order) => order.id === sourceOrderId && order.status === "待渠道提货");
+    if (linkedOrder) {
+      onPlatformOrderPickupCompleted?.({ orderId: linkedOrder.id, quantity, targetSubChannelId: selectedAgent, targetSubChannelName: selectedAgentName, productName: linkedOrder.productName });
+    }
+    setCloudProducts((products) =>
+      products.map((product) => {
+        if (product.id !== productId && product.name !== selectedProduct?.name) {
+          return product;
+        }
+        const cloudWarehouse = product.warehouses.find((warehouse) => warehouse.id === "cloud");
+        return {
+          ...product,
+          pendingPickup: Math.max(0, product.pendingPickup - quantity),
+          warehouses: product.warehouses.map((warehouse) =>
+            warehouse.id === "cloud"
+              ? { ...warehouse, stock: Math.max(0, warehouse.stock - quantity) }
+              : warehouse,
+          ),
+          stock: Math.max(0, product.stock - quantity),
+          inventoryBatches: product.inventoryBatches?.map((batch) => ({
+            ...batch,
+            lockedStock: Math.max(0, batch.lockedStock - quantity),
+            warehouseStocks: batch.warehouseStocks.map((warehouse) =>
+              warehouse.id === "cloud"
+                ? { ...warehouse, stock: Math.max(0, warehouse.stock - quantity) }
+                : warehouse,
+            ),
+          })),
+          lastReplenish: cloudWarehouse?.name || product.lastReplenish,
+        };
+      }),
+    );
+    toast.success(`已完成提货 ${quantity} 件`);
+  };
+
   return (
     <div className="h-full bg-white flex flex-col">
       {/* 📐 顶部导航区 - 与进货采购页面UI设计风格一致 */}
@@ -606,6 +721,17 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
         <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/20 rounded-full blur-xl -ml-5 -mb-5 pointer-events-none"></div>
 
         <div className="relative z-10 space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <div>
+              <h2 className="text-[13px] font-black text-gray-950">库存管理</h2>
+              <p className="text-[9px] font-medium text-gray-700">云仓 · 实体仓</p>
+            </div>
+            <BusinessRuleNote title="库存管理" children={[
+              "库存管理统一查看平台云仓和实体仓，分别记录实物所在仓库、货权归属、可用量、锁定量和出入库流水。",
+              "只有已入云仓且归渠道所有的货，才可以由该货权渠道为旗下渠道发起“提货”。实体仓货物按普通出库/发货处理。",
+              "只有商品配置了批次管理，才在入库验收或出库执行时选择批次、效期和溯源码。",
+            ]} />
+          </div>
           {/* Row 1: 返回按钮 + 标题 + 浮动按钮 */}
           <div className="relative mb-2">
             {/* 仓库类型切换器 */}
@@ -1093,7 +1219,7 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
                               <h4 className="font-black text-xs text-black uppercase">进货形式</h4>
                             </div>
                             <ul className="space-y-1.5 text-[10px] text-gray-700 leading-relaxed">
-                              <li><span className="font-bold text-black">• 一件代发：</span>无需囤货，客户下单后供应商直接发货</li>
+                              <li><span className="font-bold text-black">• 一件代发：</span>渠道无需预先囤货；平台创建采购/履约任务、指定收货地址并跟踪原订单完成，供应商不直接承接渠道订单。</li>
                               <li><span className="font-bold text-black">• 预采购：</span>提前采购，达到起订量后发货</li>
                               <li><span className="font-bold text-black">• 虚拟商品：</span>数字商品，无需物流发货</li>
                             </ul>
@@ -1347,7 +1473,7 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
                                   ? '提取卡密' 
                                   : product.type === 'knowledge'
                                   ? '授权开通'
-                                  : '直接提货'}
+                                  : '提货'}
                               </span>
                             </button>
                           </div>
@@ -1518,6 +1644,10 @@ export function MiniAgentWarehouse({ onBack, role = "agent" }: MiniAgentWarehous
               setPickupDialogOpen(false);
               setSelectedProduct(null);
             }}
+            onConfirm={handlePickupCompleted}
+            sourceOrders={platformPickupOrders
+              .filter((order) => order.productName === selectedProduct.name && order.status === "待渠道提货")
+              .map((order) => ({ id: order.id, orderNo: order.id, quantity: order.quantity, status: order.status }))}
             product={selectedProduct}
           />
         </>
@@ -1532,11 +1662,9 @@ function SkuLedgerTabs({ product, role }: { product: CloudProduct; role: "agent"
   const availableStock = Math.max(0, product.stock - product.pendingPickup);
   const storageFee = getStorageFeeDue(product);
   const rentFreeDays = Math.max(0, 30 - product.stockAge);
-  const batches = [...(product.inventoryBatches ?? [{
-    id: product.id + "-default", name: "默认批次", stock: product.stock, lockedStock: product.pendingPickup,
-    warehouseStocks: product.warehouses, receivedDate: product.purchaseTime,
-    productionDate: product.type === "physical" ? product.purchaseTime : undefined, expiryDate: product.expiryDate,
-  }])].sort((left, right) => (left.expiryDate ?? "9999-12-31").localeCompare(right.expiryDate ?? "9999-12-31"));
+  const batches = product.batchManaged
+    ? [...(product.inventoryBatches ?? [])].sort((left, right) => (left.expiryDate ?? "9999-12-31").localeCompare(right.expiryDate ?? "9999-12-31"))
+    : [{ id: product.id + "-sku", name: "SKU库存汇总", stock: product.stock, lockedStock: product.pendingPickup, warehouseStocks: product.warehouses, receivedDate: "-" }];
   const tabs = [
     { id: "inventory" as const, label: "库存批次" },
     { id: "fulfillment" as const, label: "履约记录" },
@@ -1559,7 +1687,7 @@ function SkuLedgerTabs({ product, role }: { product: CloudProduct; role: "agent"
 
       {tab === "inventory" && (
         <div className="space-y-2">
-          <p className="px-1 text-[9px] font-bold text-slate-400">按最早效期优先出库</p>
+          <p className="px-1 text-[9px] font-bold text-slate-400">{product.batchManaged ? "按最早效期优先出库" : "普通商品按 SKU 库存扣减"}</p>
           {batches.map((batch) => {
             const open = expandedBatch === batch.id;
             const batchAvailable = Math.max(0, batch.stock - batch.lockedStock);
@@ -1581,10 +1709,10 @@ function SkuLedgerTabs({ product, role }: { product: CloudProduct; role: "agent"
 
       {tab === "fulfillment" && (
         <div className="space-y-2">
-          <p className="px-1 text-[9px] font-bold text-slate-400">订单履约明细 · 已锁定库存按对应批次出库</p>
-          <OrderFulfillmentRow orderNo="OD20260918001" channel="平台小程序" batch="批次 20240115-A" quantity={Math.max(1, Math.ceil(product.pendingPickup / 2))} warehouse={product.warehouses[0]?.name ?? "云仓"} status="待拣货" deadline="今日 18:00 前发货" />
-          <OrderFulfillmentRow orderNo="OD20260917086" channel="旗舰店" batch="批次 20240820-B" quantity={Math.max(1, Math.floor(product.pendingPickup / 2))} warehouse={product.warehouses.find((warehouse) => warehouse.id === "cloud")?.name ?? "云仓"} status="待出库" deadline="明日 12:00 前发货" />
-          <OrderFulfillmentRow orderNo="OD20260916042" channel="视频号小店" batch="批次 20240115-A" quantity={2} warehouse={product.warehouses[0]?.name ?? "云仓"} status="已发货" deadline="运单已生成" complete />
+          <p className="px-1 text-[9px] font-bold text-slate-400">订单履约明细 · {product.batchManaged ? "出库时选择对应批次" : "按 SKU 库存直接扣减"}</p>
+          <OrderFulfillmentRow orderNo="OD20260918001" channel="平台小程序" batch={product.batchManaged ? "批次 20240115-A" : "SKU库存"} quantity={Math.max(1, Math.ceil(product.pendingPickup / 2))} warehouse={product.warehouses[0]?.name ?? "云仓"} status="待拣货" deadline="今日 18:00 前发货" />
+          <OrderFulfillmentRow orderNo="OD20260917086" channel="旗舰店" batch={product.batchManaged ? "批次 20240820-B" : "SKU库存"} quantity={Math.max(1, Math.floor(product.pendingPickup / 2))} warehouse={product.warehouses.find((warehouse) => warehouse.id === "cloud")?.name ?? "云仓"} status="待出库" deadline="明日 12:00 前发货" />
+          <OrderFulfillmentRow orderNo="OD20260916042" channel="视频号小店" batch={product.batchManaged ? "批次 20240115-A" : "SKU库存"} quantity={2} warehouse={product.warehouses[0]?.name ?? "云仓"} status="已发货" deadline="运单已生成" complete />
         </div>
       )}
 

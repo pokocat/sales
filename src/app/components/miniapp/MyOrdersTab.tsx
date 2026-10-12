@@ -28,12 +28,22 @@ import {
   Layers,
 } from "lucide-react";
 import { toast } from "sonner";
+import { OrderCardContent } from "./OrderCardContent";
 
 // 进货订单接口
 interface ProcurementOrder {
+  specification?: string;
+  sourceChain?: { name: string; badge?: string; detail?: string; avatar?: string }[];
+  recipientName?: string;
+  orderQuantity?: number;
+  existingQuantity?: number;
+  allocatedQuantity?: number;
+  surplusQuantity?: number;
   id: string;
   orderDate: string;
   productId: string;
+  supplierId?: string;
+  quoteConfigId?: string;
   productName: string;
   productImage: string;
   supplier: string;
@@ -48,6 +58,7 @@ interface ProcurementOrder {
   )[];
   // 新增关键字段
   projectName?: string; // 所属项目
+  projectNames?: string[];
   orderBy?: string; // 下单方
   receiver?: string; // 接收方
   currentHandler?: string; // 当前处理方
@@ -60,7 +71,11 @@ interface ProcurementOrder {
   priority?: "low" | "normal" | "high" | "urgent"; // 优先级
   operationHistory?: { time: string; action: string; operator: string }[]; // 操作历史
   sourcePlatformOrderId?: string;
-  procurementMode?: "stock" | "dropship";
+  sourcePlatformOrderIds?: string[];
+  sourceOrderAllocations?: { sourceOrderId: string; productId?: string; supplierId?: string; quoteConfigId?: string; productName?: string; warehouse?: "cloud" | "physical"; quantity: number; existingQuantity?: number; purchaseQuantity?: number; recipientName?: string; recipientPhone?: string; recipientCity?: string; recipientAddress?: string }[];
+  procurementRequestId?: string;
+  freightStatus?: "configured";
+  procurementMode?: "stock";
   completed?: boolean;
 }
 
@@ -117,6 +132,7 @@ interface SubordinateOrder {
     | "pending"
     | "confirmed"
     | "forwarded-to-superior"
+    | "shipped"
     | "completed"
     | "rejected";
   tags?: (
@@ -168,8 +184,10 @@ interface MyOrdersTabProps {
     setSelectedOrders: React.Dispatch<React.SetStateAction<string[]>>;
   };
   onGoToProducts?: () => void;
+  onOrderShipping?: (order: SalesOrder | SubordinateOrder, method: "stock" | "purchase") => void;
   onConfirmProcurementArrival?: (order: ProcurementOrder) => void;
   onConfirmProcurementCompletion?: (order: ProcurementOrder) => void;
+  onUpdateProcurementOrder?: (orderId: string, patch: Partial<ProcurementOrder>) => void;
 }
 
 /* ── 订单详情弹窗共用子组件：金额明细行（白卡风格，对齐QSD Footer数字规格） ───────── */
@@ -241,8 +259,10 @@ export function MyOrdersTab({
   subordinateOrders,
   controls,
   onGoToProducts,
+  onOrderShipping,
   onConfirmProcurementArrival,
   onConfirmProcurementCompletion,
+  onUpdateProcurementOrder,
 }: MyOrdersTabProps) {
   const [localOrderType, setLocalOrderType] = useState<
     "todo" | "all" | "procurement" | "sales" | "subordinate"
@@ -344,7 +364,7 @@ export function MyOrdersTab({
         o.status === "arrived",
     ).length,
 
-    // 待处理下级订单（待确认 + 待选择履约方式）
+    // 待处理下级订单（待确认 + 待选择发货方式）
     pendingSubordinate: subordinateOrders.filter(
       (o) => o.status === "pending" || o.status === "confirmed",
     ).length,
@@ -430,8 +450,8 @@ export function MyOrdersTab({
 
   const getNextStepText = (order: any) => {
     if (order.type === "sales") {
-      if (order.status === "awaiting-decision") return "立即发货或汇总上级";
-      if (order.status === "awaiting-stock") return "补货后发货";
+      if (order.status === "awaiting-decision") return "库存发货或进货发货";
+      if (order.status === "awaiting-stock") return "采购入库后发货";
       if (order.status === "pending") return "确认发货";
       if (order.status === "shipped" || order.status === "delivered")
         return "跟踪物流";
@@ -440,17 +460,14 @@ export function MyOrdersTab({
     if (order.type === "procurement") {
       if (order.completed) return "查看采购记录";
       if (order.status === "pending") return "等待供应商确认";
-      if (order.status === "confirmed") return "催发货/确认实际到货";
-      if (order.status === "in_transit") return "跟踪物流/确认实际到货";
-      if (order.status === "arrived")
-        return order.procurementMode === "dropship"
-          ? "确认供应商直发"
-          : "确认入库";
+      if (order.status === "confirmed") return "催发货/确认到货";
+      if (order.status === "in_transit") return "跟踪物流/确认到货";
+      if (order.status === "arrived") return "确认入库";
       return "查看采购记录";
     }
     if (order.type === "subordinate") {
-      if (order.status === "pending") return "确认是否接单";
-      if (order.status === "confirmed") return "选择履约方式";
+      if (order.status === "pending") return "库存发货或进货发货";
+      if (order.status === "confirmed") return "选择发货方式";
       if (order.status === "forwarded-to-superior") return "等待上级履约";
       return "查看佣金明细";
     }
@@ -615,7 +632,7 @@ export function MyOrdersTab({
     },
     {
       id: "unpaid",
-      label: "待付款",
+      label: "待确认",
       icon: DollarSign,
       count: statusOrderPool.filter((order) =>
         matchesStatusFilter(order, "unpaid"),
@@ -763,6 +780,7 @@ export function MyOrdersTab({
     string,
     { text: string; color: string; icon: any }
   > = {
+    shipped: { text: "已发货", color: "bg-[#F1FFD1] text-[#507300]", icon: Truck },
     pending: { text: "待确认", color: "bg-black text-[#CCFF00]", icon: Clock },
     confirmed: {
       text: "已确认",
@@ -862,10 +880,16 @@ export function MyOrdersTab({
 
   // 渲染进货订单卡片
   const renderProcurementOrder = (order: ProcurementOrder, index: number) => {
-    const statusInfo = procurementStatusConfig[order.status];
+    const cloudAutoPutaway = order.addressType === "cloud";
+    const statusInfo = order.completed
+      ? { text: "已完成", color: "bg-[#CCFF00] text-black", icon: CheckCircle2 }
+      : procurementStatusConfig[order.status];
     const StatusIcon = statusInfo.icon;
     const priorityInfo = getPriorityConfig(order.priority);
-    const sourceInfo = { text: "直接进货", color: "bg-blue-50 text-blue-700" };
+    const sourceInfo = order.sourcePlatformOrderId
+      ? { text: "平台订单", color: "bg-purple-50 text-purple-700" }
+      : { text: "直接进货", color: "bg-blue-50 text-blue-700" };
+    const executionInfo = order.sourcePlatformOrderId ? "采购入库后回原订单履约" : null;
 
     return (
       <motion.div
@@ -938,121 +962,13 @@ export function MyOrdersTab({
             </div>
           </div>
 
-          {/* 商品信息 */}
-          <div className="flex gap-2">
-            <div className="w-16 shrink-0">
-              <div className="mini-order-image">
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400"
-                >
-                  <Package className="w-4 h-4 mb-0.5" />
-                  <span className="text-[9px] font-bold leading-tight">
-                    暂无商品图
-                  </span>
-                </div>
-                <img
-                  src={order.productImage}
-                  alt=""
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                  className="relative z-10 w-full h-full object-cover"
-                />
-                <div className="hidden">
-                  <ShoppingCart className="w-2.5 h-2.5 shrink-0" />
-                  进货
-                </div>
-              </div>
-            </div>
-            <div className="flex-1 min-w-0">
-              <h4 className="text-[14px] font-black text-gray-900 line-clamp-2 leading-snug">
-                {order.productName}
-              </h4>
-              <div className="text-[10px] text-gray-500 line-clamp-1 mt-0.5">
-                供应商：{order.supplier}
-              </div>
-              {order.sourcePlatformOrderId && (
-                <div className="text-[9px] text-[#507300] font-bold mt-0.5">
-                  关联平台订单：{order.sourcePlatformOrderId}
-                </div>
-              )}
-              <div className="flex flex-wrap gap-1 mb-1 max-h-[18px] overflow-hidden">
-                {order.priority && order.priority !== "normal" && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[8px] font-bold border ${priorityInfo.color}`}
-                  >
-                    {priorityInfo.icon}
-                    {priorityInfo.text}优先级
-                  </span>
-                )}
-              </div>
-              <div className="flex items-end justify-between gap-2 text-[10px] mt-1">
-                <span className="text-gray-500 truncate">
-                  共{order.quantity}件 · 单价 ¥{order.unitPrice}
-                </span>
-                <span className="text-[16px] font-black text-gray-900 whitespace-nowrap">
-                  ¥{order.totalCost}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-[10px] text-gray-500 mt-1">
-                <span className="truncate">
-                  {order.destination ||
-                    order.channel ||
-                    order.projectName ||
-                    "待分配去向"}
-                </span>
-                <span className="text-blue-600 font-bold whitespace-nowrap">
-                  {order.status === "arrived"
-                    ? "已到货"
-                    : `预计 ${order.arrivalDate || "-"}`}
-                </span>
-              </div>
-              <div className="hidden">
-                {order.projectName && (
-                  <div className="text-[9px] text-gray-600 line-clamp-1">
-                    项目：
-                    <span className="font-bold text-gray-800">
-                      {order.projectName}
-                    </span>
-                  </div>
-                )}
-                {order.channel && (
-                  <div className="text-[9px] text-gray-600 line-clamp-1">
-                    渠道：
-                    <span className="font-bold text-gray-800">
-                      {order.channel}
-                    </span>
-                  </div>
-                )}
-                {order.destination && (
-                  <div className="text-[9px] text-gray-600 line-clamp-1">
-                    去向：
-                    <span className="font-bold text-gray-800">
-                      {order.destination}
-                    </span>
-                  </div>
-                )}
-                {order.relatedOrderId && (
-                  <button
-                    onClick={() => {
-                      const relatedOrder = salesOrders.find(
-                        (o) => o.id === order.relatedOrderId,
-                      );
-                      if (relatedOrder) {
-                        setSelectedOrder({ ...relatedOrder, type: "sales" });
-                        setShowOrderDetail(true);
-                      }
-                    }}
-                    className="text-[9px] text-blue-600 font-bold hover:underline flex items-center gap-0.5"
-                  >
-                    关联销售单 {order.relatedOrderId}
-                    <ChevronRight className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
+          <OrderCardContent parties={order.sourceChain?.length ? order.sourceChain : order.sourcePlatformOrderId ? [{name:"关联订单",detail:order.sourcePlatformOrderId,badge:"来源"}] : order.relatedOrderId ? [{name:"关联订单",detail:order.relatedOrderId,badge:"来源"}] : [{name:order.orderBy || "自主进货",badge:"下单方"}]} products={[{name:order.productName,image:order.productImage,specification:[order.specification,order.quoteConfigId].filter(Boolean).join(" · "),quantity:order.quantity+"件",unitPrice:order.unitPrice,amount:"¥"+order.totalCost.toLocaleString()}]} settlement={{goodsLabel:"商品进货",goods:"¥"+order.totalCost.toLocaleString(),freight:order.shippingFee == null ? undefined : "¥"+order.shippingFee,totalLabel:"本笔成本合计",total:"¥"+(order.totalCost+(order.shippingFee ?? 0)).toLocaleString()}} />
+          {order.quoteConfigId && <p className="mt-1 text-[9px] text-gray-500">报价配置：{order.quoteConfigId} · 供应商：{order.supplier}</p>}
+          {order.projectNames && order.projectNames.length > 1 && <p className="mt-1 text-[9px] text-gray-500">涉及项目：{order.projectNames.join("、")}</p>}
+          {order.sourcePlatformOrderId && <p className="mt-2 text-[9px] font-bold text-[#507300]">关联订单：{(order.sourcePlatformOrderIds?.length ? order.sourcePlatformOrderIds : [order.sourcePlatformOrderId]).join("、")} · {executionInfo}{order.procurementRequestId ? ` · 采购申请 ${order.procurementRequestId}` : ""}</p>}
+          {order.orderQuantity != null && <p className="mt-1 text-[9px] text-gray-500">本单待发 {order.orderQuantity} 件 · 新进分配 {order.allocatedQuantity ?? order.quantity} 件 · 剩余入仓 {order.surplusQuantity ?? 0} 件</p>}
+          {order.destination && <p className="mt-1 text-[9px] text-gray-500">入货去向：{order.destination}</p>}
+          {order.freightStatus === "configured" && <p className="mt-1 text-[9px] font-bold text-[#507300]">运费已按供应商配置计入采购成本</p>}
 
           {/* 操作按钮 */}
           <div className="mini-order-actions" onClick={stopCardClick}>
@@ -1063,7 +979,10 @@ export function MyOrdersTab({
                     setConfirmAction({
                       title: "取消订单",
                       message: "确定要取消此进货订单吗？取消后将无法恢复。",
-                      onConfirm: () => toast.success("订单已取消"),
+                      onConfirm: () => {
+                        onUpdateProcurementOrder?.(order.id, { status: "cancelled", operationHistory: [...(order.operationHistory || []), { time: new Date().toISOString(), action: "取消采购订单", operator: "平台" }] });
+                        toast.success("订单已取消");
+                      },
                     });
                   }}
                   className={`flex-1 ${secondaryButtonClass}`}
@@ -1071,34 +990,38 @@ export function MyOrdersTab({
                   取消订单
                 </button>
                 <button
-                  onClick={() => toast.success("已催促供应商确认")}
+                  onClick={() => { onUpdateProcurementOrder?.(order.id, { operationHistory: [...(order.operationHistory || []), { time: new Date().toISOString(), action: "催促供应商确认", operator: "平台" }] }); toast.success("已记录催办"); }}
                   className={`flex-1 ${primaryButtonClass}`}
                 >
-                  催促确认
+                  催确认
                 </button>
               </div>
             )}
             {order.status === "confirmed" && (
               <div className="contents">
                 <button
-                  onClick={() => toast.success("已提醒供应商尽快发货")}
+                  onClick={() => { onUpdateProcurementOrder?.(order.id, { operationHistory: [...(order.operationHistory || []), { time: new Date().toISOString(), action: "提醒供应商按采购单供货", operator: "平台" }] }); toast.success("已记录供货提醒"); }}
                   className={`flex-1 ${secondaryButtonClass}`}
                 >
                   <Truck className="w-3 h-3" />
                   催发货
                 </button>
-                <button
-                  onClick={() => {
-                    setConfirmAction({
-                      title: "确认实际到货",
-                      message: `确认 ${order.quantity} 件商品已实际到货？确认后可继续完成后续确认。`,
-                      onConfirm: () => onConfirmProcurementArrival?.(order),
-                    });
-                  }}
-                  className={`flex-1 ${primaryButtonClass}`}
-                >
-                  确认实际到货
-                </button>
+                {cloudAutoPutaway ? (
+                  <div className="flex flex-1 items-center justify-center rounded-xl bg-[#F1FFD0] px-2 text-[9px] font-black text-[#557400]">云仓到货后自动入库</div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setConfirmAction({
+                        title: "确认到货",
+                        message: `确认 ${order.quantity} 件商品已实际到货？确认后可继续完成入库。`,
+                        onConfirm: () => onConfirmProcurementArrival?.(order),
+                      });
+                    }}
+                    className={`flex-1 ${primaryButtonClass}`}
+                  >
+                    确认到货
+                  </button>
+                )}
               </div>
             )}
             {order.status === "arrived" && !order.completed && (
@@ -1112,20 +1035,15 @@ export function MyOrdersTab({
                 </button>
                 <button
                   onClick={() => {
-                    const isDropship = order.procurementMode === "dropship";
                     setConfirmAction({
-                      title: isDropship ? "确认供应商直发" : "确认入库",
-                      message: isDropship
-                        ? `确认供应商已向 ${order.recipientName} 直发 ${order.quantity} 件商品？`
-                        : `确认将 ${order.quantity} 件商品入库？`,
+                      title: "确认入库",
+                      message: `确认将 ${order.quantity} 件商品入库？`,
                       onConfirm: () => onConfirmProcurementCompletion?.(order),
                     });
                   }}
                   className={`flex-1 ${primaryButtonClass}`}
                 >
-                  {order.procurementMode === "dropship"
-                    ? "确认供应商直发"
-                    : "确认入库"}
+                  确认入库
                 </button>
               </div>
             )}
@@ -1141,18 +1059,22 @@ export function MyOrdersTab({
                   <Truck className="w-3 h-3" />
                   查看物流
                 </button>
-                <button
-                  onClick={() => {
-                    setConfirmAction({
-                      title: "确认实际到货",
-                      message: `确认 ${order.quantity} 件商品已实际到货？确认后可继续完成后续确认。`,
-                      onConfirm: () => onConfirmProcurementArrival?.(order),
-                    });
-                  }}
-                  className={`flex-1 ${primaryButtonClass}`}
-                >
-                  确认实际到货
-                </button>
+                {cloudAutoPutaway ? (
+                  <div className="flex flex-1 items-center justify-center rounded-xl bg-[#F1FFD0] px-2 text-[9px] font-black text-[#557400]">供应商到仓后自动入库</div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setConfirmAction({
+                        title: "确认实际到货",
+                        message: `确认 ${order.quantity} 件商品已实际到货？确认后可继续完成入库。`,
+                        onConfirm: () => onConfirmProcurementArrival?.(order),
+                      });
+                    }}
+                    className={`flex-1 ${primaryButtonClass}`}
+                  >
+                    确认实际到货
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -1167,7 +1089,7 @@ export function MyOrdersTab({
     const StatusIcon = statusInfo.icon;
     const priorityInfo = getPriorityConfig(order.priority);
     const sourceInfo = {
-      text: "销售订单",
+      text: "出货订单",
       color: "bg-green-50 text-green-700",
     };
 
@@ -1242,193 +1164,15 @@ export function MyOrdersTab({
             </div>
           </div>
 
-          {/* 商品信息 */}
-          <div className="flex gap-2">
-            <div className="w-16 shrink-0">
-              <div className="mini-order-image">
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400"
-                >
-                  <Package className="w-4 h-4 mb-0.5" />
-                  <span className="text-[9px] font-bold leading-tight">
-                    暂无商品图
-                  </span>
-                </div>
-                <img
-                  src={order.productImage}
-                  alt=""
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                  className="relative z-10 w-full h-full object-cover"
-                />
-                <div className="hidden">
-                  <DollarSign className="w-2.5 h-2.5 shrink-0" />
-                  销售
-                </div>
-              </div>
-            </div>
-            <div className="flex-1 min-w-0">
-              <h4 className="text-[14px] font-black text-gray-900 line-clamp-2 leading-snug">
-                {order.productName}
-              </h4>
-              <div className="text-[10px] text-gray-500 line-clamp-1 mt-0.5">
-                客户：{order.customerName}
-              </div>
-              <div className="flex flex-wrap gap-1 mb-1 max-h-[18px] overflow-hidden">
-                <span
-                  className={`px-1.5 py-0.5 rounded text-[8px] font-bold ${
-                    order.fulfillmentType === "from-stock"
-                      ? "bg-green-50 text-green-600"
-                      : "bg-blue-50 text-blue-600"
-                  }`}
-                >
-                  {order.fulfillmentType === "from-stock"
-                    ? "库存发货"
-                    : "上家代发"}
-                </span>
-                {order.priority && order.priority !== "normal" && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[8px] font-bold border ${priorityInfo.color}`}
-                  >
-                    {priorityInfo.icon}
-                    {priorityInfo.text}优先级
-                  </span>
-                )}
-              </div>
-              <div className="flex items-end justify-between gap-2 text-[10px] mt-1">
-                <span className="text-gray-500 truncate">
-                  共{order.quantity}件 ·{" "}
-                  {order.fulfillmentType === "from-stock" ? "现货" : "代发"}
-                </span>
-                <span className="text-[16px] font-black text-gray-900 whitespace-nowrap">
-                  ¥{order.customerPaid}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-[10px] text-gray-500 mt-1">
-                <span className="truncate">
-                  {order.destination ||
-                    order.channel ||
-                    order.projectName ||
-                    "客户订单"}
-                </span>
-                <span className="text-green-600 font-bold whitespace-nowrap">
-                  利润 ¥{order.profit}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* 附加信息 */}
-          {(order.projectName || order.channel || order.destination) && (
-            <div className="hidden">
-              {order.projectName && (
-                <div className="flex items-center gap-1 text-[9px]">
-                  <span className="text-gray-500">项目:</span>
-                  <span className="text-gray-700 font-medium">
-                    {order.projectName}
-                  </span>
-                </div>
-              )}
-              {order.channel && (
-                <div className="flex items-center gap-1 text-[9px]">
-                  <span className="text-gray-500">渠道:</span>
-                  <span className="text-gray-700 font-medium">
-                    {order.channel}
-                  </span>
-                </div>
-              )}
-              {order.destination && (
-                <div className="flex items-center gap-1 text-[9px]">
-                  <span className="text-gray-500">去向:</span>
-                  <span className="text-gray-700 font-medium">
-                    {order.destination}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {order.relatedOrderId && (
-            <div className="hidden">
-              <span className="text-[8px] text-green-700 font-bold">
-                关联进货单
-              </span>
-              <button
-                onClick={() => {
-                  const relatedOrder = procurementOrders.find(
-                    (o) => o.id === order.relatedOrderId,
-                  );
-                  if (relatedOrder) {
-                    setSelectedOrder({ ...relatedOrder, type: "procurement" });
-                    setShowOrderDetail(true);
-                  }
-                }}
-                className="text-[8px] text-blue-600 font-bold hover:underline flex items-center gap-0.5"
-              >
-                {order.relatedOrderId}
-                <ChevronRight className="w-3 h-3" />
-              </button>
-            </div>
-          )}
+          <OrderCardContent parties={[{name:order.customerName,badge:"下单客户"},...(order.channel ? [{name:order.channel,badge:"订单来源"}] : [])]} products={[{name:order.productName,image:order.productImage,specification:order.projectName,quantity:order.quantity+"件",amount:"¥"+order.customerPaid.toLocaleString()}]} settlement={{goodsLabel:"商品金额",goods:"¥"+order.customerPaid.toLocaleString(),freight:order.shippingFee == null ? undefined : "¥"+order.shippingFee,totalLabel:"订单实付合计",total:"¥"+order.customerPaid.toLocaleString()}} />
+          {order.destination && <p className="mt-2 text-[9px] text-gray-500">收件：{order.customerName} · {order.destination}</p>}
 
           {/* 操作按钮 */}
           <div className="mini-order-actions" onClick={stopCardClick}>
-            {order.status === "awaiting-decision" && (
-              <div className="contents">
-                <button
-                  onClick={() => {
-                    setSelectedOrder({ ...order, type: "sales" });
-                    setShowOrderDetail(true);
-                  }}
-                  className={`flex-1 ${primaryButtonClass}`}
-                >
-                  <Truck className="w-3 h-3" />
-                  立即发货
-                </button>
-                <button
-                  onClick={() => {
-                    setConfirmAction({
-                      title: "汇总上级订单",
-                      message:
-                        "确认将此订单汇总给上级处理？提交后由上级统一安排履约。",
-                      onConfirm: () =>
-                        toast.success("已汇总上级，等待上级处理"),
-                    });
-                  }}
-                  className={`flex-1 ${secondaryButtonClass}`}
-                >
-                  <TrendingUp className="w-3 h-3" />
-                  汇总上级
-                </button>
-              </div>
-            )}
-            {order.status === "pending" && (
-              <button
-                onClick={() => {
-                  setConfirmAction({
-                    title: "确认发货",
-                    message: `确认发货 ${order.quantity} 件商品给客户？`,
-                    onConfirm: () =>
-                      toast.success("已确认发货，请及时填写物流信息"),
-                  });
-                }}
-                className={`flex-1 ${primaryButtonClass}`}
-              >
-                <Truck className="w-3 h-3" />
-                确认发货
-              </button>
-            )}
-            {order.status === "awaiting-stock" && (
-              <button
-                onClick={() => toast.info("跳转到进货页面补货")}
-                className={`flex-1 ${primaryButtonClass}`}
-              >
-                <Package className="w-3 h-3" />
-                去补货
-              </button>
-            )}
+            {["awaiting-decision", "pending", "awaiting-stock"].includes(order.status) && <>
+              <button onClick={() => onOrderShipping?.(order, "stock")} className={secondaryButtonClass}>库存发货</button>
+              <button onClick={() => onOrderShipping?.(order, "purchase")} className={secondaryButtonClass}>进货发货</button>
+            </>}
             {(order.status === "shipped" || order.status === "delivered") && (
               <button
                 onClick={() => {
@@ -1569,180 +1313,14 @@ export function MyOrdersTab({
             </div>
           </div>
 
-          {/* 商品信息 */}
-          <div className="flex gap-2">
-            <div className="w-16 shrink-0">
-              <div className="mini-order-image">
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 flex flex-col items-center justify-center bg-gray-100 px-2 text-center text-gray-400"
-                >
-                  <Package className="w-4 h-4 mb-0.5" />
-                  <span className="text-[9px] font-bold leading-tight">
-                    暂无商品图
-                  </span>
-                </div>
-                <img
-                  src={order.productImage}
-                  alt=""
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                  className="relative z-10 w-full h-full object-cover"
-                />
-                <div className="hidden">
-                  <Users className="w-2.5 h-2.5 shrink-0" />
-                  下级
-                </div>
-              </div>
-            </div>
-            <div className="flex-1 min-w-0">
-              <h4 className="text-[14px] font-black text-gray-900 line-clamp-2 leading-snug">
-                {order.productName}
-              </h4>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <div className="text-[10px] text-gray-500 line-clamp-1">
-                  下单人：{order.agentName}
-                </div>
-                <div className="px-1.5 py-0.5 rounded bg-purple-50 text-purple-600 text-[8px] font-bold shrink-0">
-                  {order.agentLevel}
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-1 mb-1 max-h-[18px] overflow-hidden">
-                {order.priority && order.priority !== "normal" && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[8px] font-bold border ${priorityInfo.color}`}
-                  >
-                    {priorityInfo.icon}
-                    {priorityInfo.text}优先级
-                  </span>
-                )}
-              </div>
-              <div className="flex items-end justify-between gap-2 text-[10px] mt-1">
-                <span className="text-gray-500 truncate">
-                  共{order.quantity}件 · {typeInfo.shortText}
-                </span>
-                <span className="text-[16px] font-black text-gray-900 whitespace-nowrap">
-                  ¥{order.orderAmount}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-[10px] text-gray-500 mt-1">
-                <span className="truncate">
-                  {order.destination || order.projectName || "下级客户订单"}
-                </span>
-                <span className="text-purple-600 font-bold whitespace-nowrap">
-                  佣金 ¥{order.myCommission}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* 附加信息 */}
-          {(order.projectName || order.destination) && (
-            <div className="hidden">
-              {order.projectName && (
-                <div className="flex items-center gap-1 text-[9px]">
-                  <span className="text-gray-500">项目:</span>
-                  <span className="text-gray-700 font-medium">
-                    {order.projectName}
-                  </span>
-                </div>
-              )}
-              {order.destination && (
-                <div className="flex items-center gap-1 text-[9px]">
-                  <span className="text-gray-500">去向:</span>
-                  <span className="text-gray-700 font-medium">
-                    {order.destination}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
+          <OrderCardContent parties={[{name:order.agentName,badge:order.agentLevel,detail:"订单来源渠道"}]} products={[{name:order.productName,image:order.productImage,specification:order.projectName,quantity:order.quantity+"件",amount:"¥"+order.orderAmount.toLocaleString()}]} settlement={{goodsLabel:"商品金额",goods:"¥"+order.orderAmount.toLocaleString(),totalLabel:"订单金额合计",total:"¥"+order.orderAmount.toLocaleString()}} />
 
           {/* 操作按钮 */}
           <div className="mini-order-actions" onClick={stopCardClick}>
-            {order.status === "pending" && (
-              <div className="contents">
-                <button
-                  onClick={() => {
-                    setConfirmAction({
-                      title: "拒绝订单",
-                      message: `确定要拒绝来自 ${order.agentName} 的订单吗？`,
-                      onConfirm: () => toast.error("订单已拒绝"),
-                    });
-                  }}
-                  className={`flex-1 ${secondaryButtonClass}`}
-                >
-                  拒绝
-                </button>
-                <button
-                  onClick={() => {
-                    setConfirmAction({
-                      title: "确认接单",
-                      message: `确认接受 ${order.agentName} 的订单？接单后需要履约发货。`,
-                      onConfirm: () =>
-                        toast.success("订单已确认，请选择履约方式"),
-                    });
-                  }}
-                  className={`flex-1 ${primaryButtonClass}`}
-                >
-                  确认
-                </button>
-              </div>
-            )}
-            {order.status === "confirmed" && (
-              <div className="contents">
-                <button
-                  onClick={() => {
-                    setConfirmAction({
-                      title: "从云仓发货",
-                      message: "确认从云仓发货给下级渠道商/客户？",
-                      onConfirm: () => toast.success("已确认从云仓发货"),
-                    });
-                  }}
-                  className={`flex-1 ${secondaryButtonClass}`}
-                >
-                  云仓
-                </button>
-                <button
-                  onClick={() => {
-                    setConfirmAction({
-                      title: "从实体仓发货",
-                      message: "确认从实体仓发货给下级渠道商/客户？",
-                      onConfirm: () => toast.success("已确认从实体仓发货"),
-                    });
-                  }}
-                  className={`flex-1 ${secondaryButtonClass}`}
-                >
-                  实体仓
-                </button>
-                <button
-                  onClick={() => {
-                    setConfirmAction({
-                      title: "一件代发",
-                      message: "确认向供应商申请一件代发？",
-                      onConfirm: () => toast.success("已申请一件代发"),
-                    });
-                  }}
-                  className={`flex-1 ${secondaryButtonClass}`}
-                >
-                  一件代发
-                </button>
-                <button
-                  onClick={() => {
-                    setConfirmAction({
-                      title: "递交上级履约",
-                      message: "确认将此订单递交给您的上级渠道商履约？",
-                      onConfirm: () =>
-                        toast.success("已递交上级，等待上级处理"),
-                    });
-                  }}
-                  className={`flex-1 ${primaryButtonClass}`}
-                >
-                  上级
-                </button>
-              </div>
-            )}
+            {["pending", "confirmed"].includes(order.status) && <>
+              <button onClick={() => onOrderShipping?.(order, "stock")} className={secondaryButtonClass}>库存发货</button>
+              <button onClick={() => onOrderShipping?.(order, "purchase")} className={secondaryButtonClass}>进货发货</button>
+            </>}
           </div>
         </div>
       </motion.div>
@@ -2028,7 +1606,7 @@ export function MyOrdersTab({
         )}
       </AnimatePresence>
 
-      {/* 订单状态筛选 - 与参考图保持图标、状态、数量的同层级展示 */}
+      {/* 订单状态筛选 */}
       <div className="mini-order-status-nav">
         <div className="mini-order-status-nav__track">
           {orderStatusTabs.map((status) => {
@@ -2045,7 +1623,6 @@ export function MyOrdersTab({
                 <span className="mini-order-status-nav__label">
                   {status.label}
                 </span>
-                <span className="mini-order-status-count">{status.count}</span>
               </button>
             );
           })}
@@ -2169,8 +1746,7 @@ export function MyOrdersTab({
                         }`}
                       >
                         <StatusIcon className="w-3 h-3" />
-                        {status.label}{" "}
-                        <span className="opacity-60">{status.count}</span>
+                        {status.label}
                       </button>
                     );
                   })}
@@ -2421,7 +1997,7 @@ export function MyOrdersTab({
             <p className="text-gray-400 text-sm mb-6 text-center px-8">
               您的订单将在这里管理
               <br />
-              进货、销售、下级订单一目了然
+              进货、出货、下级订单一目了然
             </p>
             <div className="grid grid-cols-3 gap-3 w-full px-8">
               <button
@@ -3235,7 +2811,7 @@ export function MyOrdersTab({
                     </div>
                   </div>
 
-                  {/* 履约提示条（黑底 + 霓虹黄字 + 下划线加深；对齐截图「从库存发货 / 一件代发 / 汇总上级」的下划线视觉） */}
+                  {/* 履约提示条（黑底 + 霓虹黄字 + 下划线加深；对齐截图「库存发货 / 进货发货」的下划线视觉） */}
                   {selectedOrder.type === "sales" &&
                     selectedOrder.status === "awaiting-decision" && (
                       <div className="rounded-2xl bg-black text-[#CCFF00] px-3 py-2.5 border border-black shadow-[0_2px_0_#000]">
@@ -3244,9 +2820,9 @@ export function MyOrdersTab({
                             className="w-3.5 h-3.5 shrink-0 text-[#CCFF00]"
                             strokeWidth={2.2}
                           />
-                          <span>请在页面底部选择履约方式：</span>
+                          <span>请在页面底部选择发货方式：</span>
                           <span className="underline decoration-[#CCFF00] decoration-2 underline-offset-[3px]">
-                            从库存发货 / 一件代发 / 汇总上级
+                            库存发货 / 进货发货
                           </span>
                         </div>
                       </div>
@@ -3266,9 +2842,7 @@ export function MyOrdersTab({
                           <span>请在页面底部操作：</span>
                           <span className="underline decoration-[#CCFF00] decoration-2 underline-offset-[3px]">
                             {selectedOrder.status === "arrived"
-                              ? selectedOrder.procurementMode === "dropship"
-                                ? "查看物流 / 确认供应商直发"
-                                : "查看物流 / 确认入库"
+                              ? "查看物流 / 确认入库"
                               : "查看物流 / 催发货"}
                           </span>
                         </div>
@@ -3505,46 +3079,7 @@ export function MyOrdersTab({
                   </div>
 
                   {/* sales 待决策：3 并列 · QSD 三选一同款容器（圆角容器 + 推荐项黑底霓虹 + 硬投影） */}
-                  {selectedOrder.type === "sales" &&
-                    selectedOrder.status === "awaiting-decision" && (
-                      <div className="flex rounded-2xl bg-gray-50 p-1.5 shadow-sm border border-gray-200 gap-1">
-                        {(
-                          [
-                            { key: "从库存发货", primary: false, icon: "📦" },
-                            { key: "一件代发", primary: true, icon: "🚚" },
-                            { key: "汇总上级", primary: false, icon: "⬆️" },
-                          ] as const
-                        ).map(({ key, primary, icon }) => (
-                          <button
-                            key={key}
-                            onClick={() => {
-                              setConfirmAction({
-                                title: key,
-                                message: `确认执行「${key}」？`,
-                                onConfirm: () => toast.success(`已选择${key}`),
-                              });
-                            }}
-                            className={`relative flex-1 rounded-xl px-1 py-3 text-[10.5px] font-black transition-all active:scale-[0.96] flex flex-col items-center gap-0.5 ${
-                              primary
-                                ? "bg-black text-[#CCFF00] shadow-[0_2px_0_#000]"
-                                : "text-gray-500 hover:bg-white"
-                            }`}
-                          >
-                            <span className="text-[13px] leading-none">
-                              {icon}
-                            </span>
-                            <span className="leading-none tracking-tight">
-                              {key}
-                            </span>
-                            {primary && (
-                              <span className="absolute -top-1.5 -right-1.5 rounded-full bg-[#CCFF00] border border-black px-1.5 py-[1px] text-[8px] font-black text-black leading-none">
-                                推荐
-                              </span>
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                  {selectedOrder.type === "sales" && selectedOrder.status === "awaiting-decision" && <div className="flex gap-2">{(["stock", "purchase"] as const).map(method => <button key={method} className={method === "stock" ? secondaryButtonClass : primaryButtonClass} onClick={() => { setShowOrderDetail(false); onOrderShipping?.(selectedOrder, method); }}>{method === "stock" ? "库存发货" : "进货发货"}</button>)}</div>}
 
                   {/* procurement 状态：2 并列 · 同款容器（左次操作白边 / 右主操作黑底霓虹 + 硬投影） */}
                   {selectedOrder.type === "procurement" &&
@@ -3577,7 +3112,7 @@ export function MyOrdersTab({
                               setShowOrderDetail(false);
                               return;
                             }
-                            toast.success("已提醒供应商发货");
+                            toast.success("已提醒供应商按采购单供货");
                           }}
                           className="relative flex-1 rounded-xl px-1 py-3 text-[10.5px] font-black bg-black text-[#CCFF00] shadow-[0_2px_0_#000] active:scale-[0.96] transition-all flex flex-col items-center gap-0.5"
                         >
@@ -3590,11 +3125,9 @@ export function MyOrdersTab({
                           </span>
                           <span className="leading-none tracking-tight">
                             {selectedOrder.status === "arrived"
-                              ? selectedOrder.procurementMode === "dropship"
-                                ? "确认供应商直发"
-                                : "确认入库"
+                              ? "确认入库"
                               : selectedOrder.status === "in_transit"
-                                ? "确认实际到货"
+                                ? "确认到货"
                                 : "催发货"}
                           </span>
                         </button>
@@ -3602,34 +3135,7 @@ export function MyOrdersTab({
                     )}
 
                   {/* subordinate 已确认：4 并列 2×2 · 同款圆角容器组 + 「云仓/一件代发」做强操作 */}
-                  {selectedOrder.type === "subordinate" &&
-                    selectedOrder.status === "confirmed" && (
-                      <div className="grid grid-cols-2 gap-2">
-                        {(
-                          [
-                            { key: "云仓发货", primary: true, icon: "☁️" },
-                            { key: "实体仓发货", primary: false, icon: "🏢" },
-                            { key: "一件代发", primary: true, icon: "🚚" },
-                            { key: "递交上级", primary: false, icon: "⬆️" },
-                          ] as const
-                        ).map(({ key, primary, icon }) => (
-                          <button
-                            key={key}
-                            onClick={() => toast.success(`已选择${key}`)}
-                            className={`rounded-xl h-12 text-[11px] font-black active:scale-[0.96] transition-all flex items-center justify-center gap-1 ${
-                              primary
-                                ? "bg-black text-[#CCFF00] shadow-[0_2px_0_#000]"
-                                : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
-                            }`}
-                          >
-                            <span className="text-[13px] leading-none">
-                              {icon}
-                            </span>
-                            {key}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                  {selectedOrder.type === "subordinate" && selectedOrder.status === "confirmed" && <div className="flex gap-2">{(["stock", "purchase"] as const).map(method => <button key={method} className={method === "stock" ? secondaryButtonClass : primaryButtonClass} onClick={() => { setShowOrderDetail(false); onOrderShipping?.(selectedOrder, method); }}>{method === "stock" ? "库存发货" : "进货发货"}</button>)}</div>}
                 </div>
               )}
             </motion.div>

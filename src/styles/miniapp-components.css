@@ -205,6 +205,23 @@
   font-weight: 900;
 }
 
+.mini-button--available {
+  flex-grow: 1.25;
+  border: 1px solid #ccff00;
+  background: #ccff00;
+  color: #111827;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+  font-weight: 900;
+}
+
+.mini-button--disabled {
+  border: 1px solid #e5e7eb;
+  background: #f3f4f6;
+  color: #9ca3af;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
 .mini-button:focus-visible {
   outline: 2px solid var(--mini-brand-hover);
   outline-offset: 2px;

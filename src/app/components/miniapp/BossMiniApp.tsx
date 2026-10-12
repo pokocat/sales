@@ -1,3 +1,16 @@
+import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  Box,
+  Bot,
+  Home,
+  Layout,
+  MessageSquare,
+  Sparkles,
+  User,
+  Zap,
+} from "lucide-react";
+import { MiniProgramConfigPanel } from "../operator/MiniProgramConfigPanel";
 import { MiniManagedSelection } from './MiniManagedSelection';
 import { MiniTemplateSelection } from './MiniTemplateSelection';
 import { MiniProductAudit, MiniSupplyCenter, MiniSupplierMgr, MiniSelfUpload, MiniSelectionManifest, MiniProductLibrary } from './MiniAppPages';

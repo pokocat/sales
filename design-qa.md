@@ -91,6 +91,41 @@ No actionable P0, P1, or P2 differences remain for the approved direction.
 
 final result: passed
 
+## Channel Management Logic QA
+
+**Comparison Target**
+
+- Source visual truth: existing platform miniapp channel-management surface captured in the in-app Browser on 2026-10-06.
+- Implementation: `http://127.0.0.1:5177/`, platform role, iPhone 16 Pro Max canvas at 85% zoom.
+- States checked: authorization queue, project permissions, qualification recheck, channel order supervision, and handoff to order management.
+- Scope note: this is an intentional information-architecture extension of the existing black/lime mobile surface. It is not a pixel-for-pixel replacement of the old four-tab page.
+
+**Findings**
+
+No actionable P0, P1, or P2 differences remain for the approved channel-management direction.
+
+- Fonts and typography: compact heavy-weight Chinese hierarchy, mono-style business numbers, compact status pills, and secondary metadata follow the existing miniapp treatment. Long task labels wrap or scroll horizontally rather than resize controls.
+- Spacing and layout rhythm: the lime header, black active tab, rounded white work cards, 8-12px internal spacing, and dense mobile operation rows stay aligned with the source surface. The extra project-permission view uses the same card geometry instead of introducing a new page style.
+- Colors and visual tokens: black and `#CCFF00` remain the primary action language. Amber is reserved for pending qualification work, red for suspension/overdue states, and green for enabled rights.
+- Image quality and asset fidelity: existing user avatar URLs and Lucide icons remain in their established roles. No new raster or decorative image assets were introduced.
+- Copy and content: D1-D3 is now clearly platform-company access; D4-D5 is channel eligibility. G-series language is absent from the active surface. CO/SO/FO boundaries are named in the right module instead of being collapsed into a generic order state.
+- Interaction checks: creating a CO gate order, confirming funds, assigning a referrer, authorizing a ready application, starting project qualification review, filtering supervision rows, and opening the non-empty order-management handoff were exercised in the local preview.
+
+**Patches Since Previous QA**
+
+- Reworked `MiniChannelManagement.tsx` into authorization review, channel directory, project permissions, order supervision, and relationship-chain views.
+- Replaced generic gate-order identifiers with `CO` channel-procurement identifiers.
+- Added independent project authorization conditions, account state, suspension reason, and qualification-review action.
+- Added SO-only supervision metrics with average dispatch time; CO/WD/FO stay in order management.
+- Added D-series relationship identifiers, effective time, and reassignment audit cues.
+- Passed `npm run build` and `git diff --check`.
+
+**Follow-up Polish**
+
+- [P3] Replace the current demo-level fixture counts with backend channel, project-permission, relation-history, and SO-order aggregates when the services are connected.
+
+final result: passed
+
 ## Product Audit Marketing Materials Interaction QA
 
 **Comparison Target**
@@ -555,3 +590,149 @@ No actionable P0, P1, or P2 differences remain for the requested overview-data a
 - [P3] When production channel-data APIs are connected, replace the current fixture values while preserving the trend-card geometry and platform-share color mapping.
 
 final result: passed
+
+## Order And Settlement Shared Product Row QA
+
+**Comparison Target**
+
+- Source visual truth: `/var/folders/fq/2wgfkk712_32yvd32s9ztdqc0000gn/T/codex-clipboard-249d5b06-8ffa-4077-8781-ce0477ce980f.png` (order-cost card), `/var/folders/fq/2wgfkk712_32yvd32s9ztdqc0000gn/T/codex-clipboard-0ef4a236-3a9b-4c29-bf4d-b374e1ed896a.png` (order list), `/var/folders/fq/2wgfkk712_32yvd32s9ztdqc0000gn/T/codex-clipboard-fa5ea0e9-8968-4388-8782-84c770340332.png` (settlement order-cost list), and `/var/folders/fq/2wgfkk712_32yvd32s9ztdqc0000gn/T/codex-clipboard-3a7bbc08-5c64-45ca-b8a5-fbc2996e1cbe.png` (settlement controls).
+- Implementation: `http://127.0.0.1:4199/?view=mobile`, order management `platform_order_management` and supply settlement `supply_settlement`.
+- Implementation screenshot: not captured. The in-app browser rejected local preview access under its URL security policy.
+- Viewport/state: supplied references are mobile; current implementation could not be captured at a matching viewport/state.
+
+**Findings**
+
+- Visual comparison is blocked because there is no fresh implementation screenshot. No claim of visual pass is made.
+- The active order-management page is the `MiniPlatformOrderManagement` function in `MiniAppRender.tsx`; it is distinct from the unmounted standalone `MiniPlatformOrderManagement.tsx` draft.
+- Order cards and settlement order-cost cards now render product rows through the same `OrderProductLine` component. Settlement amount semantics, order-recipient details, relationship chain, settlement metrics, and the liked settlement header remain separate and unchanged.
+
+**Patches Since Previous QA**
+
+- Added shared `OrderProductLine` presentation with a fixed amount column and consistent image, title, metadata, and price-note styles.
+- Replaced the duplicated product-row markup in supplier settlement's order-cost cards with the shared component.
+- Updated `OrderCardContent` to render its products through the shared component.
+- Preserved the order SKU/specification snapshot separately from the normalized master SKU, displayed the snapshot on the order card and detail sheet, and added SKU values to order search.
+- Improved metadata contrast and allowed long SKU values to wrap to two lines.
+- `npm run build`, settlement calculation tests (4/4), and `git diff --check` passed.
+
+**Blocker**
+
+- A rendered implementation screenshot and side-by-side comparison are still required before visual acceptance.
+
+final result: blocked
+
+## Aggregate Procurement Full-Screen Page QA
+
+**Comparison Target**
+
+- Source visual truth: the approved order-management reference `codex-clipboard-0ef4a236-3a9b-4c29-bf4d-b374e1ed896a.png`; the prior aggregate-procurement reference `codex-clipboard-8f5e8193-f84f-43f6-9377-1b4402d09bae.png`.
+- Implementation: `http://127.0.0.1:4199/?view=mobile`, `OrderPurchasePlan` launched from platform order batch procurement.
+- Implementation screenshot: not captured; the in-app browser rejected local preview access under its URL security policy.
+- State: full-screen aggregate procurement, with selected source orders, warehouse selector, product/supplier/quote groups, and sticky total/action footer.
+
+**Findings**
+
+- Visual comparison is blocked because there is no fresh implementation screenshot. No visual pass is claimed.
+- The purchase plan now occupies the full miniapp content area and uses the order page's lime header, black/lime action state, white cards, and fixed bottom summary.
+- Stock allocation, quote-tier selection, supplier/quote-based PO grouping, freight calculation, and source-order allocations remain in their existing handlers.
+
+**Patches Since Previous QA**
+
+- Replaced the dimmed bottom-sheet shell with a full-screen subpage shell.
+- Added order and demand summary metrics, clearer source-order address rows, and reused the shared order product line inside purchase groups.
+- Kept the warehouse selector, purchase quantity input, tier-price controls, surplus quantity, authorization validation, and fixed submit summary interactive.
+- `npm run build`, `npm run audit:miniapp-routes`, settlement calculation tests (4/4), and `git diff --check` passed.
+
+**Blocker**
+
+- A rendered screenshot and same-viewport comparison against the approved order reference are still required before visual acceptance.
+
+final result: blocked
+
+## Order Procurement Entry And Order Actions QA
+
+**Comparison Target**
+
+- Source visual truth: approved order-management reference `codex-clipboard-0ef4a236-3a9b-4c29-bf4d-b374e1ed896a.png`; settlement reconciliation pattern `codex-clipboard-fa5ea0e9-8968-4388-8782-84c770340332.png`.
+- Implementation: `http://127.0.0.1:4199/?view=mobile`, platform order management and order-linked purchase plan.
+- Implementation screenshot: not captured; the in-app browser rejected local preview access under its URL security policy.
+- State: single-order purchase, batch purchase summary/detail, order detail actions, recipient editor, internal notes, and shipped/unshipped cancellation state.
+
+**Findings**
+
+- Visual comparison remains blocked; no visual pass is claimed.
+- Single-card `进货发货` now opens the focused single-order purchase view; batch selection opens `合并采购` with `采购汇总 / 订单明细` tabs. The order card presents `进货发货` on the left and `库存发货` on the right.
+- Order detail has one status-aware refuse/cancel action. It is hidden after shipment and blocked while a procurement order or inventory reservation is active. Recipient edits are limited to pre-shipment; internal notes are platform-only.
+- Supplier-direct procurement is removed from the platform order purchase mode. Channel retail orders whose source is `代发` remain a separate source type, not a supplier fulfillment mode.
+
+**Patches Since Previous QA**
+
+- Added the single/batch flow discriminator and settlement-style procurement summary/detail tabs.
+- Wired recipient address editing with change history and append-only internal notes.
+- Split refusal versus cancellation labels by order acceptance state and guarded cancellation against shipment, active procurement, and inventory reservation.
+- Removed stale supplier-direct platform procurement language from current order diagrams and plans; removed the direct-address completion branch from procurement-order UI.
+- Updated product configuration and checkout copy to describe platform purchase orders delivering to the specified address; retained one-piece supply pricing and channel-side `代发` source semantics separately.
+- `npm run build`, `npm run audit:miniapp-routes`, settlement calculation tests (4/4), and `git diff --check` passed.
+
+**Blocker**
+
+- A fresh mobile implementation screenshot is still required for side-by-side visual acceptance.
+
+final result: blocked
+
+## Order Procurement Purchase Sheet QA
+
+**Comparison Target**
+
+- Source visual truth: `/var/folders/fq/2wgfkk712_32yvd32s9ztdqc0000gn/T/codex-clipboard-8d581e4e-9238-49ed-a4a5-6b5bd8759e69.png`.
+- Implementation: `http://127.0.0.1:4199/?view=mobile`, order-linked `OrderPurchasePlan` single and batch flows.
+- Implementation screenshot: not captured. The selected in-app browser denied programmatic access to the local preview; alternate browser capture is not authorized.
+- Intended state: tall dimmed purchase sheet with cart header, scrolling prefilled order procurement list, and sticky total/confirm footer.
+
+**Findings**
+
+- Visual comparison is blocked because the implementation screenshot could not be captured. No visual pass is claimed.
+- Single and batch purchase-plan components both server-render with the modal shell and expected action labels. Build and route audit pass.
+- Purchase-line data, quote tiers, extra-stock selection, inventory allocation, freight calculation, and PO confirmation handlers remain in place.
+
+**Patches Since Previous QA**
+
+- Replaced the full-screen lime subpage header with the reference-aligned cart icon, white title header, subtitle, and close control.
+- Added the dimmed, lightly blurred backdrop and tall rounded purchase sheet while retaining scrollable contents.
+- Reworked the sticky footer into a compact selected-item/amount summary beside one primary confirmation action.
+- Preserved separate order demand, stock coverage, purchase shortage, extra-stock controls, and batch summary/detail views.
+- Single and batch modal SSR render checks passed; purchase math tests passed (4/4); `npm run build`, `npm run audit:miniapp-routes`, and `git diff --check` passed.
+
+**Blocker**
+
+- A same-viewport implementation capture and comparison against the supplied sheet reference are still required for visual acceptance.
+
+final result: blocked
+
+## Order Flowchart And Screen Mockups QA
+
+**Comparison Target**
+
+- Source visual truth: `/var/folders/fq/2wgfkk712_32yvd32s9ztdqc0000gn/T/codex-clipboard-8d581e4e-9238-49ed-a4a5-6b5bd8759e69.png` for the procurement-sheet header and frame; `docs/superpowers/specs/2026-10-02-platform-order-management-business-logic-design.md` for workflow ownership and destination branches.
+- Implementation: `http://127.0.0.1:4199/11-order-management-flow.html`.
+- Implementation screenshot: not captured. The selected in-app browser's local URL access is blocked; no alternate browser capture was attempted.
+- State: responsive order-to-purchase-to-receiving flowchart and six switchable mobile screen mockups.
+
+**Findings**
+
+- Visual QA is blocked because a rendered screenshot could not be captured. No pixel-level visual pass is claimed.
+- The HTML parser and embedded screen-switch script checks pass; all six screen tabs map to a preview panel. Flow and logic pages both return HTTP 200.
+- The page documents separate purchase-order progress and platform-order delivery status, plus warehouse, source-address, and cloud-pickup destinations.
+
+**Patches Since Previous QA**
+
+- Added the full procurement/fulfillment flowchart and branch outcomes to `public/11-order-management-flow.html`.
+- Added six interactive page mockups: order procurement, PO split result, purchase follow-up, receiving verification, inventory shipment, and cloud pickup.
+- Updated the logic-page link, Markdown logic guide, and index description to point to the expanded flow and page effects.
+- `npm run build`, HTML parsing, mockup-tab mapping, `git diff --check`, and local HTTP checks passed.
+
+**Blocker**
+
+- A screenshot from the selected browser and a side-by-side comparison against the supplied mobile reference are still needed for visual acceptance.
+
+final result: blocked

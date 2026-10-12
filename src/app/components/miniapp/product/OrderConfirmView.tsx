@@ -621,13 +621,13 @@ export function OrderConfirmView({
                 <div className="flex items-center justify-between">
                   <span className="text-[13px] text-gray-500">运费</span>
                   <span className="text-[14px] text-gray-950">
-                    {shippingFee > 0 ? `¥${shippingFee.toLocaleString()}` : (autoShip ? '¥0（供应商代发）' : '¥0（含运费）')}
+                    {shippingFee > 0 ? `¥${shippingFee.toLocaleString()}` : (autoShip ? '¥0（按订单地址供货）' : '¥0（含运费）')}
                   </span>
                 </div>
                 <div className="my-2 h-px bg-[#CCFF00]/50"></div>
                 <div className="flex items-center justify-between">
                   <span className="text-[16px] font-bold text-gray-950">
-                    {autoShip ? '代发订单总额' : '囤货订单总额'}
+                    {autoShip ? '按单供货订单总额' : '囤货订单总额'}
                   </span>
                   <span className="text-[22px] font-black text-black">
                     {fmtPrice((displayTotalAmount ?? 0) + shippingFee)}

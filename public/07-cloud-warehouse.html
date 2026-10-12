@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>云仓模块流程 · 货权双层与倒逼机制</title>
+<title>库存管理流程 · 云仓/实体仓货权与出库</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -33,9 +33,9 @@
 </head>
 <body>
 <div class="wrap">
-  <a class="back" href="index.html">← 返回索引</a>
-  <h1>云仓模块流程 · 货权双层与倒逼机制</h1>
-  <p class="subtitle">货权双层状态⑥ → 仓储费⑦ → 品类差异化倒逼⑧</p>
+  <a class="back" href="index.html">← 返回索引</a> <a class="back" href="业务逻辑总说明.html">查看业务逻辑说明</a>
+  <h1>库存管理流程 · 云仓/实体仓货权与出库</h1>
+  <p class="subtitle">库存管理同时记录云仓和实体仓、货权归属与实物位置；已有云仓货权才可提货 · 采购到货和结算边界见 09、11–13</p>
 
   <div class="svg-box">
     <svg viewBox="0 0 720 900" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, 'PingFang SC', sans-serif">
@@ -56,13 +56,13 @@
       </defs>
 
       <!-- Title -->
-      <text x="360" y="28" text-anchor="middle" fill="#E5EAFF" font-size="16" font-weight="600">云仓模块流程 · 货权双层与倒逼机制</text>
+      <text x="360" y="28" text-anchor="middle" fill="#E5EAFF" font-size="16" font-weight="600">库存管理流程 · 云仓/实体仓货权与出库</text>
 
       <!-- Step 1: 进货决策 -->
       <g transform="translate(210, 50)">
         <rect width="300" height="50" rx="8" fill="url(#cwBox)" stroke="#4B3FE3" stroke-width="1.2"/>
-        <text x="150" y="22" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">① 进货决策</text>
-        <text x="150" y="40" text-anchor="middle" fill="#CFD8FF" font-size="10.5">小B决定货发到哪</text>
+        <text x="150" y="22" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">① 平台采购收货决策</text>
+        <text x="150" y="40" text-anchor="middle" fill="#CFD8FF" font-size="10.5">平台指定仓库或原订单地址</text>
       </g>
 
       <!-- Fan-out -->
@@ -74,18 +74,18 @@
       <!-- 云仓 -->
       <g transform="translate(20, 134)">
         <rect width="320" height="44" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1.2"/>
-        <text x="160" y="28" text-anchor="middle" fill="#E5EAFF" font-size="12" font-weight="600">发到云仓 (default)</text>
+        <text x="160" y="28" text-anchor="middle" fill="#E5EAFF" font-size="12" font-weight="600">发到平台云仓</text>
       </g>
 
       <!-- 实体 -->
       <g transform="translate(380, 134)">
         <rect width="320" height="44" rx="8" fill="#1a1a2e" stroke="rgba(229,229,229,0.2)"/>
-        <text x="160" y="28" text-anchor="middle" fill="#a1a1aa" font-size="12" font-weight="500">发到实体地址</text>
+        <text x="160" y="28" text-anchor="middle" fill="#a1a1aa" font-size="12" font-weight="500">实体仓 / 渠道 / 客户指定地址</text>
       </g>
 
       <!-- 云仓 focus: 货权双层 -->
-      <text x="180" y="200" text-anchor="middle" fill="#E5EAFF" font-size="12" font-weight="600">② 云仓货权双层状态⑥</text>
-      <text x="540" y="200" text-anchor="middle" fill="#a1a1aa" font-size="11">货权完全转移</text>
+      <text x="180" y="200" text-anchor="middle" fill="#E5EAFF" font-size="12" font-weight="600">② 云仓货权与实物位置⑥</text>
+      <text x="540" y="200" text-anchor="middle" fill="#a1a1aa" font-size="11">货权转移 / 订单地址交付</text>
 
       <!-- Two-layer box -->
       <g transform="translate(20, 210)">
@@ -100,15 +100,15 @@
 
         <!-- Middle layer -->
         <rect x="14" y="80" width="292" height="48" rx="6" fill="#2a1410" stroke="#EFAA17"/>
-        <text x="160" y="100" text-anchor="middle" fill="#EFAA17" font-size="10.5" font-weight="500">实际控制权</text>
-        <text x="160" y="116" text-anchor="middle" fill="#d4d4d4" font-size="9.5">还在供应商手里(物理在云仓, 受供应商管理)</text>
+        <text x="160" y="100" text-anchor="middle" fill="#EFAA17" font-size="10.5" font-weight="500">实物位置 / 库存状态</text>
+        <text x="160" y="116" text-anchor="middle" fill="#d4d4d4" font-size="9.5">平台库存系统记录，按平台指令入库和出库</text>
 
         <!-- connector down -->
         <line x1="160" y1="128" x2="160" y2="146" stroke="#4B3FE3" stroke-width="1" stroke-dasharray="2,2"/>
 
         <!-- Bottom layer -->
         <rect x="14" y="146" width="292" height="22" rx="6" fill="#0f1a13" stroke="#1DC981"/>
-        <text x="160" y="161" text-anchor="middle" fill="#1DC981" font-size="10" font-weight="500">平台调度: 可被调动但有单必发, 缺口后补(数字库存账户)</text>
+        <text x="160" y="161" text-anchor="middle" fill="#1DC981" font-size="10" font-weight="500">入库确认 → 渠道货权 +1 · 可提货权 +1</text>
       </g>
 
       <!-- 实体 box -->
@@ -164,7 +164,7 @@
       </g>
 
       <!-- ⑤ 品类差异化倒逼 -->
-      <text x="360" y="640" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">⑤ 品类差异化倒逼⑧ · 时效品 vs 非时效品</text>
+      <text x="360" y="640" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">⑤ 库存周转与品类规则⑧ · 时效品 vs 非时效品</text>
 
       <!-- 时效品 -->
       <g transform="translate(40, 655)">
@@ -225,9 +225,9 @@
   <div class="rules-section">
     <h2>相关规则</h2>
     <ul>
-      <li><span class="num">④</span>进货去向：云仓(default，开通代发服务) vs 实体地址(货权完全转移)</li>
+      <li><span class="num">④</span>入库云仓的渠道货权进入“待提货”；提货由货权渠道发往本人、其他渠道或客户指定地址。实体仓走普通出库</li>
       <li><span class="num">⑤</span>C端运费：所有模式都由进货方出，供应商可选择性补贴</li>
-      <li><span class="num">⑥</span>云仓货权双层：协议/名义层已转移，实际控制权在供应商；平台调度可被调动，保证有单必发，缺口后补(数字库存账户)</li>
+      <li><span class="num">⑥</span>库存同时记录货权归属和实物位置；供应商按平台采购单供货，平台负责收货验收和库存管理</li>
       <li><span class="num">⑦</span>仓储费：入仓30天免租 → 第2月起按面积/货量收 → 出单量可抵扣</li>
       <li><span class="num">⑧</span>品类差异化倒逼：时效品(食品/美妆/保健)强倒逼(超期线+临期强制警告)，非时效品(家居/数码)弱倒逼(只收仓储费+出单抵扣)，时间可配置</li>
     </ul>

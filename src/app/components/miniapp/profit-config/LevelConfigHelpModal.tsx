@@ -44,7 +44,7 @@ export function LevelConfigHelpModal({
           <div className="shrink-0 px-4 pt-3 pb-0 bg-white border-b border-gray-100 rounded-t-2xl">
             <div className="flex items-center justify-between mb-2">
               <div className="text-[13px] font-black text-gray-900">
-                供应商推荐角色配置说明
+                招商等级配置完整参数说明
               </div>
               <button
                 onClick={onClose}
@@ -54,7 +54,7 @@ export function LevelConfigHelpModal({
               </button>
             </div>
             <div className="text-gray-500 mb-3 leading-relaxed text-[9px]">
-              配置供应商推荐角色的
+              配置招商渠道商的
               <span className="font-bold text-gray-900">
                 等级体系
               </span>
@@ -124,20 +124,20 @@ export function LevelConfigHelpModal({
                     </div>
                     <div className="bg-white rounded-xl p-2.5 border border-[#CCFF00]/30">
                       <span className="font-bold text-[#6d8a00]">
-                        供应商推荐角色
+                        招商等级
                       </span>
                       <div className="text-gray-500 mt-1 text-[9px] leading-relaxed">
                         面向
                         <span className="font-bold text-[#6d8a00]">
-                          供应商推荐人
+                          个人渠道商
                         </span>
-                        ，G4-G5阶段，决定供应商交易佣金和推荐权限
+                        ，G4-G5阶段，决定招商分润比例和招募权限
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* 中部 — 供应商推荐角色和公司角色 */}
+                {/* 中部 — 招商等级和公司角色 */}
                 <div className="space-y-2">
                   {/* 公司角色 G1-G3 */}
                   <div className="bg-white rounded-2xl p-3 border border-gray-200 shadow-sm">
@@ -171,7 +171,7 @@ export function LevelConfigHelpModal({
                         <div className="flex items-center gap-1.5 mb-0.5">
                           <span className="inline-block w-2 h-2 rounded-full bg-gray-500"></span>
                           <span className="text-[10px] font-bold text-gray-800">
-                            G3 供应商增长负责人
+                            G3 招商主席
                           </span>
                         </div>
                         <div className="text-[9px] text-gray-500">
@@ -181,38 +181,38 @@ export function LevelConfigHelpModal({
                     </div>
                   </div>
 
-                  {/* 供应商推荐角色 G4-G5 */}
+                  {/* 招商等级 G4-G5 */}
                   <div className="bg-white rounded-2xl p-3 border border-[#CCFF00]/30 shadow-sm">
                     <div className="text-[11px] font-black text-[#6d8a00] mb-2">
-                      供应商推荐角色（G4-G5）
+                      招商等级（G4-G5）
                     </div>
                     <div className="space-y-2">
                       <div className="bg-white rounded-xl p-2.5 border border-[#CCFF00]/20">
                         <div className="flex items-center gap-1.5 mb-1">
                           <span className="inline-block w-2 h-2 rounded-full bg-[#a0cc00]"></span>
                           <span className="text-[10px] font-bold text-gray-800">
-                            G4 供应商推荐经理
+                            G4 招商经理
                           </span>
                         </div>
                         <span className="px-2 py-0.5 bg-[#CCFF00]/15 text-[#6d8a00] text-[9px] font-bold rounded">
                           业绩达标晋升
                         </span>
                         <div className="text-[9px] text-gray-500 mt-1.5 leading-relaxed">
-                          业绩达标且推荐有效供应商后晋升，享更高交易佣金
+                          业绩达标+邀请10人后晋升，享更高分润
                         </div>
                       </div>
                       <div className="bg-white rounded-xl p-2.5 border border-[#CCFF00]/20">
                         <div className="flex items-center gap-1.5 mb-1">
                           <span className="inline-block w-2 h-2 rounded-full bg-[#CCFF00]"></span>
                           <span className="text-[10px] font-bold text-gray-800">
-                            G5 供应商推荐专员
+                            G5 招商专员
                           </span>
                         </div>
                         <span className="px-2 py-0.5 bg-[#CCFF00]/15 text-[#6d8a00] text-[9px] font-bold rounded">
                           新人起步
                         </span>
                         <div className="text-[9px] text-gray-500 mt-1.5 leading-relaxed">
-                          负责推荐供应商入驻；不因入驻本身产生佣金
+                          基础分润，负责初步招募供应商入驻
                         </div>
                       </div>
                     </div>
@@ -235,7 +235,7 @@ export function LevelConfigHelpModal({
                       G4
                     </span>
                     <span className="text-[9px] text-gray-400 mx-1">
-                      供应商推荐人
+                      个人渠道商
                     </span>
                     <span className="text-gray-300">
                       →
@@ -264,7 +264,7 @@ export function LevelConfigHelpModal({
                     <span className="font-bold text-gray-900">
                       Boss 18级晋级体系
                     </span>
-                    （W-Coin财富值驱动），与供应商推荐角色/公司角色独立运作、相互促进。
+                    （W-Coin财富值驱动），与招商等级/公司角色独立运作、相互促进。
                   </div>
                 </div>
 
@@ -407,7 +407,7 @@ export function LevelConfigHelpModal({
                           结算价
                         </span>
                         <span className="text-gray-400 ml-1 text-[9px]">
-                          （平台订单成交金额）
+                          （渠道商卖出价格）
                         </span>
                       </div>
                       <span className="font-black text-gray-900">
@@ -540,7 +540,7 @@ export function LevelConfigHelpModal({
                         个人业绩
                       </span>
                       <div className="text-gray-500 mt-1 text-[9px] leading-relaxed">
-                        推荐供应商产生的累计有效交易额（万元），可选开启
+                        渠道商个人累计交易额（万元），可选开启
                       </div>
                     </div>
                     <div className="text-[10px]">
@@ -548,7 +548,7 @@ export function LevelConfigHelpModal({
                         团队规模
                       </span>
                       <div className="text-gray-500 mt-1 text-[9px] leading-relaxed">
-                        有效供应商推荐关系数与团队贡献，衡量管理能力
+                        直属渠道商数+团队总人数，衡量管理能力
                       </div>
                     </div>
                     <div className="text-[10px]">
@@ -564,7 +564,7 @@ export function LevelConfigHelpModal({
                         达标下级
                       </span>
                       <div className="text-gray-500 mt-1 text-[9px] leading-relaxed">
-                        N个有效供应商推荐关系达到指定标准，确保供应商质量
+                        N个直属渠道商达到指定等级，确保梯队建设
                       </div>
                     </div>
                     <div className="text-[10px]">
@@ -606,7 +606,7 @@ export function LevelConfigHelpModal({
                         <span className="font-bold">
                           同等级
                         </span>
-                        的供应商推荐角色
+                        的渠道商
                       </div>
                     </div>
                     <div className="text-[10px]">
@@ -618,7 +618,7 @@ export function LevelConfigHelpModal({
                         <span className="font-bold">
                           更高等级
                         </span>
-                        的供应商推荐角色（越级推荐）
+                        的渠道商（越级招募）
                       </div>
                     </div>
                     <div className="text-[10px]">

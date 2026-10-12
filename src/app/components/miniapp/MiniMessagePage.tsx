@@ -231,29 +231,23 @@ export const MiniMessagePage: React.FC<MiniMessagePageProps> = ({
         </div>
       </div>
 
-      {/* 待办中心区域 */}
-      <div className="px-5 mt-3 mb-5">
-        {/* 标题行 */}
-        <div className="flex justify-between items-center mb-4">
-          <div className="relative inline-block">
-            {/* 黄色底纹 */}
-            <div className="absolute bottom-1.5 left-0 w-full h-2.5 bg-[#CCFF00] -z-10 rounded-sm"></div>
-            <h2 className="text-[17px] font-black text-black relative z-0 tracking-wide">
-              待办中心
-            </h2>
-          </div>
+      {/* 待办任务区域 */}
+      <div className="px-5 mt-3 mb-4">
+        <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            {/* 数量角标 - 红色脉冲动画 */}
+            <div className="w-1.5 h-4 rounded-full bg-[#CCFF00]"></div>
+            <span className="text-[13px] font-black text-black">待处理</span>
             {activeTasks.length > 0 && (
-              <div className="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                {activeTasks.length}
-              </div>
+              <span className="text-[10px] font-bold text-gray-400">
+                {activeTasks.length} 类
+              </span>
             )}
-            {/* 装饰图标 */}
-            <div className="w-5 h-5 bg-[#CCFF00] rounded-[6px] flex items-center justify-center">
-              <div className="w-2 h-2 bg-black rounded-[1px]"></div>
-            </div>
           </div>
+          {activeTasks.length > 0 && (
+            <span className="text-[11px] font-bold text-gray-500">
+              共 {activeTasks.reduce((sum, task) => sum + task.count, 0)} 项
+            </span>
+          )}
         </div>
 
         {/* 待办卡片 - 横向滚动 */}
@@ -264,7 +258,7 @@ export const MiniMessagePage: React.FC<MiniMessagePageProps> = ({
                 key={i}
                 onClick={() => handleTaskClick(task)}
                 whileTap={{ scale: 0.95 }}
-                className="w-[156px] h-[96px] flex-shrink-0 bg-white rounded-[22px] p-3.5 border border-black/5 shadow-sm transition-all cursor-pointer flex flex-col justify-between"
+                className="w-[156px] h-[78px] flex-shrink-0 bg-white rounded-[18px] p-3 border border-black/5 shadow-sm transition-all cursor-pointer flex flex-col justify-between"
               >
                 {/* 顶部：标题 + 图标 */}
                 <div className="flex justify-between items-start">
@@ -277,7 +271,7 @@ export const MiniMessagePage: React.FC<MiniMessagePageProps> = ({
                     </span>
                   </div>
                   <div
-                    className={`w-8 h-8 rounded-2xl ${task.bg} flex items-center justify-center`}
+                    className={`w-7 h-7 rounded-xl ${task.bg} flex items-center justify-center`}
                   >
                     <task.icon className={`w-3.5 h-3.5 ${task.text}`} />
                   </div>

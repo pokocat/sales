@@ -1,0 +1,41 @@
+<style>
+  .compare { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin-top:24px; }
+  .design-card { background:#fff; border:1px solid #e7e7e7; border-radius:22px; padding:14px; cursor:pointer; transition:.2s; }
+  .design-card:hover { border-color:#111; transform:translateY(-2px); }
+  .phone { width:100%; max-width:250px; margin:auto; background:#f5f5f3; border:7px solid #111; border-radius:28px; overflow:hidden; box-shadow:0 12px 30px rgba(0,0,0,.12); }
+  .phone-top { height:24px; background:#111; }
+  .poster { height:190px; padding:14px; display:flex; flex-direction:column; justify-content:flex-end; color:#fff; position:relative; overflow:hidden; }
+  .poster:after { content:''; position:absolute; width:150px; height:150px; border-radius:50%; background:rgba(255,255,255,.13); right:-40px; top:-30px; }
+  .poster-a { background:linear-gradient(145deg,#182027,#567384); }
+  .poster-b { background:linear-gradient(145deg,#321b3b,#b86a7d); }
+  .poster-c { background:linear-gradient(145deg,#173d36,#91b66e); }
+  .eyebrow { font-size:9px; letter-spacing:.12em; opacity:.75; position:relative; z-index:1; }
+  .poster h3 { font-size:21px; line-height:1.1; margin:7px 0 4px; position:relative; z-index:1; }
+  .poster p { font-size:10px; opacity:.82; margin:0; position:relative; z-index:1; }
+  .copy { padding:16px 14px 17px; background:#fff; }
+  .copy h4 { font-size:14px; margin:0 0 7px; color:#111; }
+  .copy p { font-size:11px; line-height:1.65; color:#777; margin:0; }
+  .copy .line { margin-top:14px; height:1px; background:#eee; }
+  .copy .meta { display:flex; justify-content:space-between; margin-top:12px; font-size:10px; color:#999; }
+  .copy button { margin-top:14px; width:100%; border:0; border-radius:11px; background:#111; color:#d8ff00; height:34px; font-weight:800; font-size:11px; }
+  .label { margin-top:13px; font-weight:800; font-size:14px; color:#111; }
+  .desc { margin-top:5px; font-size:11px; color:#777; line-height:1.5; }
+  @media (max-width: 900px) { .compare { grid-template-columns:1fr; } .phone { max-width:320px; } }
+</style>
+<h2>项目市场 / 详情页简约方向对比</h2>
+<p class="subtitle">核心原则：一张好看的项目海报 + 一段项目说明，其他参数全部收起。</p>
+<div class="compare">
+  <div class="design-card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="phone"><div class="phone-top"></div><div class="poster poster-a"><div class="eyebrow">PROJECT 01 · AI CONTENT</div><h3>AI自媒体<br>一人公司</h3><p>内容创作与商业增长项目</p></div><div class="copy"><h4>让一个人，也能持续做内容生意</h4><p>适合有内容表达、客户运营或个人品牌经验的经营者。</p><div class="line"></div><div class="meta"><span>内容服务</span><span>可申请加入</span></div><button>查看项目</button></div></div>
+    <div class="label">A · 纯海报详情</div><div class="desc">最接近参考图：海报占主角，说明只保留一段，底部一个行动按钮。</div>
+  </div>
+  <div class="design-card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="phone"><div class="phone-top"></div><div class="poster poster-b"><div class="eyebrow">PROJECT 02 · EDUCATION</div><h3>家庭教育<br>成长计划</h3><p>知识服务与用户陪伴项目</p></div><div class="copy"><h4>把专业知识变成长期服务</h4><p>项目提供内容、工具和履约支持，专注经营用户关系。</p><div class="line"></div><div class="meta"><span>知识服务</span><span>已开放</span></div><button>查看项目</button></div></div>
+    <div class="label">B · 海报 + 轻量信息</div><div class="desc">保留一行项目类型和状态，不展示收益、匹配度、佣金等复杂参数。</div>
+  </div>
+  <div class="design-card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="phone"><div class="phone-top"></div><div class="poster poster-c"><div class="eyebrow">PROJECT 03 · WELLNESS</div><h3>轻食营养<br>生活提案</h3><p>健康消费与社群经营项目</p></div><div class="copy"><h4>从一件好产品开始经营社群</h4><p>选择适合自己的项目，用更简单的方式开始经营。</p><div class="line"></div><div class="meta"><span>生活方式</span><span>即将开放</span></div><button>查看项目</button></div></div>
+    <div class="label">C · 极简封面卡</div><div class="desc">项目市场直接采用竖版海报卡片，详情页只延续同一张海报和一段说明。</div>
+  </div>
+</div>
+<p style="margin-top:24px;color:#777;font-size:12px;">点击你更喜欢的方向，也可以直接告诉我“保留 A 的结构、用 C 的颜色”等组合意见。</p>

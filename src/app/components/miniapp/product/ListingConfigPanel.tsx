@@ -263,9 +263,9 @@ export function ListingConfigPanel({ open, onClose, product, focusTab, onSave }:
                     checked={enableDropship}
                     onChange={setEnableDropship}
                     color="blue"
-                    title="一件代发"
-                    subtitle="渠道商/客户下单 → 平台转供应商直发 · 零库存"
-                    tag="零库存"
+                    title="按单供货"
+                    subtitle="订单生成平台采购单 · 按订单指定地址供货 · 无需预先备货"
+                    tag="按单处理"
                   />
                   <SupplyToggle
                     checked={enableStock}

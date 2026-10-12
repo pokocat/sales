@@ -1,0 +1,83 @@
+<style>
+  .comparison { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin-top:24px; }
+  .design { border:1px solid #e7eaf0; border-radius:16px; overflow:hidden; background:#f6f7f9; cursor:pointer; transition:.2s; }
+  .design:hover { border-color:#8cdb00; transform:translateY(-2px); }
+  .design-title { padding:14px 16px 8px; background:#fff; font-weight:800; }
+  .design-sub { padding:0 16px 14px; background:#fff; color:#6f7785; font-size:13px; line-height:1.55; }
+  .phone { width:100%; max-width:320px; min-height:494px; margin:14px auto; border:8px solid #131722; border-radius:30px; background:#f3f5f8; overflow:hidden; box-shadow:0 12px 28px rgba(19,23,34,.14); }
+  .status { height:20px; background:#fff; }
+  .page { padding:14px 12px 18px; }
+  .section-head { display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:#667085; margin:0 2px 10px; }
+  .section-head b { color:#608100; }
+  .order { background:#fff; border-radius:19px; padding:14px 12px 12px; box-shadow:0 5px 14px rgba(30,41,59,.05); }
+  .order-top { display:flex; justify-content:space-between; gap:8px; font-size:10px; font-weight:800; color:#111827; }
+  .muted { color:#98a2b3; }
+  .tag { display:inline-block; margin-left:4px; border-radius:8px; padding:3px 5px; background:#ecfdd0; color:#648500; font-size:8px; }
+  .meta { margin:6px 0 10px; font-size:9px; color:#98a2b3; }
+  .product { display:flex; gap:8px; }
+  .product + .product { margin-top:9px; }
+  .image { width:52px; height:52px; flex:none; border-radius:14px; background:linear-gradient(135deg,#182347,#7180af); }
+  .image.light { background:linear-gradient(135deg,#e7e3dc,#fff); }
+  .info { min-width:0; flex:1; }
+  .name { font-size:13px; font-weight:900; line-height:1.25; color:#192131; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sku { margin-top:3px; font-size:9px; color:#98a2b3; font-weight:700; }
+  .facts { margin-top:7px; display:grid; grid-template-columns:1fr .75fr 1fr; gap:3px; font-size:9px; font-weight:800; color:#475467; }
+  .facts span:last-child { text-align:right; }
+  .summary { margin-top:12px; border-radius:13px; background:#f6f7f9; padding:10px; }
+  .summary-line { display:flex; justify-content:space-between; font-size:10px; color:#667085; font-weight:800; }
+  .total { display:flex; justify-content:space-between; align-items:end; margin-top:10px; font-weight:900; color:#374151; font-size:12px; }
+  .total strong { font-size:20px; color:#111827; }
+  .compact .order { padding:12px 11px 11px; }
+  .compact .meta { margin:5px 0 8px; }
+  .compact .product + .product { margin-top:7px; }
+  .compact .image { width:44px; height:44px; border-radius:12px; }
+  .compact .name { font-size:12px; }
+  .compact .sku { margin-top:2px; }
+  .compact .facts { margin-top:4px; font-size:8px; }
+  .compact .summary { margin-top:9px; padding:8px 9px; }
+  .compact .total { margin-top:7px; }
+  .compact .total strong { font-size:18px; }
+  .dense .order { padding:11px 10px; }
+  .dense .meta { margin:4px 0 7px; }
+  .dense .product + .product { margin-top:6px; }
+  .dense .image { width:38px; height:38px; border-radius:10px; }
+  .dense .name { font-size:11px; }
+  .dense .sku { display:none; }
+  .dense .facts { margin-top:5px; font-size:8px; grid-template-columns:1fr .72fr 1fr; }
+  .dense .summary { margin-top:8px; padding:7px 8px; }
+  .dense .summary-line { font-size:9px; }
+  .dense .total { margin-top:6px; font-size:11px; }
+  .dense .total strong { font-size:17px; }
+  .list .order { padding:11px 10px; }
+  .list .meta { margin:4px 0 8px; }
+  .list .product { gap:7px; }
+  .list .product + .product { margin-top:6px; border-top:1px solid #f0f2f5; padding-top:6px; }
+  .list .image { width:38px; height:38px; border-radius:10px; }
+  .list .name { font-size:11px; }
+  .list .sku { margin-top:2px; font-size:8px; }
+  .list .facts { display:flex; gap:6px; margin-top:3px; font-size:8px; }
+  .list .facts span:last-child { margin-left:auto; }
+  .list .summary { margin-top:8px; padding:7px 8px; }
+  .list .total { margin-top:6px; }
+  .list .total strong { font-size:17px; }
+  @media(max-width:900px) { .comparison { grid-template-columns:1fr; } .phone { max-width:360px; } }
+</style>
+<h2>订单成本明细：紧凑排版对比</h2>
+<p class="subtitle">保留“商品、SKU、单价、数量、合计”和底部汇总；差异集中在图片尺寸、行距及规格信息的占位。点击选择更符合预期的密度。</p>
+<div class="comparison">
+  <div class="design compact" data-choice="balanced" onclick="toggleSelect(this)">
+    <div class="design-title">A · 平衡紧凑（推荐）</div>
+    <div class="design-sub">图片缩至 44px，压缩行距与汇总留白；SKU 保留独立一行，信息最易扫读。</div>
+    <div class="phone"><div class="status"></div><div class="page"><div class="section-head"><span>订单成本明细 · 13 笔</span><b>按发货/补货时间倒序</b></div><div class="order"><div class="order-top"><span>A202608310092 <i class="muted">· PO20260831001</i> <em class="tag">待对账</em></span><span>王大山优质供应商</span></div><div class="meta">收货 张明 · 杭州 · 发货 8/31 15:40</div><div class="product"><div class="image"></div><div class="info"><div class="name">万益蓝高纯 EPA 鱼油 60粒</div><div class="sku">60粒/盒 · 深海鱼油</div><div class="facts"><span>单价 ¥300/件</span><span>数量 6件</span><span>合计 ¥1,800</span></div></div></div><div class="product"><div class="image light"></div><div class="info"><div class="name">益生菌高端营养套装</div><div class="sku">30瓶/盒 · 组合装</div><div class="facts"><span>单价 ¥650/件</span><span>数量 6件</span><span>合计 ¥3,900</span></div></div></div><div class="summary"><div class="summary-line"><span>代发</span><span>费用调整在采购单核对</span></div><div class="total"><span>商品进货合计</span><strong>¥5,700</strong></div></div></div></div></div>
+  </div>
+  <div class="design dense" data-choice="dense" onclick="toggleSelect(this)">
+    <div class="design-title">B · 高密度明细</div>
+    <div class="design-sub">图片缩至 38px，隐藏规格 SKU，仅保留核心价格字段；单屏可展示更多订单。</div>
+    <div class="phone"><div class="status"></div><div class="page"><div class="section-head"><span>订单成本明细 · 13 笔</span><b>按发货/补货时间倒序</b></div><div class="order"><div class="order-top"><span>A202608310092 <i class="muted">· PO20260831001</i> <em class="tag">待对账</em></span><span>王大山优质供应商</span></div><div class="meta">收货 张明 · 杭州 · 发货 8/31 15:40</div><div class="product"><div class="image"></div><div class="info"><div class="name">万益蓝高纯 EPA 鱼油 60粒</div><div class="sku">60粒/盒 · 深海鱼油</div><div class="facts"><span>单价 ¥300/件</span><span>数量 6件</span><span>合计 ¥1,800</span></div></div></div><div class="product"><div class="image light"></div><div class="info"><div class="name">益生菌高端营养套装</div><div class="sku">30瓶/盒 · 组合装</div><div class="facts"><span>单价 ¥650/件</span><span>数量 6件</span><span>合计 ¥3,900</span></div></div></div><div class="summary"><div class="summary-line"><span>代发</span><span>费用调整在采购单核对</span></div><div class="total"><span>商品进货合计</span><strong>¥5,700</strong></div></div></div></div></div>
+  </div>
+  <div class="design list" data-choice="inline" onclick="toggleSelect(this)">
+    <div class="design-title">C · 行内数据版</div>
+    <div class="design-sub">将 SKU 与价格数据合并压缩，利用细分隔线组织商品，最像专业对账清单。</div>
+    <div class="phone"><div class="status"></div><div class="page"><div class="section-head"><span>订单成本明细 · 13 笔</span><b>按发货/补货时间倒序</b></div><div class="order"><div class="order-top"><span>A202608310092 <i class="muted">· PO20260831001</i> <em class="tag">待对账</em></span><span>王大山优质供应商</span></div><div class="meta">收货 张明 · 杭州 · 发货 8/31 15:40</div><div class="product"><div class="image"></div><div class="info"><div class="name">万益蓝高纯 EPA 鱼油 60粒</div><div class="sku">60粒/盒 · 深海鱼油</div><div class="facts"><span>单价 ¥300/件</span><span>数量 6件</span><span>合计 ¥1,800</span></div></div></div><div class="product"><div class="image light"></div><div class="info"><div class="name">益生菌高端营养套装</div><div class="sku">30瓶/盒 · 组合装</div><div class="facts"><span>单价 ¥650/件</span><span>数量 6件</span><span>合计 ¥3,900</span></div></div></div><div class="summary"><div class="summary-line"><span>代发</span><span>费用调整在采购单核对</span></div><div class="total"><span>商品进货合计</span><strong>¥5,700</strong></div></div></div></div></div>
+  </div>
+</div>

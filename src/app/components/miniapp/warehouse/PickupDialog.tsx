@@ -30,6 +30,15 @@ import { OrderDetailDialog } from "../product/OrderDetailDialog";
 interface PickupDialogProps {
   open: boolean;
   onClose: () => void;
+  sourceOrders?: Array<{ id: string; orderNo: string; quantity: number; status: string }>;
+  onConfirm?: (result: {
+    productId: string;
+    quantity: number;
+    pickupMode: "self" | "agent" | "mail" | "customer";
+    selectedAgent?: string;
+    selectedAgentName?: string;
+    sourceOrderId?: string;
+  }) => void;
   flow?: "purchase" | "pickup" | "replenish";
   product: {
     id: string;
@@ -70,10 +79,22 @@ interface PickupDialogProps {
 }
 
 const agents = [
-  { id: "a1", name: "张伟", level: "金牌渠道", phone: "138****1234", address: "广州市", boss: "Boss D2", project: "项目 D3", relation: "核心合伙人 · 事业合伙人", stats: "库存 156 · 入库 1280 · 出库 1124", deliveryEta: "明天 15:00" },
-  { id: "a2", name: "陈明", level: "银牌渠道", phone: "135****7890", address: "东莞市", boss: "Boss D2", project: "项目 D2", relation: "核心合伙人 · 核心合伙人", stats: "库存 112 · 入库 890 · 出库 778", deliveryEta: "明天 18:00" },
-  { id: "a3", name: "周杰", level: "普通渠道", phone: "133****6789", address: "珠海市", boss: "Boss D4", project: "项目 D5", relation: "分公司负责人 · 分公司合伙人", stats: "库存 78 · 入库 480 · 出库 402", deliveryEta: "后天 18:00" },
+  { id: "a1", parentChannelId: "channel-current", name: "张伟", level: "金牌渠道", phone: "138****1234", address: "广州市", boss: "Boss D2", project: "项目 D3", relation: "核心合伙人 · 事业合伙人", stats: "库存 156 · 入库 1280 · 出库 1124", deliveryEta: "明天 15:00" },
+  { id: "a2", parentChannelId: "channel-current", name: "陈明", level: "银牌渠道", phone: "135****7890", address: "东莞市", boss: "Boss D2", project: "项目 D2", relation: "核心合伙人 · 核心合伙人", stats: "库存 112 · 入库 890 · 出库 778", deliveryEta: "明天 18:00" },
+  { id: "a3", parentChannelId: "a1", name: "周杰", level: "普通渠道", phone: "133****6789", address: "珠海市", boss: "张伟 · D4", project: "项目 D5", relation: "下属渠道 · 分公司合伙人", stats: "库存 78 · 入库 480 · 出库 402", deliveryEta: "后天 18:00" },
 ];
+const pickupOwnerChannelId = "channel-current";
+
+const getDescendantChannels = (ownerId: string) => {
+  const descendants = new Set<string>();
+  let frontier = [ownerId];
+  while (frontier.length) {
+    const children = agents.filter((agent) => frontier.includes(agent.parentChannelId));
+    frontier = children.map((agent) => agent.id).filter((id) => !descendants.has(id));
+    frontier.forEach((id) => descendants.add(id));
+  }
+  return agents.filter((agent) => descendants.has(agent.id));
+};
 
 const cloudWarehouses = [
   { id: "cloud-1", name: "广州天河仓库", tag: "产品所在仓", address: "广州市天河区科技园 1 号", shippingFee: 0 },
@@ -93,13 +114,15 @@ const defaultCustomerRecords = [
   { id: "customer-3", name: "王先生", phone: "136****9012", address: "广东省东莞市南城区鸿福路188号", tag: "新客", orders: 2, memberId: "会员 M-1132" },
 ];
 
-export function PickupDialog({ open, onClose, flow = "purchase", product }: PickupDialogProps) {
+export function PickupDialog({ open, onClose, onConfirm, sourceOrders = [], flow = "purchase", product }: PickupDialogProps) {
   const isPickupFlow = flow === "pickup";
   const isReplenishFlow = flow === "replenish";
   const isVirtualPickupFlow = isPickupFlow && product.type === "virtual";
+  const isChannelPickupFlow = isPickupFlow && !isVirtualPickupFlow;
   const [quantity, setQuantity] = useState(1);
+  const [selectedSourceOrderId, setSelectedSourceOrderId] = useState(sourceOrders[0]?.id ?? "");
   const [skuQuantities, setSkuQuantities] = useState<Record<string, number>>({});
-  const [pickupMode, setPickupMode] = useState<"self" | "agent" | "mail" | "customer">(isPickupFlow ? "mail" : "self");
+  const [pickupMode, setPickupMode] = useState<"self" | "agent" | "mail" | "customer">(isPickupFlow ? "agent" : "self");
   const [selectedAgent, setSelectedAgent] = useState("");
   const [selectedCloudWarehouse, setSelectedCloudWarehouse] = useState("cloud-1");
   const [selectedStoreAddress, setSelectedStoreAddress] = useState("store-1");
@@ -136,11 +159,11 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
           confirm: "确认生成卡密",
         }
       : {
-          title: "直接提货",
-          subtitle: "选择数量、收货方式和提货地址",
+          title: "提货",
+          subtitle: "从已有云仓货权中提货给下属渠道",
           quantity: "提货数量",
           quantityAria: "提货数量",
-          helper: "选择本次提货的去向",
+          helper: "选择提货对象",
           summaryTitle: "提货摘要",
           summaryCount: "本次提货",
           confirm: "确认提货",
@@ -183,12 +206,26 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
     () => cloudWarehouses.find((warehouse) => warehouse.id === selectedCloudWarehouse),
     [selectedCloudWarehouse],
   );
-  const pickupSourceWarehouse = product.warehouses?.find((warehouse) => warehouse.stock > 0) ?? selectedCloudWarehouseInfo;
+  const pickupSourceWarehouse = isChannelPickupFlow
+    ? product.warehouses
+      ? product.warehouses.find((warehouse) => warehouse.id === "cloud")
+      : selectedCloudWarehouseInfo
+    : product.warehouses?.find((warehouse) => warehouse.stock > 0) ?? selectedCloudWarehouseInfo;
+  const pickupEligibleAgents = useMemo(() => getDescendantChannels(pickupOwnerChannelId), []);
+  const selectableAgents = isChannelPickupFlow ? pickupEligibleAgents : agents;
+  const selectedSourceOrder = sourceOrders.find((order) => order.id === selectedSourceOrderId);
+  const sourceOrderKey = sourceOrders.map((order) => `${order.id}:${order.quantity}`).join("|");
+  useEffect(() => {
+    if (!sourceOrders.some((order) => order.id === selectedSourceOrderId)) {
+      setSelectedSourceOrderId(sourceOrders[0]?.id ?? "");
+      setQuantity(1);
+    }
+  }, [sourceOrderKey, selectedSourceOrderId, sourceOrders]);
   const filteredAgents = useMemo(() => {
     const query = agentSearch.trim();
-    if (!query) return agents;
-    return agents.filter((agent) => [agent.name, agent.phone, agent.address, agent.level].some((value) => value.includes(query)));
-  }, [agentSearch]);
+    if (!query) return selectableAgents;
+    return selectableAgents.filter((agent) => [agent.name, agent.phone, agent.address, agent.level].some((value) => value.includes(query)));
+  }, [agentSearch, selectableAgents]);
   const filteredCustomers = useMemo(() => {
     const query = customerSearch.trim();
     if (!query) return customerRecords;
@@ -218,7 +255,7 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
   const customerDeliveryEta = customerAddress.includes("广州") ? "明天 18:00" : customerAddress.includes("东莞") ? "后天 12:00" : "后天 18:00";
   const deliveryEta = pickupMode === "mail" ? selectedStoreAddressInfo?.deliveryEta : pickupMode === "agent" ? selectedAgentInfo?.deliveryEta : pickupMode === "customer" && customerAddress ? customerDeliveryEta : undefined;
   const totalAmount = (isReplenishFlow ? selectedSkuAmount : unitPrice * quantity) + shippingFee;
-  const pickupSourceStock = pickupSourceWarehouse?.stock ?? product.stock;
+  const pickupSourceStock = pickupSourceWarehouse?.stock ?? (isChannelPickupFlow ? 0 : product.stock);
   const remainingPickupStock = Math.max(0, pickupSourceStock - quantity);
   const pickupBatches = (product.inventoryBatches ?? []).filter((batch) => !batch.warehouseId || batch.warehouseId === pickupSourceWarehouse?.id);
   const earliestPickupBatch = [...pickupBatches].sort((left, right) => (left.expiryDate ?? "9999-12-31").localeCompare(right.expiryDate ?? "9999-12-31"))[0];
@@ -226,15 +263,20 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
   const pickupExpiryDays = pickupExpiryDate
     ? Math.max(0, Math.ceil((new Date(`${pickupExpiryDate}T00:00:00`).getTime() - Date.now()) / 86_400_000))
     : product.expiryDays;
-  const quantityMax = isReplenishFlow ? 9999 : isPickupFlow ? pickupSourceStock : product.stock;
+  const quantityMax = isReplenishFlow
+    ? 9999
+    : isChannelPickupFlow
+      ? Math.min(pickupSourceStock, selectedSourceOrder?.quantity ?? 0)
+      : isPickupFlow ? pickupSourceStock : product.stock;
   const quickQuantities = isReplenishFlow ? [50, 100, 200, 500] : [1, 5, 10, 20].filter((value) => value <= quantityMax);
   const requiresDestination = product.type === "physical";
   const hasDestination =
     !requiresDestination ||
     (!isPickupFlow && pickupMode === "self" && Boolean(selectedCloudWarehouseInfo)) ||
-    (pickupMode === "agent" && Boolean(selectedAgentInfo)) ||
-    (pickupMode === "mail" && Boolean(selectedStoreAddressInfo)) ||
-    (pickupMode === "customer" && customerAddress.trim().length >= 8);
+    (isChannelPickupFlow && pickupSourceStock > 0 && Boolean(selectedSourceOrder) && quantity <= quantityMax && pickupMode === "agent" && Boolean(selectedAgentInfo)) ||
+    (!isPickupFlow && pickupMode === "agent" && Boolean(selectedAgentInfo)) ||
+    (!isPickupFlow && pickupMode === "mail" && Boolean(selectedStoreAddressInfo)) ||
+    (!isPickupFlow && pickupMode === "customer" && customerAddress.trim().length >= 8);
   const canConfirm = hasDestination && (!isReplenishFlow || selectedSkuTotal > 0);
 
   const destinationLabel =
@@ -293,6 +335,16 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
     if (isVirtualPickupFlow) {
       setShowKeySuccess(true);
       return;
+    }
+    if (isPickupFlow) {
+      onConfirm?.({
+        productId: product.id,
+        quantity: effectiveQuantity,
+        pickupMode,
+        selectedAgent: selectedAgent || undefined,
+        selectedAgentName: selectedAgentInfo?.name,
+        sourceOrderId: selectedSourceOrder?.id,
+      });
     }
     closeDialog();
   };
@@ -461,6 +513,32 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
                       <div className="mt-2 flex items-center gap-2"><button onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="减少提货数量" className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700"><Minus className="h-3.5 w-3.5" /></button><input type="number" min={1} max={quantityMax} value={quantity} onChange={(event) => setQuantity(Math.max(1, Math.min(quantityMax, Number(event.target.value) || 1)))} aria-label={flowCopy.quantityAria} className="h-9 min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2 text-center text-[16px] font-black text-gray-900 outline-none focus:border-[#99CC00]" /><button onClick={() => setQuantity((value) => Math.min(quantityMax, value + 1))} aria-label="增加提货数量" className="flex h-9 w-9 items-center justify-center rounded-lg bg-black text-[#CCFF00]"><Plus className="h-3.5 w-3.5" /></button></div>
                       {isVirtualPickupFlow && <p className="mt-2 rounded-lg bg-blue-50 px-2 py-1.5 text-[10px] font-bold leading-4 text-blue-700">确认后自动进入「我的卡密」，支持查看、复制和分配。</p>}
                     </div>
+                    {isChannelPickupFlow && (
+                      <div className="col-span-2 rounded-xl border border-gray-100 bg-white p-3">
+                        <label className="block text-[11px] font-black text-gray-800" htmlFor="pickup-source-order">关联待提货订单</label>
+                        {sourceOrders.length ? (
+                          <select
+                            id="pickup-source-order"
+                            value={selectedSourceOrderId}
+                            onChange={(event) => {
+                              const nextOrder = sourceOrders.find((order) => order.id === event.target.value);
+                              setSelectedSourceOrderId(event.target.value);
+                              setQuantity(Math.min(quantity, nextOrder?.quantity ?? 1));
+                              setShowValidation(false);
+                            }}
+                            className="mt-2 h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-[11px] font-bold text-gray-800"
+                          >
+                            {sourceOrders.map((order) => (
+                              <option key={order.id} value={order.id}>
+                                {order.orderNo} · 待提 {order.quantity} 件
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-2 text-[10px] font-bold leading-4 text-amber-800">没有关联的待提货订单，不能直接从库存发起下级渠道提货。</p>
+                        )}
+                      </div>
+                    )}
                     {showBatchDetails && <div className="col-span-2 space-y-1.5 rounded-xl border border-lime-200 bg-[#F7FFE8] p-2.5">{pickupBatches.map((batch) => <div key={batch.id} className="flex items-center justify-between rounded-lg bg-white px-2.5 py-2 text-[10px]"><span className="font-bold text-gray-700">{batch.name}</span><span className="text-gray-500">库存 {batch.stock} · {batch.expiryDate ? `效期至 ${batch.expiryDate}` : "未登记效期"}</span></div>)}</div>}
                   </div>
                 )}
@@ -473,7 +551,7 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
                 <div className="mb-3 flex items-center justify-between">
                   <h4 className="flex items-center gap-2 text-[14px] font-bold text-gray-900">
                     <MapPin className="h-4 w-4 text-[#668000]" />
-                    收货方式
+                    {isPickupFlow ? "提货对象" : "收货方式"}
                     <button
                       type="button"
                       aria-label="查看收货方式说明"
@@ -541,7 +619,7 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
                     )}
                   </div>}
 
-                  <div
+                  {!isPickupFlow && <div
                     onClick={() => changePickupMode("mail")}
                     className={`cursor-pointer rounded-2xl border-2 p-4 transition-colors ${pickupMode === "mail" ? "border-[#99CC00] bg-[#F7FFE8]" : "border-gray-200 bg-white hover:bg-gray-50"}`}
                   >
@@ -605,7 +683,7 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
                         <p className="px-1 text-[10px] leading-4 text-gray-500">新增的收货地址会自动作为你的实体仓，用于后续进货和发货选择。</p>
                       </div>
                     )}
-                  </div>
+                  </div>}
 
                   <div
                     onClick={() => changePickupMode("agent")}
@@ -615,8 +693,8 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
                       <div className="flex items-center gap-2">
                         <Users className="h-5 w-5 text-[#799C00]" />
                         <div>
-                          <p className="text-[15px] font-black text-gray-900">发送到我渠道商的地址</p>
-                          <p className="mt-1 text-[11px] text-gray-500">选择下级渠道商的默认收货地址，库存同步归入该渠道商。</p>
+                          <p className="text-[15px] font-black text-gray-900">{isPickupFlow ? "选择下属提货渠道" : "发送到我渠道商的地址"}</p>
+                          <p className="mt-1 text-[11px] text-gray-500">{isPickupFlow ? "仅可选择当前渠道关系下的下属渠道；货权从你的云仓库存转给该渠道。" : "选择下级渠道商的默认收货地址，库存同步归入该渠道商。"}</p>
                         </div>
                       </div>
                       <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${pickupMode === "agent" ? "border-black bg-black" : "border-gray-300"}`}>
@@ -628,7 +706,7 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
                         <div className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/5">
                           <div className="mb-2 flex items-center justify-between">
                             <span className="text-[12px] font-black text-gray-900">选择渠道商</span>
-                            <span className="text-[10px] text-gray-500">共 {filteredAgents.length} 位</span>
+                            <span className="text-[10px] text-gray-500">旗下 {filteredAgents.length} 位</span>
                           </div>
                           <div className="flex items-center rounded-xl border border-gray-200 bg-white px-3">
                             <Search className="h-4 w-4 text-gray-400" />
@@ -670,7 +748,7 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
                     )}
                   </div>
 
-                  <div
+                  {!isPickupFlow && <div
                     onClick={() => changePickupMode("customer")}
                     className={`cursor-pointer rounded-2xl border-2 p-4 transition-colors ${pickupMode === "customer" ? "border-[#99CC00] bg-[#F7FFE8]" : "border-gray-200 bg-white hover:bg-gray-50"}`}
                   >
@@ -732,11 +810,21 @@ export function PickupDialog({ open, onClose, flow = "purchase", product }: Pick
                         </div>
                       </div>
                     )}
-                  </div>
+                  </div>}
                 </div>
                 {showValidation && !canConfirm && (
                   <p className="mt-3 text-[11px] font-medium text-red-600">
-                    {pickupMode === "agent" ? "请选择收货渠道商" : pickupMode === "customer" ? "请填写客户收货地址" : "请选择收货地址"}
+                    {isChannelPickupFlow && sourceOrders.length === 0
+                      ? "没有关联的待提货订单"
+                      : isChannelPickupFlow && pickupSourceStock <= 0
+                        ? "当前没有可提的云仓货权库存"
+                        : isChannelPickupFlow
+                        ? "请选择该渠道旗下的下属渠道"
+                        : pickupMode === "agent"
+                          ? "请选择收货渠道商"
+                          : pickupMode === "customer"
+                            ? "请填写客户收货地址"
+                            : "请选择收货地址"}
                   </p>
                 )}
               </section>

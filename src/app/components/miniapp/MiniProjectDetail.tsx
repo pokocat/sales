@@ -1,28 +1,32 @@
 import React, { useState } from 'react';
 import {
   AlertCircle,
-  BriefcaseBusiness,
   Check,
   CheckCircle2,
   ChevronRight,
   Clock,
+  FileText,
   Link2,
   Lock,
   MoreHorizontal,
   Package,
+  Play,
   QrCode,
   Rocket,
   Search,
   Share2,
   Shield,
   ShoppingCart,
+  Star,
   Target,
   TrendingUp,
   UserPlus,
   Users,
   Wallet,
+  Zap,
 } from 'lucide-react';
 import { BOSS_LEVELS, bossState, channelConfig, getApplicationStatus, isProjectLocked, projectMarketData, submitApplication, type Project } from './projectData';
+import { ProjectMiniAppShell } from './ProjectMiniAppShell';
 
 interface MiniProjectDetailProps {
   projectId: string;
@@ -74,16 +78,12 @@ export function MiniProjectDetail({
 
   return (
     <div className="min-h-full bg-[#F5F7F9] pb-24">
-      <div className="mx-4 mt-4 grid grid-cols-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
-        <button type="button" onClick={() => setActiveTab('detail')} className={['h-10 rounded-xl text-[12px] font-black', activeTab === 'detail' ? 'bg-black text-[#CCFF00]' : 'text-slate-400'].join(' ')}>项目介绍</button>
-        <button type="button" onClick={() => setActiveTab('preview')} className={['h-10 rounded-xl text-[12px] font-black', activeTab === 'preview' ? 'bg-black text-[#CCFF00]' : 'text-slate-400'].join(' ')}>小程序预览</button>
-      </div>
       {activeTab === 'preview' ? (
-        <MiniAppPreview project={project} />
+        <ProjectMiniAppShell projectId={project.id} onBack={() => setActiveTab('detail')} />
       ) : isJoined && performance ? (
         <JoinedProjectView project={project} onNavigate={onNavigate} />
       ) : (
-        <DiscoveryProjectView project={project} agentLevel={agentLevel} isPending={isPendingApplication} onNavigate={onNavigate} />
+        <DiscoveryProjectView project={project} agentLevel={agentLevel} isPending={isPendingApplication} onNavigate={onNavigate} onBack={onBack} onPreview={() => setActiveTab('preview')} />
       )}
 
       {!isJoined && (
@@ -106,15 +106,18 @@ export function MiniProjectDetail({
               </div>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={handleApply}
-              disabled={applyDisabled || isPendingApplication}
-              className={['flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[12px] font-black transition-colors', !applyDisabled && !isPendingApplication ? 'bg-black text-[#CCFF00]' : 'bg-slate-200 text-slate-400'].join(' ')}
-            >
-              {isPendingApplication ? <Clock className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
-              {isPendingApplication ? '授权审核中' : applyLabel}
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={handleApply}
+                disabled={applyDisabled || isPendingApplication}
+                className={['flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[12px] font-black transition-colors', !applyDisabled && !isPendingApplication ? 'bg-black text-[#CCFF00]' : 'bg-slate-200 text-slate-400'].join(' ')}
+              >
+                {isPendingApplication ? <Clock className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
+                {isPendingApplication ? '授权审核中' : applyLabel}
+                {!isPendingApplication && <ChevronRight className="h-4 w-4" />}
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -362,7 +365,7 @@ function JoinedProjectView({ project, onNavigate }: { project: Project; onNaviga
         </button>
       </section>
 
-      {miniAppOpen && <ProjectMiniProgram project={project} brand={brand} onClose={() => setMiniAppOpen(false)} />}
+      {miniAppOpen && <ProjectMiniAppShell projectId={project.id} onBack={() => setMiniAppOpen(false)} />}
       {shareMode && <ShareModal project={project} mode={shareMode} onClose={() => setShareMode(null)} />}
 
       {showInfo && (
@@ -607,7 +610,7 @@ export function MiniProgramPreviewCard({ project }: { project: Project }) {
         <MiniProgramBody project={project} />
         <MiniProgramTabBar />
       </button>
-      {miniAppOpen && <ProjectMiniProgram project={project} brand={brand} onClose={() => setMiniAppOpen(false)} />}
+      {miniAppOpen && <ProjectMiniAppShell projectId={project.id} onBack={() => setMiniAppOpen(false)} />}
     </>
   );
 }
@@ -775,118 +778,35 @@ function MiniProgramTabBar() {
   );
 }
 
-function DiscoveryProjectView({ project, agentLevel, isPending, onNavigate }: { project: Project; agentLevel: number; isPending?: boolean; onNavigate?: (page: string) => void }) {
-  const isLocked = isProjectLocked(project, agentLevel);
-  const levelMet = agentLevel >= project.minLevel;
-  const hasDeposit = project.deposit > 0;
-  const accountRequirement = project.accountAuthorization;
-  // 详情页内的说明弹窗：认证流程 / 档位权益 / 匹配度算法
-  const [showCertModal, setShowCertModal] = useState(false);
-  const [tierDetail, setTierDetail] = useState<Project['agentLevels'][number] | null>(null);
-  const [showMatchModal, setShowMatchModal] = useState(false);
+function DiscoveryProjectView({ project, agentLevel, isPending, onBack, onPreview }: { project: Project; agentLevel: number; isPending?: boolean; onNavigate?: (page: string) => void; onBack?: () => void; onPreview: () => void }) {
+  const cover = projectCover(project);
+  const statusLabel = isPending ? '审核中' : isProjectLocked(project, agentLevel) ? '等级解锁' : '可申请加入';
 
   return (
-    <main className="px-4 pt-4">
-      {/* 申请中提示：四步审核时间线，当前停在授权审核 */}
-      {isPending && (
-        <section className="rounded-[22px] border border-[#F3D9A4] bg-[#FFFBF2] p-3.5 shadow-sm">
-          <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 shrink-0 text-[#B85D00]" />
-            <p className="flex-1 text-[12px] font-black text-[#B85D00]">已提交申请 · 等待上游审核</p>
-            <span className="rounded-md bg-[#FFF1D9] px-1.5 py-0.5 text-[9px] font-black text-[#B85D00]">审核中</span>
-          </div>
-          <PendingTimeline />
-          <p className="mt-1 text-[10px] font-bold text-slate-500">审核通过后自动开通授权，进入「我的项目」完成配置上线</p>
-        </section>
-      )}
-      <section className="mt-4 rounded-[22px] border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <span className={['rounded-full px-2 py-1 text-[9px] font-black', isPending ? 'bg-[#FFF1D9] text-[#B85D00]' : isLocked ? 'bg-slate-100 text-slate-500' : 'bg-[#FFF1D9] text-[#B85D00]'].join(' ')}>{isPending ? '授权审核中' : isLocked ? '暂未解锁' : '招募中'}</span>
-            <h2 className="mt-3 text-[20px] font-black text-slate-900">{project.name}</h2>
-            <p className="mt-1 text-[12px] font-bold text-slate-500">{project.slogan} · {project.category}</p>
-          </div>
-          <BriefcaseBusiness className="h-5 w-5 shrink-0 text-[#4C7200]" />
+    <main className="pb-5">
+      <div className="relative h-[300px] w-full overflow-hidden" style={{ background: cover.bg }}>
+        <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-4 pt-3">
+          <span className="text-[15px] font-black text-white">项目详情</span>
+          <button type="button" onClick={onBack} className="flex h-7 w-7 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-sm"><span className="text-lg leading-none">×</span></button>
         </div>
-        <p className="mt-4 text-[12px] font-medium leading-6 text-slate-600">{project.description}</p>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {project.tags.map((tag) => <span key={tag} className="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-500">{tag}</span>)}
+        <div className="pointer-events-none absolute -right-6 -top-8 select-none text-[88px] font-black tracking-[-0.06em] text-white/[0.06]">{cover.glyph}</div>
+        <div className="pointer-events-none absolute -bottom-12 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full opacity-25 blur-2xl" style={{ backgroundColor: cover.glow }} />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.08),transparent_55%)]" />
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent px-5 pb-6 pt-20">
+          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/55">{project.category}</p>
+          <h1 className="mt-2 text-[27px] font-black tracking-[-0.04em] text-white">{project.name}</h1>
+          <p className="mt-1.5 text-[13px] font-bold text-white/75">{project.slogan}</p>
         </div>
-        {project.audience && (
-          <>
-            <div className="mt-3 rounded-xl bg-[#F8FAFC] px-3 py-2.5">
-              <div className="flex items-center gap-1.5">
-                <span className="shrink-0 rounded bg-slate-800 px-1 py-px text-[8px] font-black text-white">B端</span>
-                <p className="min-w-0 flex-1 truncate text-[11px] font-black text-slate-800">{project.audience.tags.join(' · ')}</p>
-                <button type="button" onClick={() => setShowMatchModal(true)} className={['shrink-0 rounded-lg px-2 py-1 text-center transition-transform active:scale-[0.96]', project.audience.matchRate >= 80 ? 'bg-[#E7FFC3]' : 'bg-[#FFF1D9]'].join(' ')}>
-                  <p className={['text-[13px] font-black leading-none', project.audience.matchRate >= 80 ? 'text-[#4C7200]' : 'text-[#B85D00]'].join(' ')}>{project.audience.matchRate}%</p>
-                  <p className="mt-1 text-[8px] font-bold text-slate-500">粉丝匹配</p>
-                </button>
-              </div>
-              {project.audience.customers?.length ? (
-                <div className="mt-1.5 flex items-center gap-1.5">
-                  <span className="shrink-0 rounded bg-slate-300 px-1 py-px text-[8px] font-black text-white">C端</span>
-                  <p className="min-w-0 flex-1 truncate text-[10px] font-bold text-slate-500">{project.audience.customers.join(' · ')}</p>
-                </div>
-              ) : null}
-            </div>
-            <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-black px-3 py-2.5">
-              <p className="shrink-0 text-[10px] font-bold text-white/50">{formatAmount(project.audience.followersBase / 10000)}万粉丝 · 预计月变现</p>
-              <p className="truncate text-[14px] font-black text-[#CCFF00]">¥{formatAmount(project.audience.monthlyIncome[0])}-{formatAmount(project.audience.monthlyIncome[1])}</p>
-            </div>
-          </>
-        )}
-        <div className="mt-4 rounded-xl border border-slate-100 bg-[#F8FAFC] px-3 py-2.5">
-          <div className="flex items-center gap-2">
-            <Package className="h-4 w-4 shrink-0 text-[#4C7200]" />
-            <p className="min-w-0 flex-1 text-[11px] font-bold text-slate-600">合作模式</p>
-            <p className="text-[10px] font-black text-slate-500">项目小程序 · 货架佣金</p>
-          </div>
-          <p className="mt-1 pl-6 text-[10px] font-medium leading-4 text-slate-400">商品源自进货采购市场 · CPS / 一件代发 / 批发囤货三种卖法，通过项目小程序收单</p>
+      </div>
+      <section className="px-4 pt-5">
+        <div className="rounded-[22px] bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
+          <div className="flex items-center gap-2"><span className="rounded-full bg-black px-2.5 py-1 text-[10px] font-black text-[#CCFF00]">{project.category}</span><span className="text-[10px] font-black text-slate-400">{statusLabel}</span></div>
+          <h2 className="mt-4 text-[17px] font-black tracking-[-0.03em] text-slate-900">{project.slogan}</h2>
+          <p className="mt-2 text-[12px] font-medium leading-6 text-slate-500">{project.description}</p>
+          <button type="button" onClick={onPreview} className="mt-4 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-[11px] font-black text-slate-700 active:bg-slate-50"><Play className="h-3.5 w-3.5 fill-current" />预览项目</button>
         </div>
       </section>
-
-      <section className="mt-4 rounded-[22px] border border-slate-200 bg-white p-3.5 shadow-sm">
-        <SectionTitle title="准入条件" description="申请授权前需满足以下要求" />
-        <div className="mt-3 space-y-2">
-          <ConditionRow icon={Target} label="Boss 等级" value={'Lv' + project.minLevel} state={levelMet ? '已满足' : '未满足'} good={levelMet} action={levelMet ? undefined : { label: '去升级', onClick: () => onNavigate?.('task') }} />
-          <ConditionRow icon={Shield} label="申请权限" value={project.ownership === 'official' ? '官方小程序推广关系' : project.authorizationLabel} state="申请后开通" />
-          <ConditionRow icon={Wallet} label="系统费用" value={project.ownership === 'official' ? '无 · 推广分成模式' : project.firstPurchaseRequirement ? '¥' + formatAmount(project.openFee ?? 0) + '/年 · 积分可抵' : '¥' + formatAmount(project.openFee ?? 0) + '/年'} state={project.ownership === 'official' ? '无需' : '开通时支付'} />
-          {project.firstPurchaseRequirement && <ConditionRow icon={Package} label="首批进货" value={project.firstPurchaseRequirement.quantity + ' ' + project.firstPurchaseRequirement.unit + ' 起'} state="需完成" />}
-          <ConditionRow icon={Shield} label="身份认证" value={project.certification === 'personal' ? '个人实名' : '企业认证'} state="需完成" action={{ label: '去认证', onClick: () => setShowCertModal(true) }} />
-          <ConditionRow icon={Wallet} label="保证金" value={hasDeposit ? '¥' + formatAmount(project.deposit) : '零保证金'} state={hasDeposit ? (project.depositRefundable ? '可退' : '不可退') : '无需'} />
-          {accountRequirement && <ConditionRow icon={Shield} label="绑定账号" value={accountRequirement.label} state="随申请提交" />}
-        </div>
-      </section>
-
-      <section className="mt-4 rounded-[22px] border border-slate-200 bg-white p-3.5 shadow-sm">
-        <SectionTitle title="佣金体系" description="不同成长等级对应不同权益 · 点击查看档位详情" />
-        <div className="mt-3 space-y-2">
-          {project.agentLevels.map((level) => (
-            <button key={level.level} type="button" onClick={() => setTierDetail(level)} className="flex w-full items-center gap-3 rounded-xl bg-[#F8FAFC] px-3 py-2.5 text-left transition-transform active:scale-[0.98]">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black text-[10px] font-black text-[#CCFF00]">L{level.level}</span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-black text-slate-700">{level.name}</p>
-                <p className="mt-0.5 text-[9px] font-bold text-slate-400">自购 {level.selfCommission}%{level.teamCommission > 0 ? ' · 团队 ' + level.teamCommission + '%' : ''}</p>
-              </div>
-              <ChevronRight className="h-4 w-4 text-slate-300" />
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="mt-4 rounded-[22px] border border-slate-200 bg-white p-3.5 shadow-sm">
-        <SectionTitle title="经营路径" description="加入后的三步经营流程" />
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          <FlowStep order="1" title="选商品" note="进入货盘选品" />
-          <FlowStep order="2" title="配置渠道" note="上架与推广" />
-          <FlowStep order="3" title="履约结算" note="订单与账款" />
-        </div>
-      </section>
-
-      {showCertModal && <CertInfoModal project={project} onClose={() => setShowCertModal(false)} />}
-      {tierDetail && <TierDetailModal tier={tierDetail} onClose={() => setTierDetail(null)} />}
-      {showMatchModal && <MatchInfoModal project={project} onClose={() => setShowMatchModal(false)} />}
+      {isPending && <section className="mx-4 mt-3 rounded-2xl border border-[#F3D9A4] bg-[#FFFBF2] p-3.5"><div className="flex items-center gap-2"><Clock className="h-4 w-4 text-[#B85D00]" /><p className="text-[12px] font-black text-[#B85D00]">已提交申请 · 等待审核</p></div><p className="mt-2 text-[10px] font-bold text-slate-500">审核通过后自动开通授权，进入「我的项目」</p></section>}
     </main>
   );
 }
@@ -1043,4 +963,29 @@ function ConditionRow({ icon: Icon, label, value, state, good, action }: { icon:
 
 function formatAmount(value: number) {
   return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 }).format(value);
+}
+
+// 项目封面占位：与项目市场海报卡同款渐变主题（后续替换真实封面图）
+function projectCover(project: Project) {
+  const covers = [
+    { bg: 'linear-gradient(135deg, #0F2027 0%, #203A43 50%, #2C5364 100%)', glow: '#38BDF8', glyph: '便利店' },
+    { bg: 'linear-gradient(135deg, #1A1A2E 0%, #16213E 50%, #0F3460 100%)', glow: '#818CF8', glyph: '教育' },
+    { bg: 'linear-gradient(135deg, #134E5E 0%, #71B280 100%)', glow: '#6EE7B7', glyph: '营养' },
+    { bg: 'linear-gradient(135deg, #3C1053 0%, #5B2A86 50%, #2D1B4E 100%)', glow: '#D8B4FE', glyph: '知识' },
+    { bg: 'linear-gradient(135deg, #2B0F0E 0%, #7B1E1E 50%, #1A0606 100%)', glow: '#F87171', glyph: 'AI' },
+    { bg: 'linear-gradient(135deg, #1B2838 0%, #2A4759 50%, #0D1B2A 100%)', glow: '#60A5FA', glyph: '广告' },
+    { bg: 'linear-gradient(135deg, #1C1C1C 0%, #404040 50%, #121212 100%)', glow: '#FBBF24', glyph: '媒体' },
+    { bg: 'linear-gradient(135deg, #1E3A2F 0%, #2D5A45 50%, #0F1F17 100%)', glow: '#A3E635', glyph: 'IP' },
+  ];
+  const score = [...project.id].reduce((total, char) => total + char.charCodeAt(0), 0);
+  return covers[score % covers.length];
+}
+
+function StatItem({ label, value, divider }: { label: string; value: string; divider?: boolean }) {
+  return (
+    <div className={['text-center', divider ? 'border-x border-slate-100' : ''].join(' ')}>
+      <p className="text-[9px] font-bold text-slate-400">{label}</p>
+      <p className="mt-1 text-[16px] font-black text-slate-900">{value}</p>
+    </div>
+  );
 }

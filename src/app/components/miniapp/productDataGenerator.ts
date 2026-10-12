@@ -5,6 +5,8 @@ import type { SupplyLifecycleStatus } from '@aiopc/supply-domain';
 // 商品接口（与MiniAgentPurchase保持一致）
 export interface PurchaseProduct {
   id: string;
+  supplierId: string;
+  quoteConfigId: string;
   name: string;
   supplier: string;
   image: string;
@@ -37,6 +39,8 @@ export interface PurchaseProduct {
   // S2B2C价格体系
   bulkPrice: number;
   dropshipPrice: number;
+  freightFee?: number; // 系统预配置的单批运费
+  lotTrackingEnabled?: boolean; // 商品是否启用生产批号/效期追踪
   commission: number;       // CPS佣金
   commissionRate: number;   // CPS佣金率
   minBulkQty: number;
@@ -363,6 +367,87 @@ export const baseProductsData = [
     supplyMethod: '批发采购',
     projectId: 'proj_caiyun',
   },
+  // 平台订单履约主数据：订单行直接引用这些统一 SKU，不允许再以销售价反推采购价。
+  {
+    id: 'ORDER_NUTRITION_PROBIOTIC',
+    name: '益生菌高端营养套装',
+    supplier: '营养补充剂供应商',
+    image: 'https://picsum.photos/seed/order-probiotic/800/800',
+    price: 1125,
+    cost: 650,
+    category: '保健品',
+    productType: 'combo',
+    supplyMethod: '批采+代收',
+    projectId: 'proj_nutrition',
+    needsAuth: false,
+    freightFee: 18,
+    supplierId: 'supplier-nutrition',
+    quoteConfigId: 'QUOTE-ORDER_NUTRITION_PROBIOTIC-V1',
+  },
+  {
+    id: 'ORDER_NUTRITION_FISH_OIL',
+    name: '万益蓝高纯 EPA 鱼油 60粒',
+    supplier: '跨境保健品直供',
+    image: 'https://picsum.photos/seed/order-fish-oil/800/800',
+    price: 620,
+    cost: 300,
+    category: '保健品',
+    productType: 'cross-border',
+    supplyMethod: '批采+代收',
+    projectId: 'proj_nutrition',
+    needsAuth: false,
+    freightFee: 22,
+    supplierId: 'supplier-cross-border-health',
+    quoteConfigId: 'QUOTE-ORDER_NUTRITION_FISH_OIL-V1',
+  },
+  {
+    id: 'ORDER_NUTRITION_VITAMIN_B',
+    name: '维生素B族复合片',
+    supplier: '营养补充剂供应商',
+    image: 'https://picsum.photos/seed/order-vitamin-b/800/800',
+    price: 310,
+    cost: 300,
+    category: '保健品',
+    productType: 'normal',
+    supplyMethod: '批采+代收',
+    projectId: 'proj_nutrition',
+    needsAuth: false,
+    freightFee: 12,
+    supplierId: 'supplier-nutrition',
+    quoteConfigId: 'QUOTE-ORDER_NUTRITION_VITAMIN_B-V1',
+  },
+  {
+    id: 'ORDER_NUTRITION_GIFT_SET',
+    name: '全能30瓶礼盒',
+    supplier: '王大山优质供应商',
+    image: 'https://picsum.photos/seed/order-nutrition-gift/800/800',
+    price: 398,
+    cost: 236.36,
+    category: '保健品',
+    productType: 'combo',
+    supplyMethod: '批采+代收',
+    projectId: 'proj_nutrition',
+    needsAuth: false,
+    freightFee: 14,
+    supplierId: 'supplier-wang',
+    quoteConfigId: 'QUOTE-ORDER_NUTRITION_GIFT_SET-V1',
+  },
+  {
+    id: 'ORDER_AUDIO_HEADPHONES',
+    name: '无线降噪耳机',
+    supplier: '李科技电子批发中心',
+    image: 'https://picsum.photos/seed/order-wireless-headphones/800/800',
+    price: 290,
+    cost: 350,
+    category: '数码配件',
+    productType: 'normal',
+    supplyMethod: '批采+代收',
+    projectId: 'proj_caiyun',
+    needsAuth: false,
+    freightFee: 16,
+    supplierId: 'supplier-li',
+    quoteConfigId: 'QUOTE-ORDER_AUDIO_HEADPHONES-V1',
+  },
   // ========== 正式商品数据 ==========
   {
     id: 'P001',
@@ -622,6 +707,18 @@ export const baseProductsData = [
   },
 ];
 
+export function resolvePurchaseMasterIdentity(name: string) {
+  const product = baseProductsData.find((item) => item.name === name);
+  if (!product) return undefined;
+  return {
+    productId: product.id,
+    sku: `SKU-${product.id}`,
+    supplierId: (product as any).supplierId || `supplier:${product.supplier}`,
+    supplier: product.supplier,
+    quoteConfigId: (product as any).quoteConfigId || `QUOTE-${product.id}-V1`,
+  };
+}
+
 // 生成完整的商品数据
 export function generateCompleteProducts(): PurchaseProduct[] {
   return baseProductsData.map((base) => {
@@ -745,6 +842,8 @@ export function generateCompleteProducts(): PurchaseProduct[] {
 
     return {
       ...base,
+      supplierId: (base as any).supplierId || `supplier:${base.supplier}`,
+      quoteConfigId: (base as any).quoteConfigId || `QUOTE-${base.id}-V1`,
       projectName: project.name,
       profit,
       profitMargin: Math.round(profitMargin * 10) / 10,

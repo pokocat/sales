@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>订单流转状态机 · CPS归因与分钱模型</title>
+<title>平台订单流转状态机 · 交付与渠道监督</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #0a0a0f; color: #e5e5e5; font-family: -apple-system, "PingFang SC", system-ui, sans-serif; padding: 32px 16px; }
@@ -19,138 +19,85 @@
 <div class="wrap">
 <svg viewBox="0 0 720 900" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#52525B"/>
-    </marker>
-    <marker id="arrBrand" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#4B3FE3"/>
-    </marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52525B"/></marker>
+    <marker id="arrBrand" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B3FE3"/></marker>
   </defs>
+  <text x="360" y="34" text-anchor="middle" fill="#e5e5e5" font-size="22" font-weight="600">平台订单流转状态机</text>
+  <text x="360" y="56" text-anchor="middle" fill="#a1a1aa" font-size="13">平台只管对外交付结果；采购过程归「我的订单」，渠道客户订单只做监督提醒</text>
 
-  <!-- Title -->
-  <text x="360" y="34" text-anchor="middle" fill="#e5e5e5" font-size="22" font-weight="600">订单流转状态机</text>
-  <text x="360" y="56" text-anchor="middle" fill="#a1a1aa" font-size="13">CPS归因与分钱模型</text>
-
-  <!-- ===== Two paths header ===== -->
   <line x1="40" y1="78" x2="680" y2="78" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
-  <text x="360" y="98" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">两条链路 · 并行下单</text>
+  <text x="360" y="98" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">平台收到订单 · 统一交付状态机</text>
 
-  <!-- Column labels -->
-  <text x="190" y="120" text-anchor="middle" fill="#3C2ECA" font-size="12" font-weight="600">CPS链路</text>
-  <text x="530" y="120" text-anchor="middle" fill="#4B3FE3" font-size="12" font-weight="600">批发链路</text>
+  <rect x="30" y="118" width="200" height="45" rx="8" fill="#1A1759" stroke="#3C2ECA"/>
+  <text x="130" y="137" text-anchor="middle" fill="#e5e5e5" font-size="11" font-weight="600">渠道进货单 / 代发单</text>
+  <text x="130" y="153" text-anchor="middle" fill="#a1a1aa" font-size="9">平台订单 PO · 保留归因渠道</text>
+  <path d="M230 140 L250 140" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="250" y="118" width="200" height="45" rx="8" fill="#241d0d" stroke="#EFAA17"/>
+  <text x="350" y="137" text-anchor="middle" fill="#E5E5E5" font-size="11" font-weight="600">待确认</text>
+  <text x="350" y="153" text-anchor="middle" fill="#A1A1AA" font-size="9">可拒绝；按需经过财务确认</text>
+  <path d="M450 140 L470 140" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="470" y="118" width="220" height="45" rx="8" fill="#11231e" stroke="#1DC981"/>
+  <text x="580" y="137" text-anchor="middle" fill="#1DC981" font-size="11" font-weight="600">待发货</text>
+  <text x="580" y="153" text-anchor="middle" fill="#A1A1AA" font-size="9">备货完成后进入平台发货</text>
 
-  <!-- ===== CPS path (left col, center 190) ===== -->
-  <rect x="30" y="135" width="320" height="35" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
-  <text x="190" y="157" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">客户通过CPS链接下单</text>
-  <path d="M190 170 L190 185" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="40" y1="190" x2="680" y2="190" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="212" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">按订单声明的去向分流</text>
 
-  <rect x="30" y="185" width="320" height="35" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
-  <text x="190" y="207" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">¥100 进旗舰店</text>
-  <path d="M190 220 L190 235" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="35" y="235" width="200" height="55" rx="8" fill="#17164b" stroke="#3C2ECA"/>
+  <text x="135" y="257" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">发货到指定地址</text>
+  <text x="135" y="275" text-anchor="middle" fill="#a1a1aa" font-size="10">待发货 → 已发货</text>
+  <path d="M235 262 L260 262" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="260" y="235" width="200" height="55" rx="8" fill="#17164b" stroke="#3C2ECA"/>
+  <text x="360" y="257" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">运输中</text>
+  <text x="360" y="275" text-anchor="middle" fill="#a1a1aa" font-size="10">物流轨迹 · 已签收</text>
+  <path d="M460 262 L485 262" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="485" y="235" width="200" height="55" rx="8" fill="#11231e" stroke="#1DC981"/>
+  <text x="585" y="257" text-anchor="middle" fill="#1DC981" font-size="12" font-weight="600">已签收 · 完成</text>
+  <text x="585" y="275" text-anchor="middle" fill="#a1a1aa" font-size="10">售后调整 / 部分退款另行回写</text>
 
-  <rect x="30" y="235" width="320" height="35" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
-  <text x="190" y="257" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">CPS归因ID 记录</text>
-  <path d="M190 270 L190 285" fill="none" stroke="#52525B" stroke-width="1.5"/>
-  <path d="M190 285 L105 293" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
-  <path d="M190 285 L275 293" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="35" y="320" width="200" height="55" rx="8" fill="#17164b" stroke="#3C2ECA"/>
+  <text x="135" y="342" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">入渠道云仓</text>
+  <text x="135" y="360" text-anchor="middle" fill="#a1a1aa" font-size="10">待发货 → 已入云仓</text>
+  <path d="M235 347 L260 347" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="260" y="320" width="200" height="55" rx="8" fill="#241d0d" stroke="#EFAA17"/>
+  <text x="360" y="342" text-anchor="middle" fill="#EFAA17" font-size="12" font-weight="600">待渠道提货</text>
+  <text x="360" y="360" text-anchor="middle" fill="#a1a1aa" font-size="10">平台欠渠道的货 · 与云仓同源</text>
+  <path d="M460 347 L485 347" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="485" y="320" width="200" height="55" rx="8" fill="#11231e" stroke="#1DC981"/>
+  <text x="585" y="342" text-anchor="middle" fill="#1DC981" font-size="12" font-weight="600">已提货 · 完成</text>
+  <text x="585" y="360" text-anchor="middle" fill="#a1a1aa" font-size="10">云仓待提货数量同步 -1</text>
 
-  <rect x="30" y="295" width="150" height="45" rx="8" fill="#1a1a2e" stroke="#1DC981" stroke-width="1"/>
-  <text x="105" y="315" text-anchor="middle" fill="#1DC981" font-size="11" font-weight="600">旗舰店直发</text>
-  <text x="105" y="331" text-anchor="middle" fill="#a1a1aa" font-size="10">纯CPS 赚¥15</text>
+  <line x1="40" y1="410" x2="680" y2="410" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="432" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">货源选择不改变平台交付状态</text>
+  <rect x="60" y="455" width="180" height="58" rx="8" fill="#151522" stroke="#303047"/>
+  <text x="150" y="478" text-anchor="middle" fill="#e5e5e5" font-size="11" font-weight="600">平台仓发货</text>
+  <text x="150" y="496" text-anchor="middle" fill="#a1a1aa" font-size="9">库存充足 → 直接发货</text>
+  <rect x="270" y="455" width="180" height="58" rx="8" fill="#151522" stroke="#303047"/>
+  <text x="360" y="478" text-anchor="middle" fill="#e5e5e5" font-size="11" font-weight="600">订单进货</text>
+  <text x="360" y="496" text-anchor="middle" fill="#a1a1aa" font-size="9">生成平台采购单 → 按指定地址供货</text>
+  <rect x="480" y="455" width="180" height="58" rx="8" fill="#151522" stroke="#303047"/>
+  <text x="570" y="478" text-anchor="middle" fill="#e5e5e5" font-size="11" font-weight="600">采购入仓</text>
+  <text x="570" y="496" text-anchor="middle" fill="#a1a1aa" font-size="9">入库完成 → 回到待发货</text>
 
-  <rect x="200" y="295" width="150" height="45" rx="8" fill="#1a1a2e" stroke="#EFAA17" stroke-width="1"/>
-  <text x="275" y="315" text-anchor="middle" fill="#EFAA17" font-size="11" font-weight="600">转自履约</text>
-  <text x="275" y="331" text-anchor="middle" fill="#a1a1aa" font-size="10">→ 见下方分支</text>
+  <line x1="40" y1="548" x2="680" y2="548" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="570" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">渠道订单 · 监督视图（平台不代下单）</text>
+  <rect x="40" y="592" width="145" height="50" rx="8" fill="#241d0d" stroke="#EFAA17"/><text x="112" y="613" text-anchor="middle" fill="#EFAA17" font-size="11" font-weight="600">待渠道订货</text><text x="112" y="629" text-anchor="middle" fill="#a1a1aa" font-size="9">提醒抓紧订货</text>
+  <path d="M185 617 L205 617" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="205" y="592" width="145" height="50" rx="8" fill="#17164b" stroke="#3C2ECA"/><text x="277" y="613" text-anchor="middle" fill="#e5e5e5" font-size="11" font-weight="600">渠道处理中</text><text x="277" y="629" text-anchor="middle" fill="#a1a1aa" font-size="9">超时标红并提醒</text>
+  <path d="M350 617 L370 617" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="370" y="592" width="145" height="50" rx="8" fill="#17164b" stroke="#3C2ECA"/><text x="442" y="613" text-anchor="middle" fill="#e5e5e5" font-size="11" font-weight="600">渠道已发货</text><text x="442" y="629" text-anchor="middle" fill="#a1a1aa" font-size="9">渠道自己的出货单</text>
+  <path d="M515 617 L535 617" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="535" y="592" width="145" height="50" rx="8" fill="#11231e" stroke="#1DC981"/><text x="607" y="613" text-anchor="middle" fill="#1DC981" font-size="11" font-weight="600">已完成</text><text x="607" y="629" text-anchor="middle" fill="#a1a1aa" font-size="9">只读监督结果</text>
 
-  <!-- ===== 批发 path (right col, center 530) ===== -->
-  <rect x="370" y="135" width="320" height="35" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1"/>
-  <text x="530" y="157" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">客户在小B自己店下单</text>
-  <path d="M530 170 L530 185" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
-
-  <rect x="370" y="185" width="320" height="35" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1"/>
-  <text x="530" y="207" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">¥100 直接归小B（不用归因）</text>
-  <path d="M530 220 L530 235" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
-
-  <rect x="370" y="235" width="320" height="35" rx="8" fill="#1a1a2e" stroke="#4B3FE3" stroke-width="1"/>
-  <text x="530" y="257" text-anchor="middle" fill="#a1a1aa" font-size="11">无需CPS归因，直达小B账户</text>
-  <path d="M530 270 L530 285" fill="none" stroke="#52525B" stroke-width="1.5"/>
-  <path d="M530 285 L445 293" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
-  <path d="M530 285 L615 293" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
-
-  <rect x="370" y="295" width="150" height="45" rx="8" fill="#1a1a2e" stroke="#1DC981" stroke-width="1"/>
-  <text x="445" y="315" text-anchor="middle" fill="#1DC981" font-size="11" font-weight="600">autoShip ON</text>
-  <text x="445" y="331" text-anchor="middle" fill="#a1a1aa" font-size="10">自动进1件 赚&lt;¥30</text>
-
-  <rect x="540" y="295" width="150" height="45" rx="8" fill="#1a1a2e" stroke="#EFAA17" stroke-width="1"/>
-  <text x="615" y="315" text-anchor="middle" fill="#EFAA17" font-size="11" font-weight="600">autoShip OFF</text>
-  <text x="615" y="331" text-anchor="middle" fill="#a1a1aa" font-size="10">手动进货 赚&lt;¥50</text>
-
-  <!-- ===== CPS转自履约分支 ===== -->
-  <line x1="40" y1="355" x2="680" y2="355" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
-  <text x="360" y="375" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">CPS转自履约分支 · 归因ID保留</text>
-
-  <!-- connector from 转自履约 box (275,340) to flow -->
-  <path d="M275 340 L275 372 L360 372 L360 393" fill="none" stroke="#4B3FE3" stroke-width="1.5" marker-end="url(#arrBrand)"/>
-
-  <rect x="210" y="395" width="300" height="35" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
-  <text x="360" y="417" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">CPS归因ID 保留</text>
-  <path d="M360 430 L360 445" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
-
-  <rect x="210" y="445" width="300" height="35" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
-  <text x="360" y="467" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">¥100 代收款 全归小B</text>
-  <path d="M360 480 L360 495" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
-
-  <rect x="210" y="495" width="300" height="35" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
-  <text x="360" y="517" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">¥15 佣金已在CPS体系</text>
-  <path d="M360 530 L360 545" fill="none" stroke="#52525B" stroke-width="1.5"/>
-  <path d="M360 545 L250 555" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
-  <path d="M360 545 L470 555" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
-
-  <rect x="140" y="557" width="220" height="50" rx="8" fill="#1a1a2e" stroke="#1DC981" stroke-width="1"/>
-  <text x="250" y="577" text-anchor="middle" fill="#1DC981" font-size="13" font-weight="600">15 + 85 = 100</text>
-  <text x="250" y="596" text-anchor="middle" fill="#a1a1aa" font-size="10">佣金15 + 货款85</text>
-
-  <rect x="380" y="557" width="220" height="50" rx="8" fill="#1a1a2e" stroke="#EFAA17" stroke-width="1"/>
-  <text x="490" y="577" text-anchor="middle" fill="#EFAA17" font-size="13" font-weight="600">15作废 + 100</text>
-  <text x="490" y="596" text-anchor="middle" fill="#a1a1aa" font-size="10">佣金作废，全额归小B</text>
-
-  <!-- converge to final -->
-  <path d="M250 607 L250 624 L490 624 L490 607" fill="none" stroke="#52525B" stroke-width="1.5"/>
-  <path d="M360 624 L360 635" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
-
-  <rect x="180" y="637" width="360" height="48" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1.5"/>
-  <text x="360" y="659" text-anchor="middle" fill="#e5e5e5" font-size="13" font-weight="600">前端只显示 ¥100 代收</text>
-  <text x="360" y="677" text-anchor="middle" fill="#a1a1aa" font-size="10">账务在后台处理，前端不暴露分账细节</text>
-
-  <!-- ===== Profit comparison ===== -->
-  <line x1="40" y1="705" x2="680" y2="705" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
-  <text x="360" y="725" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">利润阶梯对比（均扣运费）</text>
-
-  <rect x="40" y="740" width="200" height="60" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
-  <text x="140" y="763" text-anchor="middle" fill="#e5e5e5" font-size="13" font-weight="600">纯CPS</text>
-  <text x="140" y="785" text-anchor="middle" fill="#1DC981" font-size="14" font-weight="700">¥15</text>
-
-  <path d="M240 770 L250 770" fill="none" stroke="#4B3FE3" stroke-width="1.5" marker-end="url(#arrBrand)"/>
-
-  <rect x="250" y="740" width="200" height="60" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1"/>
-  <text x="350" y="763" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">代发（autoShip ON）</text>
-  <text x="350" y="785" text-anchor="middle" fill="#1DC981" font-size="14" font-weight="700">&lt; ¥30</text>
-
-  <path d="M450 770 L460 770" fill="none" stroke="#4B3FE3" stroke-width="1.5" marker-end="url(#arrBrand)"/>
-
-  <rect x="460" y="740" width="200" height="60" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1"/>
-  <text x="560" y="763" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">囤货（autoShip OFF）</text>
-  <text x="560" y="785" text-anchor="middle" fill="#1DC981" font-size="14" font-weight="700">&lt; ¥50</text>
-
-  <!-- ===== Key note ===== -->
-  <rect x="40" y="820" width="640" height="60" rx="10" fill="#1a1a2e" stroke="#EFAA17" stroke-width="1.5"/>
-  <text x="360" y="845" text-anchor="middle" fill="#EFAA17" font-size="13" font-weight="600">⚠ CPS链接是唯一归因工具</text>
-  <text x="360" y="865" text-anchor="middle" fill="#a1a1aa" font-size="11">没有CPS链接，就不知道¥100 该归谁 — 归因ID是分钱的唯一凭证</text>
-
+  <rect x="40" y="685" width="640" height="105" rx="10" fill="#1a1a2e" stroke="#EFAA17" stroke-width="1.5"/>
+  <text x="360" y="710" text-anchor="middle" fill="#EFAA17" font-size="13" font-weight="600">边界规则</text>
+  <text x="60" y="735" fill="#a1a1aa" font-size="11">• 待采购、采购中、待入库属于「我的订单」进货单，不是平台订单状态</text>
+  <text x="60" y="755" fill="#a1a1aa" font-size="11">• 代发单保留归因渠道；拒绝时可转渠道自发，但平台不代渠道下单</text>
+  <text x="60" y="775" fill="#a1a1aa" font-size="11">• 平台订单不再展示“自营零售”；渠道客户订单统一归入渠道监督视图</text>
 </svg>
 <div class="footer">
   <a href="index.html">← 返回索引</a>
-  <span class="rules">关联规则：①②⑨⑩⑪</span>
+  <span class="rules">关联规则：订单管理新状态机 · 云仓提货同步 · 采购下沉</span>
 </div>
 </div>
 </body>

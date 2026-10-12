@@ -19,6 +19,8 @@ const messagePageImport = () => import("./components/MessagePageShowcase");
 const profitConfigImport = () => import("./components/ProfitConfigDemo");
 const codeManagementImport = () => import("./components/admin/CodeManagement");
 const deliveryOrderImport = () => import("./components/miniapp/DeliveryOrderDemo");
+const bossMiniAppImport = () => import("./components/miniapp/BossMiniApp");
+const bossGrowthFlowImport = () => import("./components/agent-system/BOSSGrowthFlow");
 
 const MainApp = lazy(mainAppImport);
 const MobilePreviewWrapper = lazy(mobilePreviewImport);
@@ -27,6 +29,14 @@ const MessagePageShowcase = lazy(messagePageImport);
 const ProfitConfigDemo = lazy(profitConfigImport);
 const CodeManagement = lazy(codeManagementImport);
 const DeliveryOrderDemo = lazy(deliveryOrderImport);
+const BossMiniApp = lazy(async () => {
+  const module = await bossMiniAppImport();
+  return { default: module.BossMiniApp };
+});
+const BOSSGrowthFlow = lazy(async () => {
+  const module = await bossGrowthFlowImport();
+  return { default: module.BOSSGrowthFlow };
+});
 
 // 首页组件
 import { Hero } from "./components/Hero";
@@ -36,6 +46,8 @@ import { StatsPanel } from "./components/StatsPanel";
 import { AISection } from "./components/AISection";
 import { OnePersonCompany } from "./components/OnePersonCompany";
 import { Footer } from "./components/Footer";
+import { BossMiniApp as DirectBossMiniApp } from "./components/miniapp/BossMiniApp";
+import { BOSSGrowthFlow as DirectBOSSGrowthFlow } from "./components/agent-system/BOSSGrowthFlow";
 
 // 加载占位
 const LoadingFallback = () => (
@@ -49,6 +61,7 @@ const LoadingFallback = () => (
 );
 
 export default function App() {
+  const requestedView = new URLSearchParams(window.location.search).get("view");
   const [activeSection, setActiveSection] = useState("home");
   const [showMainApp, setShowMainApp] = useState(false);
   const [showProfitConfig, setShowProfitConfig] = useState(false);
@@ -56,6 +69,8 @@ export default function App() {
   const [showMessagePage, setShowMessagePage] = useState(false);
   const [showCodeManagement, setShowCodeManagement] = useState(false);
   const [showDeliveryOrder, setShowDeliveryOrder] = useState(false);
+  const [showBossMiniApp, setShowBossMiniApp] = useState(false);
+  const [showBossGrowthFlow, setShowBossGrowthFlow] = useState(false);
   const [viewMode, setViewMode] = useState<"pc" | "mobile">("pc");
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -95,6 +110,10 @@ export default function App() {
       setShowCodeManagement(true);
     } else if (view === "delivery-order") {
       setShowDeliveryOrder(true);
+    } else if (view === "boss-mini-app") {
+      setShowBossMiniApp(true);
+    } else if (view === "boss-growth-flow") {
+      setShowBossGrowthFlow(true);
     }
   }, []);
 
@@ -106,6 +125,8 @@ export default function App() {
       setShowMessagePage(false);
       setShowCodeManagement(false);
       setShowDeliveryOrder(false);
+      setShowBossMiniApp(false);
+      setShowBossGrowthFlow(false);
       setRefreshKey(prev => prev + 1);
     });
     const url = new URL(window.location.href);
@@ -151,6 +172,30 @@ export default function App() {
         <DeliveryOrderDemo />
       </Suspense>
     );
+  }
+
+  if (showBossMiniApp) {
+    return (
+      <Suspense fallback={<LoadingFallback />}>
+        <BossMiniApp />
+      </Suspense>
+    );
+  }
+
+  if (showBossGrowthFlow) {
+    return (
+      <Suspense fallback={<LoadingFallback />}>
+        <BOSSGrowthFlow />
+      </Suspense>
+    );
+  }
+
+  if (requestedView === "boss-mini-app") {
+    return <DirectBossMiniApp />;
+  }
+
+  if (requestedView === "boss-growth-flow") {
+    return <DirectBOSSGrowthFlow />;
   }
 
   if (showMainApp) {

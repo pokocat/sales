@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 interface CompactListPagerProps {
   label: string;
   count: number;
+  countText?: string;
   currentPage: number;
   totalPages: number;
   itemsPerPage: number;
@@ -16,6 +17,7 @@ interface CompactListPagerProps {
 export function CompactListPager({
   label,
   count,
+  countText,
   currentPage,
   totalPages,
   itemsPerPage,
@@ -34,7 +36,7 @@ export function CompactListPager({
     <div className="sticky top-0 z-10 bg-[#F5F7F9] px-1 py-0.5">
       <div className="flex min-h-5 items-center justify-between gap-2">
         <span className="min-w-0 truncate text-[10px] font-semibold text-gray-600">
-          {label} ({count})
+          {label} {countText ?? `(${count})`}
         </span>
         <div className="flex shrink-0 items-center gap-0.5">
           <select

@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
+import { OrderPurchasePlan } from "./OrderPurchasePlan";
 import { CompactListPager } from "./CompactListPager";
 import {
   ChevronLeft,
@@ -98,14 +99,43 @@ interface MiniAgentPurchaseProps {
   publishedProductIds?: string[];
   platformOrderPurchaseIntent?: PlatformOrderPurchaseIntent | null;
   onPlatformOrderIntentConsumed?: () => void;
+  onProcurementCreated?: (plan: PlatformOrderPurchaseIntent) => void;
   onProcurementCompleted?: (result: {
     sourceOrderId: string;
-    procurementMode: "stock" | "dropship";
+    sourceOrderAllocations?: ProcurementAllocation[];
+    procurementMode: "stock";
     procurementOrderId: string;
+    productId: string;
+    productName: string;
+    quantity: number;
+    destinationType?: "cloud" | "physical" | "customer";
+  }) => void;
+  onProcurementProgress?: (result: {
+    sourceOrderId: string;
+    sourceOrderIds?: string[];
+    sourceOrderAllocations?: ProcurementAllocation[];
+    procurementOrderId: string;
+    stage: "arrived";
   }) => void;
 }
 
 interface PurchaseProduct extends GeneratedProduct {}
+
+type ProcurementAllocation = {
+  sourceOrderId: string;
+  productId?: string;
+  supplierId?: string;
+  quoteConfigId?: string;
+  productName?: string;
+  warehouse?: "cloud" | "physical";
+  quantity: number;
+  existingQuantity?: number;
+  purchaseQuantity?: number;
+  recipientName?: string;
+  recipientPhone?: string;
+  recipientCity?: string;
+  recipientAddress?: string;
+};
 
 interface MyOrder {
   id: string;
@@ -136,7 +166,6 @@ const supplyCategoryMethodMap: Record<string, string[]> = {
   dropship: [
     "一件代发",
     "海外直邮",
-    "厂家直发",
     "虚拟发货",
     "自动发货",
     "代发",
@@ -250,9 +279,17 @@ const productMatchesSupplyCategories = (
 
 // 新增：采购订单接口（我的进货订单）
 interface ProcurementOrder {
+  specification?: string;
+  sourceChain?: { name: string; badge?: string; detail?: string; avatar?: string }[];
+  orderQuantity?: number;
+  existingQuantity?: number;
+  allocatedQuantity?: number;
+  surplusQuantity?: number;
   id: string;
   orderDate: string;
   productId: string;
+  supplierId?: string;
+  quoteConfigId?: string;
   productName: string;
   productImage: string;
   supplier: string;
@@ -264,21 +301,38 @@ interface ProcurementOrder {
   actualArrivalDate?: string; // 实际到货日期
   // 新增物流信息字段
   orderType: "procurement" | "agent" | "customer"; // 订单类型：进货订单/渠道订单/客户订单
-  warehouseType: "cloud" | "physical" | "supplier"; // 发货仓库：云仓/实体仓/供应商直发
+  warehouseType: "cloud" | "physical" | "address"; // 平台采购收货去向
   recipient: "self" | "agent" | "agent_customer" | "self_customer"; // 收货对象：自己/渠道商/渠道商客户/自己客户
   // 收货地址信息（与立即进货页面保持一致）
   addressType: "cloud" | "physical" | "agent" | "customer"; // 地址类型：云仓配送/实体仓/渠道商发货/客户地址
   recipientName: string; // 收货人姓名/仓库名称
   recipientPhone?: string; // 收货人电话
   shippingAddress: string; // 详细地址
+  destination?: string;
+  projectName?: string;
+  projectNames?: string[];
+  channel?: string;
   addressTag?: string; // 地址标签：默认、公司、主仓等
   tags?: (
     "self_procurement" | "forward_to_superior" | "subordinate_procurement"
   )[]; // 订单标签
   sourcePlatformOrderId?: string;
-  procurementMode?: "stock" | "dropship";
+  sourcePlatformOrderIds?: string[];
+  sourceOrderAllocations?: ProcurementAllocation[];
+  procurementRequestId?: string;
+  freightStatus?: "configured";
+  shippingFee?: number;
+  procurementMode?: "stock";
   completed?: boolean;
+  operationHistory?: { time: string; action: string; operator: string }[];
 }
+
+const procurementOrdersByScope = new Map<string, ProcurementOrder[]>();
+
+export const getPlatformProcurementSettlementRecords = () =>
+  (procurementOrdersByScope.get("platform:all-projects") ?? []).filter(
+    (order) => Boolean(order.procurementRequestId && order.sourcePlatformOrderId),
+  );
 
 // 新增：销售订单接口（客户从我这里购买）
 interface SalesOrder {
@@ -351,7 +405,9 @@ export function MiniAgentPurchase({
   publishedProductIds = [],
   platformOrderPurchaseIntent = null,
   onPlatformOrderIntentConsumed,
+  onProcurementCreated,
   onProcurementCompleted,
+  onProcurementProgress,
 }: MiniAgentPurchaseProps) {
   const transferredProductIds =
     initialProductIds.length > 0
@@ -434,9 +490,13 @@ export function MiniAgentPurchase({
   >(hasTransferredProducts ? "pending" : "all");
 
   // 新增：进货订单状态管理（扩展至所有有库存商品的采购记录）
-  const [procurementOrdersList, setProcurementOrdersList] = useState<
+  const procurementScope = `${role}:${initialProjectId ?? "all-projects"}`;
+  const [procurementOrdersList, setProcurementOrdersListState] = useState<
     ProcurementOrder[]
-  >([
+  >(() => {
+    const saved = procurementOrdersByScope.get(procurementScope);
+    if (saved) return saved;
+    const initial: ProcurementOrder[] = [
     // ===== P001商品的采购记录 =====
     // 1. 已到货 - 发往云仓
     {
@@ -474,7 +534,7 @@ export function MiniAgentPurchase({
       status: "in_transit",
       arrivalDate: "2026-04-26",
       orderType: "agent",
-      warehouseType: "supplier",
+      warehouseType: "address",
       recipient: "agent",
       addressType: "agent",
       recipientName: "张伟",
@@ -599,7 +659,7 @@ export function MiniAgentPurchase({
       status: "in_transit",
       arrivalDate: "2026-04-28",
       orderType: "agent",
-      warehouseType: "supplier",
+      warehouseType: "address",
       recipient: "agent",
       addressType: "agent",
       recipientName: "张伟",
@@ -685,62 +745,109 @@ export function MiniAgentPurchase({
       totalCost: 13250,
       status: "pending",
       orderType: "agent",
-      warehouseType: "supplier",
+      warehouseType: "address",
       recipient: "agent_customer",
       addressType: "customer",
       recipientName: "赵强",
       recipientPhone: "135****2468",
       shippingAddress: "北京市海淀区中关村大街1号",
     },
-  ]);
+    ];
+    procurementOrdersByScope.set(procurementScope, initial);
+    return initial;
+  });
+  const setProcurementOrdersList = (update: React.SetStateAction<ProcurementOrder[]>) => {
+    setProcurementOrdersListState((current) => {
+      const next = typeof update === "function" ? update(current) : update;
+      procurementOrdersByScope.set(procurementScope, next);
+      return next;
+    });
+  };
 
+  const [purchasePlan, setPurchasePlan] = useState<PlatformOrderPurchaseIntent | null>(null);
+  const [stockShipping, setStockShipping] = useState<any>(null);
+  const [shippingWarehouse, setShippingWarehouse] = useState("cloud");
+  const [shippingTracking, setShippingTracking] = useState("");
+  const [shippedOrderIds, setShippedOrderIds] = useState<string[]>([]);
   useEffect(() => {
-    if (!platformOrderPurchaseIntent) return;
-    const handoff = platformOrderPurchaseIntent;
+    if (platformOrderPurchaseIntent) setPurchasePlan(platformOrderPurchaseIntent);
+  }, [platformOrderPurchaseIntent]);
+  const confirmPurchasePlan = (handoff: PlatformOrderPurchaseIntent) => {
+    const purchaseLines = handoff.purchaseLines ?? [{
+      productId: handoff.productId,
+      supplierId: handoff.supplierId || "supplier-unassigned",
+      quoteConfigId: handoff.quoteConfigId || `QUOTE-${handoff.productId}-V1`,
+      projectNames: handoff.projectName ? [handoff.projectName] : [],
+      productName: handoff.productName,
+      supplier: handoff.supplier || "上游供应商",
+      specification: handoff.specification,
+      productImage: handoff.productImage,
+      orderQuantity: handoff.orderQuantity ?? handoff.quantity,
+      existingQuantity: handoff.existingQuantity ?? 0,
+      allocatedQuantity: handoff.allocatedQuantity ?? handoff.quantity,
+      surplusQuantity: handoff.surplusQuantity ?? 0,
+      quantity: handoff.quantity,
+      unitPrice: handoff.unitPrice ?? 0,
+      freightAmount: handoff.totalFreight ?? 0,
+      totalCost: handoff.totalCost ?? 0,
+      destinationType: handoff.destinationType === "physical" ? "physical" as const : "cloud" as const,
+      sourceOrderAllocations: handoff.sourceOrderAllocations?.map((allocation) => ({ sourceOrderId: allocation.sourceOrderId, productId: handoff.productId, supplierId: handoff.supplierId || "supplier-unassigned", quoteConfigId: handoff.quoteConfigId || `QUOTE-${handoff.productId}-V1`, productName: handoff.productName, warehouse: handoff.destinationType === "physical" ? "physical" as const : "cloud" as const, quantity: allocation.quantity, existingQuantity: allocation.existingQuantity ?? 0, purchaseQuantity: allocation.purchaseQuantity ?? allocation.quantity, recipientName: allocation.recipientName, recipientPhone: allocation.recipientPhone, recipientCity: allocation.recipientCity, recipientAddress: allocation.recipientAddress })) ?? [{ sourceOrderId: handoff.sourceOrderId, productId: handoff.productId, supplierId: handoff.supplierId || "supplier-unassigned", quoteConfigId: handoff.quoteConfigId || `QUOTE-${handoff.productId}-V1`, productName: handoff.productName, warehouse: handoff.destinationType === "physical" ? "physical" as const : "cloud" as const, quantity: handoff.orderQuantity ?? handoff.quantity, existingQuantity: 0, purchaseQuantity: handoff.orderQuantity ?? handoff.quantity }],
+    }];
+    const purchaseOrders = purchaseLines.map((line, index) => {
+      const allocations = line.sourceOrderAllocations;
+      const purchasedOrderIds = Array.from(new Set(allocations.filter((allocation) => (allocation.purchaseQuantity ?? allocation.quantity) > 0).map((allocation) => allocation.sourceOrderId)));
+      const sourceOrderIds = purchasedOrderIds.length ? purchasedOrderIds : allocations[0] ? [allocations[0].sourceOrderId] : [];
+      return {
+        id: `PO-${handoff.procurementRequestId ?? handoff.sourceOrderId}-${index + 1}`,
+        procurementRequestId: handoff.procurementRequestId,
+        orderDate: new Date().toLocaleString("zh-CN").replace(/\//g, "-"),
+        productId: line.productId,
+        supplierId: line.supplierId,
+        quoteConfigId: line.quoteConfigId,
+        projectNames: line.projectNames,
+        productName: line.productName,
+        specification: line.specification,
+        productImage: line.productImage || "",
+        supplier: line.supplier,
+        quantity: line.quantity,
+        orderQuantity: line.orderQuantity,
+        existingQuantity: line.existingQuantity,
+        allocatedQuantity: line.allocatedQuantity,
+        surplusQuantity: line.surplusQuantity,
+        unitPrice: line.unitPrice,
+        totalCost: line.totalCost,
+        shippingFee: line.freightAmount,
+        status: "confirmed" as const,
+        arrivalDate: "待供应商确认",
+        orderType: "procurement" as const,
+        warehouseType: line.destinationType,
+        recipient: "self" as const,
+        addressType: line.destinationType,
+        recipientName: line.destinationType === "cloud" ? "平台云仓" : "平台实体仓",
+        recipientPhone: undefined,
+        shippingAddress: "平台仓收货地址按项目配置",
+        destination: line.destinationType === "cloud" ? "平台云仓" : "平台实体仓",
+        projectName: line.projectNames.length === 1 ? line.projectNames[0] : line.projectNames.length > 1 ? "多项目" : handoff.projectName,
+        sourcePlatformOrderId: sourceOrderIds[0],
+        sourcePlatformOrderIds: sourceOrderIds,
+        sourceOrderAllocations: allocations,
+        sourceChain: handoff.sourceChain,
+        procurementMode: handoff.procurementMode,
+        freightStatus: "configured" as const,
+        operationHistory: [{ time: new Date().toISOString(), action: "由订单管理生成合并采购单", operator: "平台" }],
+      };
+    });
     setProcurementOrdersList((orders) => {
-      if (
-        orders.some(
-          (order) => order.sourcePlatformOrderId === handoff.sourceOrderId,
-        )
-      )
+      if (orders.some((order) => order.procurementRequestId === handoff.procurementRequestId))
         return orders;
-      const unitPrice = 0;
-      return [
-        {
-          id: `PO-${handoff.sourceOrderId}`,
-          orderDate: new Date().toLocaleString("zh-CN").replace(/\//g, "-"),
-          productId: handoff.productId,
-          productName: handoff.productName,
-          productImage: handoff.productImage || "",
-          supplier:
-            handoff.procurementMode === "dropship"
-              ? "上游供应商直发"
-              : "上游供应商",
-          quantity: handoff.quantity,
-          unitPrice,
-          totalCost: unitPrice * handoff.quantity,
-          status: "confirmed",
-          arrivalDate: "待供应商确认",
-          orderType: "customer",
-          warehouseType:
-            handoff.procurementMode === "dropship" ? "supplier" : "physical",
-          recipient:
-            handoff.procurementMode === "dropship" ? "self_customer" : "self",
-          addressType:
-            handoff.procurementMode === "dropship" ? "customer" : "physical",
-          recipientName: handoff.recipientName,
-          recipientPhone: handoff.recipientPhone,
-          shippingAddress: `${handoff.recipientCity}市`,
-          sourcePlatformOrderId: handoff.sourceOrderId,
-          procurementMode: handoff.procurementMode,
-        },
-        ...orders,
-      ];
+      return [...purchaseOrders, ...orders];
     });
     setActiveTab("orders");
     setOrderType("procurement");
+    setPurchasePlan(null);
+    onProcurementCreated?.(handoff);
     onPlatformOrderIntentConsumed?.();
-  }, [platformOrderPurchaseIntent]);
+  };
 
   const handleProcurementArrival = (order: ProcurementOrder) => {
     if (
@@ -753,6 +860,7 @@ export function MiniAgentPurchase({
     const actualArrivalDate = new Date()
       .toLocaleString("zh-CN")
       .replace(/\//g, "-");
+    const autoPutaway = order.addressType === "cloud";
 
     setProcurementOrdersList((orders) =>
       orders.map((item) =>
@@ -760,13 +868,57 @@ export function MiniAgentPurchase({
           ? {
               ...item,
               status: "arrived",
+              completed: autoPutaway,
               actualArrivalDate,
+              operationHistory: [...(item.operationHistory || []), { time: actualArrivalDate, action: autoPutaway ? "云仓到货同步，已自动入库" : "已同步到仓，等待人工入库" , operator: "平台" }],
             }
           : item,
       ),
     );
 
-    toast.success("已确认实际到货，请继续完成后续确认");
+    if (autoPutaway && order.procurementMode === "stock") {
+      const currentDate = new Date().toISOString().split("T")[0];
+      setProductInventory((inventory) => {
+        const next = new Map(inventory);
+        const existing = next.get(order.productId);
+        next.set(order.productId, {
+          myStock: (existing?.myStock || 0) + order.quantity,
+          purchaseDate: existing?.purchaseDate || currentDate,
+          onShelf: existing?.onShelf || false,
+        });
+        return next;
+      });
+      if (order.sourcePlatformOrderId) {
+        onProcurementCompleted?.({
+          sourceOrderId: order.sourcePlatformOrderId,
+          sourceOrderAllocations: order.sourceOrderAllocations,
+          procurementMode: "stock",
+          procurementOrderId: order.id,
+          productId: order.productId,
+          productName: order.productName,
+          quantity: order.quantity,
+          destinationType: "cloud",
+        });
+      }
+      toast.success("云仓到货已自动入库，订单可继续处理");
+      return;
+    }
+
+    if (order.sourcePlatformOrderId) {
+      onProcurementProgress?.({
+        sourceOrderId: order.sourcePlatformOrderId,
+        sourceOrderIds: order.sourcePlatformOrderIds,
+        sourceOrderAllocations: order.sourceOrderAllocations,
+        procurementOrderId: order.id,
+        stage: "arrived",
+      });
+    }
+
+    toast.success("已同步到仓状态，请继续完成入库");
+  };
+
+  const updateProcurementOrder = (orderId: string, patch: Partial<ProcurementOrder>) => {
+    setProcurementOrdersList((orders) => orders.map((item) => item.id === orderId ? { ...item, ...patch } : item));
   };
 
   const handleProcurementCompletion = (order: ProcurementOrder) => {
@@ -780,6 +932,7 @@ export function MiniAgentPurchase({
               actualArrivalDate:
                 item.actualArrivalDate ||
                 new Date().toLocaleString("zh-CN").replace(/\//g, "-"),
+              operationHistory: [...(item.operationHistory || []), { time: new Date().toISOString(), action: "确认采购入库", operator: "平台" }],
             }
           : item,
       ),
@@ -797,18 +950,19 @@ export function MiniAgentPurchase({
         return next;
       });
     }
-    if (order.sourcePlatformOrderId && order.procurementMode) {
+    if (order.sourcePlatformOrderId) {
       onProcurementCompleted?.({
         sourceOrderId: order.sourcePlatformOrderId,
-        procurementMode: order.procurementMode,
+        sourceOrderAllocations: order.sourceOrderAllocations,
+        procurementMode: "stock",
         procurementOrderId: order.id,
+        productId: order.productId,
+        productName: order.productName,
+        quantity: order.quantity,
+        destinationType: order.addressType === "cloud" ? "cloud" : order.addressType === "physical" ? "physical" : "customer",
       });
     }
-    toast.success(
-      order.procurementMode === "dropship"
-        ? "已确认供应商直发"
-        : "已确认入库，库存已更新",
-    );
+    toast.success("已确认采购入库，库存已更新");
   };
 
   // 新增：商品库存状态管理（productId -> {stock, purchaseDate, onShelf}）
@@ -2122,7 +2276,7 @@ export function MiniAgentPurchase({
           "囤货批发",
           "现货批发",
         ],
-        dropship: ["一件代发", "代发", "厂家直发"],
+        dropship: ["一件代发", "代发"],
         wholesale_collect: [
           "批采+代收",
           "批发+官方代收",
@@ -3425,7 +3579,7 @@ export function MiniAgentPurchase({
                               <span className="font-bold text-black">
                                 • 一件代发：
                               </span>
-                              无需囤货，订单产生后供应商直接发货给客户{" "}
+                              渠道无需预先囤货；客户订单产生后由平台创建采购/履约任务。供应商按平台采购单和指定地址供货，平台回到原订单逐单跟踪履约。{" "}
                               <span className="text-[#CCFF00] bg-black px-1 py-0.5 rounded text-[8px]">
                                 推荐
                               </span>
@@ -4471,6 +4625,8 @@ export function MiniAgentPurchase({
   return (
     <CartBadgeProvider>
       <div className="h-full bg-[#F5F7F9] flex flex-col relative">
+        {purchasePlan && <OrderPurchasePlan key={purchasePlan.procurementRequestId ?? purchasePlan.sourceOrderId} intent={purchasePlan} products={enrichedProducts} onConfirm={confirmPurchasePlan} onCancel={() => { setPurchasePlan(null); onPlatformOrderIntentConsumed?.(); onBack(); }} />}
+        {stockShipping && <div className="absolute inset-0 z-50 flex items-end bg-black/40"><section role="dialog" aria-label="库存发货" className="w-full rounded-t-3xl bg-white p-4 space-y-3"><h2 className="font-black">库存发货</h2><p className="text-xs">{stockShipping.productName} · {stockShipping.quantity} 件</p><label className="block text-xs">发货仓库<select className="ml-2 rounded border p-2" value={shippingWarehouse} onChange={e=>setShippingWarehouse(e.target.value)}><option value="cloud">云仓</option><option value="physical">实体仓</option></select></label><p className="text-xs text-gray-500">本商品总库存 {productInventory.get(stockShipping.productId)?.myStock ?? 0} 件；仓库可用量需出库核实。</p><input aria-label="物流单号" placeholder="填写物流单号" value={shippingTracking} onChange={e=>setShippingTracking(e.target.value)} className="w-full rounded-xl border p-2 text-sm" /><div className="flex gap-2"><button className="flex-1 rounded-xl border p-2" onClick={()=>setStockShipping(null)}>返回</button><button disabled={!shippingTracking.trim() || (productInventory.get(stockShipping.productId)?.myStock ?? 0) < stockShipping.quantity} className="flex-1 rounded-xl bg-black p-2 text-[#CCFF00] disabled:opacity-40" onClick={()=>{setProductInventory(current=>{const next=new Map(current);const item=next.get(stockShipping.productId);if(item)next.set(stockShipping.productId,{...item,myStock:item.myStock-stockShipping.quantity});return next;});setShippedOrderIds(ids=>[...ids,stockShipping.id]);setStockShipping(null);toast.success("已记录发货");}}>确认发货</button></div></section></div>}
         {/* Fixed Header with Tab Navigation */}
         <div className="bg-[#CCFF00] rounded-b-[24px] shadow-sm relative overflow-hidden shrink-0 z-30 p-3">
           {/* Decor - 装饰光晕 */}
@@ -6729,8 +6885,14 @@ export function MiniAgentPurchase({
                   procurementOrders={procurementOrdersList}
                   onConfirmProcurementArrival={handleProcurementArrival}
                   onConfirmProcurementCompletion={handleProcurementCompletion}
-                  salesOrders={salesOrders}
-                  subordinateOrders={subordinateOrders}
+                  onUpdateProcurementOrder={updateProcurementOrder}
+                  salesOrders={salesOrders.map(order => shippedOrderIds.includes(order.id) ? { ...order, status: "shipped" as const } : order)}
+                  subordinateOrders={subordinateOrders.map(order => shippedOrderIds.includes(order.id) ? { ...order, status: "shipped" as const } : order)}
+                  onOrderShipping={(order, method) => {
+                    if (method === "stock") { setStockShipping(order); setShippingTracking(""); return; }
+                    const product = enrichedProducts.find(item => item.id === order.productId);
+                    setPurchasePlan({ sourceOrderId: order.id, sourceChain: "customerName" in order ? [{name:order.customerName,badge:"下单客户"},...(order.channel ? [{name:order.channel,badge:"订单来源"}] : [])] : [{name:order.agentName,badge:order.agentLevel,detail:"订单来源渠道"}], productId: order.productId, productName: order.productName, productImage: order.productImage, quantity: order.quantity, availableStock: productInventory.get(order.productId)?.myStock ?? 0, recipientName: "customerName" in order ? order.customerName : order.agentName, recipientPhone: "", recipientCity: order.destination ?? "待核实收件地址", destinationAddress: order.destination, orderSource: "agentName" in order ? "agent_stock" : "retail", unitPrice: product?.bulkPrice ?? 0, priceTiers: product?.priceSteps?.map(step => ({minimum: step.qty, unitPrice: step.price})), procurementMode: "stock", projectName: order.projectName });
+                  }}
                   onGoToProducts={() => setActiveTab("products")}
                   controls={{
                     orderType,

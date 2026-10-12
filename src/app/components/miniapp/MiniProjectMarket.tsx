@@ -18,10 +18,10 @@ import {
   Smartphone,
   Store,
   TrendingUp,
-  Users,
   Zap,
 } from 'lucide-react';
-import { ApplyFlowModal, getProjectMiniAppBrand, ProjectMiniProgram, ShareModal } from './MiniProjectDetail';
+import { ApplyFlowModal, getProjectMiniAppBrand, ShareModal } from './MiniProjectDetail';
+import { ProjectMiniAppShell } from './ProjectMiniAppShell';
 import {
   approveApplication,
   applicationRecords,
@@ -295,12 +295,7 @@ export function MiniProjectMarket({ onNavigate, agentLevel = 3, initialView = 'm
                     onViewApplication={() => setActiveView('applications')}
                   />
                 ))}
-                <button type="button" onClick={() => onNavigate?.('agent_market')} className="mt-1 flex w-full items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white px-3.5 py-3 text-left active:bg-slate-50">
-                  <Users className="h-4 w-4 shrink-0 text-slate-500" />
-                  <p className="min-w-0 flex-1 text-[11px] font-black text-slate-600">渠道商视角 · 推广项目小程序赚佣金</p>
-                  <span className="shrink-0 text-[10px] font-bold text-slate-400">免授权 / 需授权项目</span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
-                </button>
+
               </div>
             ) : (
               <EmptyState title="没有符合条件的项目" description="换一个筛选条件或搜索关键词试试" actionLabel="清除筛选" onAction={() => { setSearchQuery(''); setProjectFilter('all'); }} />
@@ -404,60 +399,20 @@ function MineProjectCard({ project, onOpen, onEnter }: { project: Project; onOpe
   const [miniAppOpen, setMiniAppOpen] = useState(false);
   const performance = project.currentPerformance;
   const isNewlyOpened = performance?.currentLevel === '新开通';
-  const supply = mainSupplyMethod(project);
   const brand = getProjectMiniAppBrand(project);
+  const cover = projectCover(project);
+  const statusLabel = isNewlyOpened ? '已授权 · 待配置上线' : '经营中';
   return (
-    <motion.article layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-[22px] border border-[#CCFF00] bg-white shadow-[0_8px_18px_rgba(15,23,42,0.06)]">
-      <button type="button" onClick={onOpen} className="flex w-full items-start gap-3 px-3.5 pt-3.5 text-left">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-black text-[#CCFF00]"><BriefcaseBusiness className="h-5 w-5" /></div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <h2 className="truncate text-[15px] font-black text-slate-900">{project.name}</h2>
-            <span className={['shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-black', isNewlyOpened ? 'bg-[#FFF1D9] text-[#B85D00]' : 'bg-[#E7FFC3] text-[#4C7200]'].join(' ')}>{isNewlyOpened ? '已授权 · 待配置上线' : '经营中'}</span>
-          </div>
-          <p className="mt-1 truncate text-[11px] font-bold text-slate-500">{project.slogan} · {project.category}</p>
-        </div>
-        <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-slate-400" />
+    <motion.article layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-[22px] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.1)]">
+      <button type="button" onClick={onOpen} className="relative block h-[184px] w-full overflow-hidden text-left" style={{ background: cover.bg }}>
+        <div className="pointer-events-none absolute -right-6 -top-8 select-none text-[88px] font-black tracking-[-0.06em] text-white/[0.06]">{cover.glyph}</div>
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+        <div className="absolute inset-x-4 bottom-4"><p className="text-[9px] font-black uppercase tracking-[0.16em] text-white/55">{project.category}</p><h2 className="mt-1.5 truncate text-[20px] font-black text-white">{project.name}</h2><p className="mt-1 truncate text-[11px] font-bold text-white/70">{project.slogan}</p></div>
       </button>
-      <div className="mx-3.5 mt-3 flex items-center justify-between border-y border-slate-100 py-2.5">
-        <div className="flex min-w-0 items-center gap-1.5"><Package className="h-3.5 w-3.5 text-[#5D8500]" /><span className="truncate text-[11px] font-bold text-slate-600">{supply.label}</span><span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-black text-slate-500">{Math.round(supply.ratio * 100)}%</span></div>
-        <span className="text-[10px] font-bold text-slate-400">供货方 · {project.supplier}</span>
+      <div className="p-3.5"><div className="flex items-center gap-2"><span className="rounded-full bg-black px-2.5 py-1 text-[9px] font-black text-[#CCFF00]">{project.category}</span><span className="text-[10px] font-black text-slate-400">{statusLabel}</span></div><p className="mt-3 line-clamp-2 text-[11px] font-medium leading-5 text-slate-500">{project.description}</p>
+        <div className="mt-3 flex gap-2"><button type="button" onClick={(event) => { event.stopPropagation(); onEnter(); }} className="flex-1 rounded-xl bg-black py-2.5 text-[10.5px] font-black text-[#CCFF00]">{isNewlyOpened ? '去配置上线' : '进入经营'}</button><button type="button" onClick={(event) => { event.stopPropagation(); setMiniAppOpen(true); }} className="rounded-xl border border-slate-200 px-3 py-2.5 text-[10.5px] font-black text-slate-700">预览</button><button type="button" onClick={(event) => { event.stopPropagation(); setShareOpen(true); }} className="rounded-xl border border-slate-200 px-3 py-2.5 text-[10.5px] font-black text-slate-700">分享</button></div>
       </div>
-      <div className="grid grid-cols-3 gap-0 px-3.5 py-3">
-        <Metric label="本期成交" value={'¥' + formatAmount(performance?.sales ?? 0)} />
-        <Metric label="订单数" value={(performance?.orders ?? 0) + '单'} bordered />
-        <Metric label="已获利润" value={'¥' + formatAmount(performance?.profit ?? 0)} bordered emphasis />
-      </div>
-      {/* 三快捷动作：打开收单小程序 / 一键分享 / 进入管理经营台 */}
-      {isNewlyOpened ? (
-        <div className="flex items-center gap-2 bg-[#F8FAFC] px-3.5 py-3">
-          <p className="min-w-0 flex-1 truncate text-[11px] font-bold text-slate-500">授权已开通：完成选品与上架开始经营</p>
-          <button type="button" onClick={(event) => { event.stopPropagation(); onEnter(); }} className="flex shrink-0 items-center gap-1 rounded-xl bg-black px-3 py-2 text-[11px] font-black text-[#CCFF00]">
-            <ShoppingCart className="h-3.5 w-3.5" />
-            去配置上线
-          </button>
-          <button type="button" onClick={(event) => { event.stopPropagation(); onOpen(); }} className="flex shrink-0 items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-[11px] font-black text-slate-700 active:bg-slate-50">
-            <LayoutGrid className="h-3.5 w-3.5" />
-            管理
-          </button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-3 gap-2 border-t border-slate-100 bg-[#F8FAFC] px-3.5 py-3">
-          <button type="button" onClick={(event) => { event.stopPropagation(); setMiniAppOpen(true); }} className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 text-[10.5px] font-black text-slate-700 transition-transform active:scale-[0.97]">
-            <Smartphone className="h-3.5 w-3.5 text-slate-500" />
-            打开小程序
-          </button>
-          <button type="button" onClick={(event) => { event.stopPropagation(); setShareOpen(true); }} className="flex items-center justify-center gap-1.5 rounded-xl bg-black py-2.5 text-[10.5px] font-black text-[#CCFF00] shadow-[0_2px_0_#000] transition-transform active:scale-[0.97]">
-            <Share2 className="h-3.5 w-3.5" />
-            分享
-          </button>
-          <button type="button" onClick={(event) => { event.stopPropagation(); onOpen(); }} className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 text-[10.5px] font-black text-slate-700 transition-transform active:scale-[0.97]">
-            <LayoutGrid className="h-3.5 w-3.5 text-slate-500" />
-            管理
-          </button>
-        </div>
-      )}
-      {miniAppOpen && <ProjectMiniProgram project={project} brand={brand} onClose={() => setMiniAppOpen(false)} />}
+      {miniAppOpen && <ProjectMiniAppShell projectId={project.id} onBack={() => setMiniAppOpen(false)} />}
       {shareOpen && <ShareModal project={project} mode="fans" onClose={() => setShareOpen(false)} />}
     </motion.article>
   );
@@ -552,77 +507,25 @@ function projectCover(project: Project) {
 function DiscoverProjectPoster({ project, agentLevel, onOpen, onApply, onViewApplication }: { project: Project; agentLevel: number; onOpen: () => void; onApply: () => void; onViewApplication: () => void }) {
   const isLocked = isProjectLocked(project, agentLevel);
   const isPending = getApplicationStatus(project.id) === 'pending';
-  const audience = project.audience;
-  const isOfficial = project.ownership === 'official';
   const cover = projectCover(project);
-  const isHot = (audience?.matchRate ?? 0) >= 80;
-  const accessLabel = isOfficial
-    ? '免授权推广'
-    : isLocked
-      ? 'Lv' + project.minLevel + ' 解锁'
-      : project.firstPurchaseRequirement
-        ? '首采 ' + project.firstPurchaseRequirement.quantity + project.firstPurchaseRequirement.unit
-        : '系统费 ¥' + formatAmount(project.openFee ?? 0) + '/年';
-  const ctaLabel = isPending
-    ? '查看申请'
-    : isLocked
-      ? '查看条件'
-      : isOfficial
-        ? '申请推广'
-        : project.authorizationType === 'agency' ? '申请经销权' : project.authorizationType === 'store' ? '申请开店权' : '申请开通';
-  const tagChips = [project.category, ...(audience?.tags.slice(0, 2) ?? [])].filter(Boolean).slice(0, 3);
+  const statusLabel = isPending ? '审核中' : isLocked ? '等级解锁' : '可申请加入';
+  const ctaLabel = isPending ? '查看申请' : isLocked ? '查看项目' : project.ownership === 'official' ? '申请推广' : '申请加入';
 
   return (
     <motion.article layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} onClick={onOpen} className={['group cursor-pointer overflow-hidden rounded-[22px] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.1)]', isLocked ? 'opacity-80' : ''].join(' ')}>
-      {/* 封面区：占位渐变封面 + 装饰图形 + 文字浮层 */}
-      <div className="relative h-[168px] w-full overflow-hidden" style={{ background: cover.bg }}>
-        {/* 装饰：大字形水印 + 光晕 */}
+      <div className="relative h-[190px] w-full overflow-hidden" style={{ background: cover.bg }}>
         <div className="pointer-events-none absolute -right-6 -top-8 select-none text-[88px] font-black tracking-[-0.06em] text-white/[0.06]">{cover.glyph}</div>
         <div className="pointer-events-none absolute -bottom-12 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full opacity-25 blur-2xl" style={{ backgroundColor: cover.glow }} />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.08),transparent_55%)]" />
-
-        {/* 顶部标签：HOT + 类目 */}
-        <div className="absolute left-3 right-3 top-3 flex flex-wrap items-center gap-1.5">
-          {isHot && (
-            <span className="inline-flex items-center gap-0.5 rounded-md bg-[#FF3B30] px-1.5 py-0.5 text-[9px] font-black text-white shadow-sm">
-              <Zap className="h-2.5 w-2.5 fill-current" />
-              HOT
-            </span>
-          )}
-          {tagChips.map((chip) => (
-            <span key={chip} className="rounded-md bg-black/35 px-1.5 py-0.5 text-[9px] font-black text-white/90 backdrop-blur-sm">{chip}</span>
-          ))}
-        </div>
-
-        {/* 底部渐变遮罩 + 文案 + 箭头按钮 */}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-3 pb-3 pt-10">
-          <div className="flex items-end justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <h2 className="truncate text-[18px] font-black leading-tight tracking-[-0.02em] text-white">{project.name}</h2>
-                {project.slogan && <span className="shrink-0 rounded bg-[#CCFF00] px-1.5 py-0.5 text-[8px] font-black text-black">{project.slogan}</span>}
-              </div>
-              <p className="mt-1 truncate text-[10px] font-medium text-white/70">{project.description}</p>
-            </div>
-            <button type="button" onClick={(event) => { event.stopPropagation(); onOpen(); }} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-transform active:scale-90">
-              <ArrowUpRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* 右下角荧光绿角标（匹配度 / 名额） */}
-        <div className="absolute bottom-10 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#CCFF00] text-[11px] font-black text-black shadow-lg">
-          {audience ? audience.matchRate : '·'}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+        <div className="absolute inset-x-4 bottom-4">
+          <p className="text-[9px] font-black uppercase tracking-[0.16em] text-white/55">{project.category}</p>
+          <h2 className="mt-1.5 truncate text-[20px] font-black tracking-[-0.03em] text-white">{project.name}</h2>
+          <p className="mt-1 truncate text-[11px] font-bold text-white/70">{project.slogan}</p>
         </div>
       </div>
-
-      {/* 底部信息条：门槛 + CTA */}
-      <div className="flex items-center gap-2 px-3 py-2.5">
-        <span className="shrink-0 rounded-md bg-black/5 px-1.5 py-0.5 text-[9px] font-black text-black/55">{accessLabel}</span>
-        <p className="min-w-0 flex-1 truncate text-[9px] font-bold text-slate-400">{isLocked ? '升级 Lv' + project.minLevel + ' 解锁申请' : '审核通过后即可配置上线经营'}</p>
-        <button type="button" onClick={(event) => { event.stopPropagation(); isPending ? onViewApplication() : isLocked ? onOpen() : onApply(); }} className={['shrink-0 rounded-lg px-3 py-1.5 text-[10px] font-black transition-transform active:scale-95', isPending || isLocked ? 'border border-slate-200 bg-white text-slate-700' : 'bg-black text-[#CCFF00] shadow-[0_2px_0_#000]'].join(' ')}>
-          {ctaLabel}
-        </button>
+      <div className="p-3.5">
+        <p className="line-clamp-2 text-[11px] font-medium leading-5 text-slate-500">{project.description}</p>
+        <div className="mt-3 flex items-center gap-2"><span className="rounded-full bg-black px-2.5 py-1 text-[9px] font-black text-[#CCFF00]">{project.category}</span><span className="text-[10px] font-black text-slate-400">{statusLabel}</span><button type="button" onClick={(event) => { event.stopPropagation(); isPending ? onViewApplication() : isLocked ? onOpen() : onApply(); }} className={['ml-auto shrink-0 rounded-xl px-3.5 py-2 text-[10px] font-black transition-transform active:scale-95', isPending || isLocked ? 'border border-slate-200 bg-white text-slate-700' : 'bg-black text-[#CCFF00]'].join(' ')}>{ctaLabel}</button></div>
       </div>
     </motion.article>
   );

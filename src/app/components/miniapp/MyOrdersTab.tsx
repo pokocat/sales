@@ -877,6 +877,13 @@ export function MyOrdersTab({
   const primaryButtonClass = "mini-button mini-button--primary";
   const statusChipClass = "mini-order-status";
   const sourceChipClass = "mini-order-source";
+  const getOrderStateClass = (status: string) => {
+    if (/取消|拒绝/.test(status)) return "mini-order-state--muted";
+    if (/退款|售后/.test(status)) return "mini-order-state--aftercare";
+    if (/已发货|运输中|物流/.test(status)) return "mini-order-state--shipped";
+    if (/已完成|已签收|已到货|入库/.test(status)) return "mini-order-state--complete";
+    return "mini-order-state--pending";
+  };
 
   // 渲染进货订单卡片
   const renderProcurementOrder = (order: ProcurementOrder, index: number) => {
@@ -943,16 +950,16 @@ export function MyOrdersTab({
                   )}
                 </button>
               )}
-              <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">
+              <span className="rounded-[3px] bg-[#CCFF00] px-1 text-[8px] font-black leading-4 text-black">
                 #{String(index + 1).padStart(2, "0")}
               </span>
-              <span className="text-[10px] text-gray-400 font-mono truncate max-w-[88px]">
+              <span className="mini-order-type-id truncate font-mono max-w-[110px]">
                 {order.id}
               </span>
-              <span className="text-[10px] text-gray-400 whitespace-nowrap">
+              <span className="mini-order-type-meta whitespace-nowrap">
                 {order.orderDate}
               </span>
-              <span className={`${statusChipClass} ${statusInfo.color}`}>
+              <span className={`${statusChipClass} mini-order-type-status ${getOrderStateClass(statusInfo.text)}`}>
                 <StatusIcon className="w-2.5 h-2.5" />
                 {statusInfo.text}
               </span>
@@ -962,7 +969,7 @@ export function MyOrdersTab({
             </div>
           </div>
 
-          <OrderCardContent parties={order.sourceChain?.length ? order.sourceChain : order.sourcePlatformOrderId ? [{name:"关联订单",detail:order.sourcePlatformOrderId,badge:"来源"}] : order.relatedOrderId ? [{name:"关联订单",detail:order.relatedOrderId,badge:"来源"}] : [{name:order.orderBy || "自主进货",badge:"下单方"}]} products={[{name:order.productName,image:order.productImage,specification:[order.specification,order.quoteConfigId].filter(Boolean).join(" · "),quantity:order.quantity+"件",unitPrice:order.unitPrice,amount:"¥"+order.totalCost.toLocaleString()}]} settlement={{goodsLabel:"商品进货",goods:"¥"+order.totalCost.toLocaleString(),freight:order.shippingFee == null ? undefined : "¥"+order.shippingFee,totalLabel:"本笔成本合计",total:"¥"+(order.totalCost+(order.shippingFee ?? 0)).toLocaleString()}} />
+          <OrderCardContent parties={order.sourceChain?.length ? order.sourceChain : order.sourcePlatformOrderId ? [{name:"关联订单",detail:order.sourcePlatformOrderId,badge:"来源"}] : order.relatedOrderId ? [{name:"关联订单",detail:order.relatedOrderId,badge:"来源"}] : [{name:order.orderBy || "自主进货",badge:"下单方"}]} products={[{name:order.productName,image:order.productImage,specification:[order.specification,order.quoteConfigId].filter(Boolean).join(" · "),quantity:order.quantity+"件",unitPrice:order.unitPrice,amount:"¥"+order.totalCost.toLocaleString()}]} settlement={{goodsLabel:"商品进货",goods:"¥"+order.totalCost.toLocaleString(),freight:order.shippingFee == null ? undefined : "¥"+order.shippingFee,totalLabel:"合计",total:"¥"+(order.totalCost+(order.shippingFee ?? 0)).toLocaleString()}} />
           {order.quoteConfigId && <p className="mt-1 text-[9px] text-gray-500">报价配置：{order.quoteConfigId} · 供应商：{order.supplier}</p>}
           {order.projectNames && order.projectNames.length > 1 && <p className="mt-1 text-[9px] text-gray-500">涉及项目：{order.projectNames.join("、")}</p>}
           {order.sourcePlatformOrderId && <p className="mt-2 text-[9px] font-bold text-[#507300]">关联订单：{(order.sourcePlatformOrderIds?.length ? order.sourcePlatformOrderIds : [order.sourcePlatformOrderId]).join("、")} · {executionInfo}{order.procurementRequestId ? ` · 采购申请 ${order.procurementRequestId}` : ""}</p>}
@@ -1145,16 +1152,16 @@ export function MyOrdersTab({
                   )}
                 </button>
               )}
-              <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">
+              <span className="rounded-[3px] bg-[#CCFF00] px-1 text-[8px] font-black leading-4 text-black">
                 #{String(index + 1).padStart(2, "0")}
               </span>
-              <span className="text-[10px] text-gray-400 font-mono truncate max-w-[88px]">
+              <span className="mini-order-type-id truncate font-mono max-w-[110px]">
                 {order.id}
               </span>
-              <span className="text-[10px] text-gray-400 whitespace-nowrap">
+              <span className="mini-order-type-meta whitespace-nowrap">
                 {order.orderDate}
               </span>
-              <span className={`${statusChipClass} ${statusInfo.color}`}>
+              <span className={`${statusChipClass} mini-order-type-status ${getOrderStateClass(statusInfo.text)}`}>
                 <StatusIcon className="w-2.5 h-2.5" />
                 {statusInfo.text}
               </span>
@@ -1164,7 +1171,7 @@ export function MyOrdersTab({
             </div>
           </div>
 
-          <OrderCardContent parties={[{name:order.customerName,badge:"下单客户"},...(order.channel ? [{name:order.channel,badge:"订单来源"}] : [])]} products={[{name:order.productName,image:order.productImage,specification:order.projectName,quantity:order.quantity+"件",amount:"¥"+order.customerPaid.toLocaleString()}]} settlement={{goodsLabel:"商品金额",goods:"¥"+order.customerPaid.toLocaleString(),freight:order.shippingFee == null ? undefined : "¥"+order.shippingFee,totalLabel:"订单实付合计",total:"¥"+order.customerPaid.toLocaleString()}} />
+          <OrderCardContent parties={[{name:order.customerName,badge:"下单客户"},...(order.channel ? [{name:order.channel,badge:"订单来源"}] : [])]} products={[{name:order.productName,image:order.productImage,specification:order.projectName,quantity:order.quantity+"件",amount:"¥"+order.customerPaid.toLocaleString()}]} settlement={{goodsLabel:"商品金额",goods:"¥"+order.customerPaid.toLocaleString(),freight:order.shippingFee == null ? undefined : "¥"+order.shippingFee,totalLabel:"合计",total:"¥"+order.customerPaid.toLocaleString()}} />
           {order.destination && <p className="mt-2 text-[9px] text-gray-500">收件：{order.customerName} · {order.destination}</p>}
 
           {/* 操作按钮 */}
@@ -1294,16 +1301,16 @@ export function MyOrdersTab({
                   )}
                 </button>
               )}
-              <span className="font-bold text-black bg-[#CCFF00] px-1 rounded-[2px] text-[8px]">
+              <span className="rounded-[3px] bg-[#CCFF00] px-1 text-[8px] font-black leading-4 text-black">
                 #{String(index + 1).padStart(2, "0")}
               </span>
-              <span className="text-[10px] text-gray-400 font-mono truncate max-w-[88px]">
+              <span className="mini-order-type-id truncate font-mono max-w-[110px]">
                 {order.id}
               </span>
-              <span className="text-[10px] text-gray-400 whitespace-nowrap">
+              <span className="mini-order-type-meta whitespace-nowrap">
                 {order.orderDate}
               </span>
-              <span className={`${statusChipClass} ${statusInfo.color}`}>
+              <span className={`${statusChipClass} mini-order-type-status ${getOrderStateClass(statusInfo.text)}`}>
                 <StatusIcon className="w-2.5 h-2.5" />
                 {statusInfo.text}
               </span>
@@ -1313,7 +1320,7 @@ export function MyOrdersTab({
             </div>
           </div>
 
-          <OrderCardContent parties={[{name:order.agentName,badge:order.agentLevel,detail:"订单来源渠道"}]} products={[{name:order.productName,image:order.productImage,specification:order.projectName,quantity:order.quantity+"件",amount:"¥"+order.orderAmount.toLocaleString()}]} settlement={{goodsLabel:"商品金额",goods:"¥"+order.orderAmount.toLocaleString(),totalLabel:"订单金额合计",total:"¥"+order.orderAmount.toLocaleString()}} />
+          <OrderCardContent parties={[{name:order.agentName,badge:order.agentLevel,detail:"订单来源渠道"}]} products={[{name:order.productName,image:order.productImage,specification:order.projectName,quantity:order.quantity+"件",amount:"¥"+order.orderAmount.toLocaleString()}]} settlement={{goodsLabel:"商品金额",goods:"¥"+order.orderAmount.toLocaleString(),totalLabel:"合计",total:"¥"+order.orderAmount.toLocaleString()}} />
 
           {/* 操作按钮 */}
           <div className="mini-order-actions" onClick={stopCardClick}>

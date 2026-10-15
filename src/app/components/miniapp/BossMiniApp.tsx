@@ -4,6 +4,7 @@ import {
   Box,
   Bot,
   Home,
+  Layers,
   Layout,
   MessageSquare,
   Sparkles,

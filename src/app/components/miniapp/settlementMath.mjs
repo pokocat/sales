@@ -24,7 +24,9 @@ export function allocateSettlementAmount(amount, weights) {
 export function getPurchaseFinancials(order, unitPrices) {
   const products = order.products.map((product) => {
     const quantity = Number.parseInt(product.quantity, 10) || 0;
-    const unitPrice = unitPrices[product.name] ?? 0;
+    const unitPrice = typeof product.unitPrice === "number" && Number.isFinite(product.unitPrice)
+      ? product.unitPrice
+      : unitPrices[product.name] ?? 0;
     return { name: product.name, quantity, unitPrice, amount: Math.round(quantity * unitPrice) };
   });
   const goodsAmount = products.reduce((sum, product) => sum + product.amount, 0);
@@ -41,10 +43,17 @@ export function getPurchaseFinancials(order, unitPrices) {
   };
 }
 
+export function getSupplierBillFinancialKey(settlementId, supplierId) {
+  return supplierId == null ? settlementId : JSON.stringify([settlementId, supplierId]);
+}
+
 export function getSupplierBillFinancials(orders, pricingBySettlement) {
   return orders.reduce((bills, order) => {
     const financials = getPurchaseFinancials(order, pricingBySettlement[order.settlementId] ?? {});
-    const bill = bills[order.settlementId] ?? {
+    const key = getSupplierBillFinancialKey(order.settlementId, order.supplierId);
+    const bill = bills[key] ?? {
+      settlementId: order.settlementId,
+      supplierId: order.supplierId,
       purchaseOrderCount: 0,
       goodsAmount: 0,
       refundAmount: 0,
@@ -56,9 +65,36 @@ export function getSupplierBillFinancials(orders, pricingBySettlement) {
     for (const key of ["goodsAmount", "refundAmount", "freightAmount", "adjustmentAmount", "payableAmount"]) {
       bill[key] += financials[key];
     }
-    bills[order.settlementId] = bill;
+    bills[key] = bill;
     return bills;
   }, {});
+}
+
+export function getSupplierBillProductSummary(bill, orders, pricingBySettlement) {
+  const selectedOrders = orders.filter((order) =>
+    order.settlementId === bill.id && order.supplierId === bill.supplierId,
+  );
+  const products = new Map();
+  let totalQuantity = 0;
+  for (const order of selectedOrders) {
+    const financials = getPurchaseFinancials(order, pricingBySettlement[bill.id] ?? {});
+    order.products.forEach((product, index) => {
+      const line = financials.products[index];
+      const key = JSON.stringify([product.productId ?? product.name, product.sku, line.unitPrice]);
+      const current = products.get(key);
+      totalQuantity += line.quantity;
+      if (current) {
+        current.quantity += line.quantity;
+        current.purchaseAmount += line.amount;
+      } else {
+        products.set(key, { ...product, quantity: line.quantity, unitPrice: line.unitPrice, purchaseAmount: line.amount });
+      }
+    });
+  }
+  const productKindCount = new Set([...products.values()].map((product) =>
+    JSON.stringify([product.productId ?? product.name, product.sku]),
+  )).size;
+  return { purchaseOrderCount: selectedOrders.length, productKindCount, totalQuantity, products: [...products.values()] };
 }
 
 export function calculateCommission(baseAmount, rate, profitAmount) {

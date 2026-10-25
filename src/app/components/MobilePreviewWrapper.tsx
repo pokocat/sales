@@ -316,13 +316,13 @@ export function MobilePreviewWrapper({
               <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[130px] h-[5px] bg-[#CCFF00]/40 rounded-full z-50 pointer-events-none backdrop-blur-md mix-blend-screen shadow-[0_0_10px_rgba(204,255,0,0.5)]"></div>
 
               {/* App Content & AI Editor Overlay */}
-              <div className="relative w-full h-full group/editor">
+              <div data-miniapp-preview-root className="relative w-full h-full group/editor">
                 <DealerMiniApp key={key} role={currentRole} onRoleChange={setCurrentRole} />
                 
                 {/* Workspace Role Content Base */}
 
                 {/* AI Config Tools FAB (Floating Action Button) */}
-                <div className="absolute bottom-[35px] right-[15px] z-[60] flex flex-col gap-3 group/fab">
+                <div data-miniapp-preview-actions className="absolute bottom-[35px] right-[15px] z-[60] flex flex-col gap-3 group/fab">
                   {/* Expandable Tool Menu */}
                   <div className="flex flex-col gap-2 opacity-0 translate-y-4 pointer-events-none group-hover/fab:opacity-100 group-hover/fab:translate-y-0 group-hover/fab:pointer-events-auto transition-all duration-300 ease-out origin-bottom">
                     {/* Add/Remove Modules */}

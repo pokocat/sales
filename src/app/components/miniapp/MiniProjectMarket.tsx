@@ -269,6 +269,7 @@ export function MiniProjectMarket({ onNavigate, agentLevel = 3, initialView = 'm
                     project={project}
                     onOpen={() => openProject(project)}
                     onViewApplication={() => setActiveView('applications')}
+                    onPreview={() => window.dispatchEvent(new CustomEvent('launch-project-miniapp', { detail: { projectId: project.id } }))}
                   />
                 ))}
               </div>
@@ -504,12 +505,13 @@ function projectCover(project: Project) {
 }
 
 // 发现项目卡：横版封面海报风格（占位封面，后续替换真实图）
-function DiscoverProjectPoster({ project, agentLevel, onOpen, onApply, onViewApplication }: { project: Project; agentLevel: number; onOpen: () => void; onApply: () => void; onViewApplication: () => void }) {
+function DiscoverProjectPoster({ project, agentLevel, onOpen, onApply, onViewApplication, onPreview }: { project: Project; agentLevel: number; onOpen: () => void; onApply: () => void; onViewApplication: () => void; onPreview: () => void }) {
   const isLocked = isProjectLocked(project, agentLevel);
   const isPending = getApplicationStatus(project.id) === 'pending';
   const cover = projectCover(project);
   const statusLabel = isPending ? '审核中' : isLocked ? '等级解锁' : '可申请加入';
-  const ctaLabel = isPending ? '查看申请' : isLocked ? '查看项目' : project.ownership === 'official' ? '申请推广' : '申请加入';
+  const ctaLabel = isPending ? '查看申请' : isLocked ? '查看升级路径' : project.ownership === 'official' ? '申请推广' : '申请加入';
+
 
   return (
     <motion.article layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} onClick={onOpen} className={['group cursor-pointer overflow-hidden rounded-[22px] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.1)]', isLocked ? 'opacity-80' : ''].join(' ')}>
@@ -525,7 +527,11 @@ function DiscoverProjectPoster({ project, agentLevel, onOpen, onApply, onViewApp
       </div>
       <div className="p-3.5">
         <p className="line-clamp-2 text-[11px] font-medium leading-5 text-slate-500">{project.description}</p>
-        <div className="mt-3 flex items-center gap-2"><span className="rounded-full bg-black px-2.5 py-1 text-[9px] font-black text-[#CCFF00]">{project.category}</span><span className="text-[10px] font-black text-slate-400">{statusLabel}</span><button type="button" onClick={(event) => { event.stopPropagation(); isPending ? onViewApplication() : isLocked ? onOpen() : onApply(); }} className={['ml-auto shrink-0 rounded-xl px-3.5 py-2 text-[10px] font-black transition-transform active:scale-95', isPending || isLocked ? 'border border-slate-200 bg-white text-slate-700' : 'bg-black text-[#CCFF00]'].join(' ')}>{ctaLabel}</button></div>
+        <div className="mt-3 flex items-center gap-2"><span className="rounded-full bg-black px-2.5 py-1 text-[9px] font-black text-[#CCFF00]">{project.category}</span><span className="text-[10px] font-black text-slate-400">{statusLabel}</span></div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" onClick={(event) => { event.stopPropagation(); isPending ? onViewApplication() : isLocked ? onOpen() : onApply(); }} className={['flex h-10 items-center justify-center rounded-xl text-[10px] font-black transition-transform active:scale-95', isPending || isLocked ? 'border border-slate-200 bg-white text-slate-700' : 'bg-black text-[#CCFF00]'].join(' ')}>{ctaLabel}</button>
+          <button type="button" onClick={(event) => { event.stopPropagation(); onPreview(); }} className="flex h-10 items-center justify-center gap-1 rounded-xl border border-slate-200 text-[10px] font-black text-slate-700"><Smartphone className="h-3.5 w-3.5" />预览小程序</button>
+        </div>
       </div>
     </motion.article>
   );

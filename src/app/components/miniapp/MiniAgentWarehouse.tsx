@@ -721,21 +721,10 @@ export function MiniAgentWarehouse({
         <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/20 rounded-full blur-xl -ml-5 -mb-5 pointer-events-none"></div>
 
         <div className="relative z-10 space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <div>
-              <h2 className="text-[13px] font-black text-gray-950">库存管理</h2>
-              <p className="text-[9px] font-medium text-gray-700">云仓 · 实体仓</p>
-            </div>
-            <BusinessRuleNote title="库存管理" children={[
-              "库存管理统一查看平台云仓和实体仓，分别记录实物所在仓库、货权归属、可用量、锁定量和出入库流水。",
-              "只有已入云仓且归渠道所有的货，才可以由该货权渠道为旗下渠道发起“提货”。实体仓货物按普通出库/发货处理。",
-              "只有商品配置了批次管理，才在入库验收或出库执行时选择批次、效期和溯源码。",
-            ]} />
-          </div>
-          {/* Row 1: 返回按钮 + 标题 + 浮动按钮 */}
+          {/* 仓库类型 Tab：说明入口与 Tab 同行，避免再占用标题空间 */}
           <div className="relative mb-2">
-            {/* 仓库类型切换器 */}
-            <div className="flex bg-black/10 p-1 rounded-[14px] relative">
+            <div className="flex items-center gap-1.5 bg-black/10 p-1 rounded-[14px] relative">
+              <div className="flex min-w-0 flex-1">
               {[
                 { id: "all", label: "总仓" },
                 { id: "cloud", label: "云仓" },
@@ -753,8 +742,13 @@ export function MiniAgentWarehouse({
                   {tab.label}
                 </button>
               ))}
+              </div>
+              <BusinessRuleNote title="库存管理说明" children={[
+                "库存管理统一查看平台云仓和实体仓，分别记录实物所在仓库、货权归属、可用量、锁定量和出入库流水。",
+                "只有已入云仓且归渠道所有的货，才可以由该货权渠道为旗下渠道发起“提货”。实体仓货物按普通出库/发货处理。",
+                "只有商品配置了批次管理，才在入库验收或出库执行时选择批次、效期和溯源码。",
+              ]} className="bg-white/50 text-black/60 hover:bg-white hover:text-black" />
             </div>
-            
           </div>
 
           {/* Row 2: 数据卡片 */}

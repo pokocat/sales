@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
   AlertCircle,
@@ -29,9 +29,43 @@ import {
 import { setOrderMgmtIntent } from "./projectData";
 import { BusinessRuleNote } from "./BusinessRuleNote";
 
+type PlatformModeRule = {
+  supplierCount?: number;
+  personalRevenue?: number;
+  enablePersonalRevenue?: boolean;
+  directAgents?: number;
+  enableDirectAgents?: boolean;
+  teamTotalAgents?: number;
+  enableTeamTotalAgents?: boolean;
+  activeCycleDays?: number;
+  enableActiveCycle?: boolean;
+  mode?: "auto" | "manual";
+};
+
+function readPlatformModeRules(): Record<string, PlatformModeRule> {
+  if (typeof window === "undefined" || !window.localStorage) return {};
+  try {
+    const saved = JSON.parse(window.localStorage.getItem("platform-mode-upgrade-conditions") || "{}");
+    return saved && typeof saved === "object" ? saved : {};
+  } catch {
+    return {};
+  }
+}
+
+function formatPlatformModeRule(rule: PlatformModeRule | undefined, fallback: string) {
+  if (!rule) return fallback;
+  const conditions: string[] = [];
+  if (Number(rule.supplierCount) > 0) conditions.push(`发展≥${rule.supplierCount}家`);
+  if (rule.enablePersonalRevenue && Number(rule.personalRevenue) > 0) conditions.push(`业绩≥${rule.personalRevenue}万`);
+  if (rule.enableDirectAgents && Number(rule.directAgents) > 0) conditions.push(`直推≥${rule.directAgents}人`);
+  if (rule.enableTeamTotalAgents && Number(rule.teamTotalAgents) > 0) conditions.push(`团队≥${rule.teamTotalAgents}人`);
+  if (rule.enableActiveCycle && Number(rule.activeCycleDays) > 0) conditions.push(`持续${rule.activeCycleDays}天`);
+  return conditions.length ? conditions.join(" · ") : fallback;
+}
+
 type ChannelStatus = "待审核" | "已通过" | "已拒绝" | "已暂停";
 type ChannelLevel = "D4" | "D5";
-type ChannelManagementView = "audit" | "directory";
+type ChannelManagementView = "audit" | "directory" | "relations";
 type ProjectPermissionStatus = "待完成" | "已生效" | "已暂停";
 
 interface ChannelRecord {
@@ -66,6 +100,8 @@ interface ChannelRecord {
   referrerName?: string;
   referrerLevel?: string;
   referrerAvatar?: string;
+  referrerWechatId?: string;
+  referrerPhone?: string;
   relationId?: string;
   effectiveAt?: string;
   suspensionReason?: string;
@@ -73,8 +109,10 @@ interface ChannelRecord {
   corpWechatStatus?: "待添加" | "添加中" | "已添加";
   wechatAddAttempts?: number;
   corpWechatAddAttempts?: number;
+  workPhoneContactRef?: string;
   remarkName?: string;
   groupName?: string;
+  groupQrCodeUrl?: string;
   groupStatus?: "待分配" | "待入群" | "已入群";
 }
 
@@ -137,12 +175,15 @@ const INITIAL_CHANNELS: ChannelRecord[] = [
     referrerName: "平台默认渠道",
     referrerLevel: "D1 平台公司角色",
     referrerAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&q=80",
+    referrerWechatId: "wx_platform_default",
+    referrerPhone: "138****0001",
     relationId: "REL-D-202610-018",
     wechatStatus: "待添加",
     wechatAddAttempts: 0,
     corpWechatStatus: "待添加",
     corpWechatAddAttempts: 0,
     remarkName: "美妆小王 · D4 授权申请",
+    workPhoneContactRef: "channel-contact:CH001234",
     groupName: "平台 D4 新渠道服务群",
     groupStatus: "待入群",
   },
@@ -178,11 +219,14 @@ const INITIAL_CHANNELS: ChannelRecord[] = [
     referrerName: "张总渠道",
     referrerLevel: "D4 分公司负责人",
     referrerAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&q=80",
+    referrerWechatId: "wx_zhang_channel",
+    referrerPhone: "136****8821",
     wechatStatus: "已添加",
     wechatAddAttempts: 2,
     corpWechatStatus: "待添加",
     corpWechatAddAttempts: 1,
     remarkName: "健康琳姐 · 营养项目授权",
+    workPhoneContactRef: "channel-contact:CH001235",
     groupName: "张总渠道营养项目群",
     groupStatus: "已入群",
   },
@@ -218,6 +262,8 @@ const INITIAL_CHANNELS: ChannelRecord[] = [
     referrerName: "平台直属",
     referrerLevel: "D1 平台公司角色",
     referrerAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&q=80",
+    referrerWechatId: "wx_platform_direct",
+    referrerPhone: "139****0001",
     relationId: "REL-D-202501-018",
     effectiveAt: "2025-01-18",
     wechatStatus: "已添加",
@@ -225,6 +271,7 @@ const INITIAL_CHANNELS: ChannelRecord[] = [
     corpWechatStatus: "已添加",
     corpWechatAddAttempts: 1,
     remarkName: "张总渠道 · D4 经营渠道",
+    workPhoneContactRef: "channel-contact:CH001236",
     groupName: "张总渠道经营交流群",
     groupStatus: "已入群",
   },
@@ -260,11 +307,14 @@ const INITIAL_CHANNELS: ChannelRecord[] = [
     referrerName: "张总渠道",
     referrerLevel: "D4 分公司负责人",
     referrerAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&q=80",
+    referrerWechatId: "wx_zhang_channel",
+    referrerPhone: "136****8821",
     wechatStatus: "待添加",
     wechatAddAttempts: 3,
     corpWechatStatus: "待添加",
     corpWechatAddAttempts: 1,
     remarkName: "李四运营 · 项目申请",
+    workPhoneContactRef: "channel-contact:CH001237",
     groupName: "张总渠道待激活渠道群",
     groupStatus: "待入群",
   },
@@ -300,6 +350,8 @@ const INITIAL_CHANNELS: ChannelRecord[] = [
     referrerName: "平台直属",
     referrerLevel: "D1 平台公司角色",
     referrerAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&q=80",
+    referrerWechatId: "wx_platform_direct",
+    referrerPhone: "139****0001",
     relationId: "REL-D-202411-012",
     effectiveAt: "2024-11-06",
     suspensionReason: "连续 30 天无有效经营记录，等待资格复核",
@@ -308,6 +360,7 @@ const INITIAL_CHANNELS: ChannelRecord[] = [
     corpWechatStatus: "已添加",
     corpWechatAddAttempts: 2,
     remarkName: "华东健康管家 · 健康项目组",
+    workPhoneContactRef: "channel-contact:CH001238",
     groupName: "健康项目组经营群",
     groupStatus: "已入群",
   },
@@ -341,10 +394,46 @@ export function MiniChannelManagement({ onBack, onNavigate }: { onBack: () => vo
   const [wechatFor, setWechatFor] = useState<ChannelRecord | null>(null);
   const [corpWechatFor, setCorpWechatFor] = useState<ChannelRecord | null>(null);
   const [groupFor, setGroupFor] = useState<ChannelRecord | null>(null);
+  const [groupQrFor, setGroupQrFor] = useState<ChannelRecord | null>(null);
   const [channels, setChannels] = useState(INITIAL_CHANNELS);
+  const [contactNotice, setContactNotice] = useState("");
+  useEffect(() => {
+    if (!contactNotice) return;
+    const timeout = window.setTimeout(() => setContactNotice(""), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [contactNotice]);
   const [projects, setProjects] = useState(INITIAL_PROJECTS);
   const [showFilters, setShowFilters] = useState(false);
   const [applicationMode, setApplicationMode] = useState<"formal" | "intent">("formal");
+  const [platformModeRules, setPlatformModeRules] = useState<Record<string, PlatformModeRule>>(() => readPlatformModeRules());
+
+  useEffect(() => {
+    const handleAutomationResult = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        channelId: string;
+        type: "wechat" | "corp";
+        status: "success" | "failed";
+      }>).detail;
+      if (!detail?.channelId || !detail.type) return;
+      const statusKey = detail.type === "wechat" ? "wechatStatus" : "corpWechatStatus";
+      setChannels((items) => items.map((item) => item.id === detail.channelId ? {
+        ...item,
+        [statusKey]: detail.status === "success" ? "已添加" : "待添加",
+      } : item));
+    };
+    window.addEventListener("ai-work-phone-add-contact-result", handleAutomationResult);
+    return () => window.removeEventListener("ai-work-phone-add-contact-result", handleAutomationResult);
+  }, []);
+
+  useEffect(() => {
+    const syncPlatformModeRules = () => setPlatformModeRules(readPlatformModeRules());
+    window.addEventListener("platform-mode-rules-updated", syncPlatformModeRules);
+    window.addEventListener("storage", syncPlatformModeRules);
+    return () => {
+      window.removeEventListener("platform-mode-rules-updated", syncPlatformModeRules);
+      window.removeEventListener("storage", syncPlatformModeRules);
+    };
+  }, []);
 
   const filteredChannels = useMemo(() => channels.filter((channel) => {
     const query = [channel.wechatName, channel.id, channel.identity, channel.subjectName, channel.projectName ?? ""].join(" ").toLowerCase();
@@ -353,6 +442,7 @@ export function MiniChannelManagement({ onBack, onNavigate }: { onBack: () => vo
 
   const activeChannels = channels.filter((channel) => channel.status === "已通过");
   const newThisPeriod = channels.filter((channel) => channel.appliedAt.includes("今天") || channel.appliedAt.includes("昨天")).length;
+  const pendingApplications = channels.filter((channel) => channel.status === "待审核").length;
   const pendingOrders = CHANNEL_ORDER_SUPERVISION.filter((order) => order.status === "待发货" || order.status === "待平台处理").length;
   const overdueOrders = CHANNEL_ORDER_SUPERVISION.filter((order) => order.status === "已逾期").length;
   const avgDispatchHours = Math.round(CHANNEL_ORDER_SUPERVISION.reduce((total, order) => total + order.dispatchHours, 0) / CHANNEL_ORDER_SUPERVISION.length);
@@ -398,17 +488,35 @@ export function MiniChannelManagement({ onBack, onNavigate }: { onBack: () => vo
     setWechatFor(null);
   };
 
-  const startWechatAutomation = (id: string, type: "wechat" | "corp") => {
+  const startWechatAutomation = async (id: string, type: "wechat" | "corp") => {
+    const contact = channels.find((item) => item.id === id);
+    if (!contact) return;
+    if (type === "wechat") {
+      try {
+        await navigator.clipboard.writeText(contact.wechatId);
+        setContactNotice("微信号已复制");
+      } catch {
+        setContactNotice("微信号复制失败，请在申请详情中手动复制");
+        return;
+      }
+    }
     setChannels((items) => items.map((item) => {
       if (item.id !== id) return item;
       const attemptsKey = type === "wechat" ? "wechatAddAttempts" : "corpWechatAddAttempts";
       const statusKey = type === "wechat" ? "wechatStatus" : "corpWechatStatus";
       const attempts = (item[attemptsKey] ?? 0) + 1;
-      window.dispatchEvent(new CustomEvent("ai-work-phone-add-contact", { detail: { channelId: item.id, type, phone: item.phone, wechatName: item.wechatName, attempt: attempts } }));
+      window.dispatchEvent(new CustomEvent("ai-work-phone-add-contact", {
+        detail: {
+          requestId: `work-phone:${item.id}:${type}:${Date.now()}`,
+          channelId: item.id,
+          contactRef: item.workPhoneContactRef,
+          type,
+          remarkName: item.remarkName,
+          attempt: attempts,
+        },
+      }));
       return { ...item, [attemptsKey]: attempts, [statusKey]: "添加中" };
     }));
-    if (type === "wechat") setWechatFor(channels.find((item) => item.id === id) ?? null);
-    else setCorpWechatFor(channels.find((item) => item.id === id) ?? null);
   };
 
   const confirmCorpWechat = (id: string) => {
@@ -455,10 +563,11 @@ export function MiniChannelManagement({ onBack, onNavigate }: { onBack: () => vo
 
   return (
     <div className="min-h-full bg-[#F5F7F9] pb-20">
-      <section className="rounded-b-[28px] bg-[#CCFF00] p-3 shadow-sm">
+      {contactNotice && <div role="status" className="pointer-events-none fixed bottom-6 left-1/2 z-[100] w-max max-w-[90%] -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-2 text-[12px] font-bold text-white shadow-lg">{contactNotice}</div>}
+      <section className="rounded-b-[20px] bg-[#CCFF00] p-2.5 shadow-sm">
         <div className="flex items-center gap-1 rounded-[14px] bg-black/10 p-0.5">
-          <div role="tablist" aria-label="渠道管理" className="grid min-w-0 flex-1 grid-cols-2 gap-1">
-            {([{ id: "audit", label: "授权申请", icon: ShieldCheck }, { id: "directory", label: "我的渠道", icon: UserRound }] as const).map(({ id, label, icon: Icon }) => <button key={id} role="tab" aria-selected={managementView === id} onClick={() => setManagementView(id)} className={`flex h-9 items-center justify-center gap-1 rounded-[11px] text-[11px] font-black transition-all ${managementView === id ? "bg-black text-[#CCFF00] shadow-sm" : "text-black/45"}`}><Icon className="h-3 w-3" />{label}</button>)}
+          <div role="tablist" aria-label="渠道管理" className="grid min-w-0 flex-1 grid-cols-3 gap-1">
+            {([{ id: "audit", label: "授权申请", icon: ShieldCheck }, { id: "directory", label: "我的渠道", icon: UserRound }, { id: "relations", label: "关系链", icon: GitBranch }] as const).map(({ id, label, icon: Icon }) => <button key={id} role="tab" aria-selected={managementView === id} onClick={() => setManagementView(id)} className={`flex h-9 items-center justify-center gap-1 rounded-[11px] text-[10px] font-black transition-all ${managementView === id ? "bg-black text-[#CCFF00] shadow-sm" : "text-black/45"}`}><Icon className="h-3 w-3" />{label}</button>)}
           </div>
           <BusinessRuleNote title="渠道授权与关系链" children={[
             "意向登记可跳过；正式申请从模式配置允许的等级中选择，购买任务从申请内直接下单。",
@@ -467,32 +576,31 @@ export function MiniChannelManagement({ onBack, onNavigate }: { onBack: () => vo
           ]} />
         </div>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
-          <Summary label="渠道档案" value={`${channels.length}`} hint="演示数据" />
-          <Summary label="正在经营" value={`${activeChannels.length}`} hint="已生效" />
-          <Summary label="本期申请" value={`${newThisPeriod}`} hint="待办审核" />
+          <Summary label="待审核" value={`${pendingApplications}`} hint="申请" />
+          <Summary label="已生效" value={`${activeChannels.length}`} hint="渠道" />
+          <Summary label="申请总数" value={`${channels.length}`} hint="全部" />
         </div>
-        {managementView === "audit" && <div className="mt-2 grid grid-cols-2 rounded-[14px] bg-black/10 p-1">{([['formal', '正式申请'], ['intent', '意向登记']] as const).map(([id, label]) => <button key={id} onClick={() => setApplicationMode(id)} className={`rounded-[10px] px-2 py-1.5 text-left text-[10px] font-black transition-all ${applicationMode === id ? 'bg-black text-[#CCFF00] shadow-sm' : 'text-black/45'}`}>{label}</button>)}</div>}
-        <div className="mt-2 flex items-center gap-2 rounded-[18px] bg-white/50 p-1.5">
-          <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[12px] bg-white px-3 shadow-sm"><Search className="h-4 w-4 shrink-0 text-gray-400" /><input aria-label="搜索渠道申请" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜索渠道、申请单、项目..." className="min-w-0 flex-1 bg-transparent text-[12px] font-bold text-gray-900 outline-none placeholder:text-gray-400" /></label>
-          <button type="button" onClick={() => setShowFilters(!showFilters)} aria-label="筛选渠道" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-white text-gray-700 shadow-sm"><Filter className="h-4 w-4" /></button>
-          <button type="button" aria-label="排序" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-white text-gray-700 shadow-sm"><ArrowUpDown className="h-4 w-4" /></button>
-          <button type="button" onClick={() => setSelected(createDraftChannel())} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-black text-[10px] font-black text-[#CCFF00] shadow-sm">招募</button>
+        {managementView === "audit" && <div className="mt-1.5 flex gap-1">{([['formal', '正式申请'], ['intent', '意向登记']] as const).map(([id, label]) => <button key={id} onClick={() => setApplicationMode(id)} className={`h-7 rounded-[8px] px-3 text-[11px] font-bold transition-all ${applicationMode === id ? 'bg-black text-[#CCFF00]' : 'text-black/60'}`}>{label}</button>)}</div>}
+        <div className="mt-1.5 flex items-center gap-1.5">
+          <label className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-[10px] bg-white px-2.5 shadow-sm"><Search className="h-3.5 w-3.5 shrink-0 text-gray-400" /><input aria-label="搜索渠道申请" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜索渠道、申请单、项目" className="min-w-0 flex-1 bg-transparent text-[11px] font-bold text-gray-900 outline-none placeholder:text-gray-400" /></label>
+          <button type="button" onClick={() => setShowFilters(!showFilters)} aria-label="筛选渠道" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-white text-gray-700 shadow-sm"><Filter className="h-3.5 w-3.5" /></button>
+          <button type="button" aria-label="排序" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-white text-gray-700 shadow-sm"><ArrowUpDown className="h-3.5 w-3.5" /></button>
         </div>
       </section>
 
       {managementView === "audit" && <main className="pt-3">
         {applicationMode === "intent" ? <IntentRegistrationView onCreate={() => setSelected(createDraftChannel())} /> : <>
-        <div className="flex gap-1 overflow-x-auto px-4 pb-0.5 no-scrollbar">{tabs.map((tab) => <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} className={["flex h-7 shrink-0 items-center rounded-md px-3 text-[9px] font-black shadow-sm", activeTab === tab.id ? "bg-black text-[#CCFF00]" : "bg-white text-slate-500"].join(" ")}>{tab.label}</button>)}</div>
+        <div className="flex gap-1 overflow-x-auto px-4 pb-0.5 no-scrollbar">{tabs.map((tab) => <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} className={["flex h-7 shrink-0 items-center gap-1 rounded-md px-3 text-[9px] font-black shadow-sm", activeTab === tab.id ? "bg-black text-[#CCFF00]" : "bg-white text-slate-500"].join(" ")}>{tab.label}<span className="opacity-60">{channels.filter((channel) => channel.status === tab.id).length}</span></button>)}</div>
         <div className="space-y-2 px-4 pt-2">
           {showFilters && <FilterPanel level={levelFilter} mode={modeFilter} onLevel={setLevelFilter} onMode={setModeFilter} />}
-          <div className="flex items-center justify-between"><div><p className="text-[11px] font-black text-slate-700">授权队列 <span className="text-slate-400">· {filteredChannels.length} 条</span></p><p className="mt-0.5 text-[9px] font-bold text-slate-400">资格待办不会单独改变主状态</p></div><ShieldCheck className="h-4 w-4 text-[#557400]" /></div>
-          {filteredChannels.map((channel, index) => <ChannelCard key={channel.id} index={index} channel={channel} onOpen={() => setSelected(channel)} onAssign={() => setAssignmentFor(channel)} onWechat={() => startWechatAutomation(channel.id, "wechat")} onCorpWechat={() => startWechatAutomation(channel.id, "corp")} onFinance={() => setFinanceFor(channel)} onReject={() => setRejectFor(channel)} onApprove={() => changeStatus(channel.id, "已通过")} onResume={() => changeStatus(channel.id, "待审核")} />)}
+          {filteredChannels.map((channel, index) => <ChannelCard key={channel.id} index={index} channel={channel} channels={channels} platformModeRule={platformModeRules[channel.level === "D4" ? "1" : "0"]} onOpen={() => setSelected(channel)} onAssign={() => setAssignmentFor(channel)} onWechat={() => startWechatAutomation(channel.id, "wechat")} onCorpWechat={() => startWechatAutomation(channel.id, "corp")} onGroupQr={() => setGroupQrFor(channel)} onFinance={() => setFinanceFor(channel)} onReject={() => setRejectFor(channel)} onApprove={() => changeStatus(channel.id, "已通过")} onResume={() => changeStatus(channel.id, "待审核")} />)}
           {!filteredChannels.length && <EmptyState title="没有符合条件的渠道申请" />}
         </div>
         </>}
       </main>}
 
       {managementView === "directory" && <ChannelDirectoryView channels={channels} projects={projects} onOpen={setSelected} onOrders={openOrderManagement} onAssign={setAssignmentFor} onWechat={setWechatFor} onGroup={setGroupFor} />}
+      {managementView === "relations" && <ChannelRelationsView channels={channels} onAssign={setAssignmentFor} />}
 
       {selected && <ChannelDetail channel={selected} projects={projects.filter((item) => item.channelId === selected.id)} onClose={() => setSelected(null)} onProjects={() => { setSelected(null); setManagementView("directory"); }} />}
       {assignmentFor && <AssignmentSheet channel={assignmentFor} onClose={() => setAssignmentFor(null)} onAssign={assignReferrer} />}
@@ -501,6 +609,7 @@ export function MiniChannelManagement({ onBack, onNavigate }: { onBack: () => vo
       {wechatFor && <WechatSheet channel={wechatFor} onClose={() => setWechatFor(null)} onConfirm={() => confirmWechat(wechatFor.id)} />}
       {corpWechatFor && <WechatSheet channel={corpWechatFor} type="corp" onClose={() => setCorpWechatFor(null)} onConfirm={() => confirmCorpWechat(corpWechatFor.id)} />}
       {groupFor && <GroupSheet channel={groupFor} onClose={() => setGroupFor(null)} onConfirm={(groupName) => confirmGroup(groupFor.id, groupName)} />}
+      {groupQrFor && <GroupQrSheet channel={groupQrFor} onClose={() => setGroupQrFor(null)} />}
     </div>
   );
 }
@@ -509,14 +618,53 @@ function Summary({ label, value, hint }: { label: string; value: string; hint: s
   return <div className="rounded-[14px] bg-white/80 p-2 text-left text-black shadow-sm"><p className="text-[9px] font-black text-black/45">{label}</p><div className="mt-1 flex items-baseline gap-1"><span className="text-[16px] font-black leading-none">{value}</span><span className="text-[8px] font-black text-black/45">{hint}</span></div></div>;
 }
 
+function channelLevelLabel(channel: Pick<ChannelRecord, "status" | "level" | "levelName">) {
+  const label = channel.status === "已通过" ? "当前等级" : "申请等级";
+  return `${label}：${channel.level} ${channel.levelName}`;
+}
+
 function FilterPanel({ level, mode, onLevel, onMode }: { level: "all" | ChannelLevel; mode: "all" | ChannelRecord["mode"]; onLevel: (value: "all" | ChannelLevel) => void; onMode: (value: "all" | ChannelRecord["mode"]) => void }) {
   return <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"><p className="text-[10px] font-black text-slate-500">渠道等级</p><div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar">{(["all", "D4", "D5"] as const).map((item) => <button key={item} type="button" onClick={() => onLevel(item)} className={["shrink-0 rounded-xl px-3 py-2 text-[10px] font-black", level === item ? "bg-black text-[#CCFF00]" : "bg-slate-100 text-slate-500"].join(" ")}>{item === "all" ? "全部等级" : item === "D4" ? "D4 分公司负责人" : "D5 分公司合伙人"}</button>)}</div><p className="mt-3 text-[10px] font-black text-slate-500">项目经营模式</p><div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar">{(["all", "CPS推广", "一件代发", "囤货经营", "混合模式"] as const).map((item) => <button key={item} type="button" onClick={() => onMode(item)} className={["shrink-0 rounded-xl px-3 py-2 text-[10px] font-black", mode === item ? "bg-black text-[#CCFF00]" : "bg-slate-100 text-slate-500"].join(" ")}>{item === "all" ? "全部模式" : item}</button>)}</div></section>;
 }
 
-function ChannelCard({ index, channel, onOpen, onAssign, onWechat, onCorpWechat, onFinance, onReject, onApprove, onResume }: { index: number; channel: ChannelRecord; onOpen: () => void; onAssign: () => void; onWechat: () => void; onCorpWechat: () => void; onFinance: () => void; onReject: () => void; onApprove: () => void; onResume: () => void }) {
+function ChannelCard({ index, channel, channels, platformModeRule, onOpen, onAssign, onWechat, onCorpWechat, onGroupQr, onFinance, onReject, onApprove, onResume }: { index: number; channel: ChannelRecord; channels: ChannelRecord[]; platformModeRule?: PlatformModeRule; onOpen: () => void; onAssign: () => void; onWechat: () => void; onCorpWechat: () => void; onGroupQr: () => void; onFinance: () => void; onReject: () => void; onApprove: () => void; onResume: () => void }) {
+  const relationshipPath: { id: string; name: string; avatar?: string; level?: string; phone?: string; wechatId?: string }[] = [];
+  const visited = new Set([channel.id]);
+  let descendant = channel;
+  while (descendant.referrerName) {
+    const parent = channels.find((item) => item.wechatName === descendant.referrerName);
+    if (parent && visited.has(parent.id)) break;
+    relationshipPath.push({ id: parent?.id ?? `referrer:${descendant.referrerName}`, name: descendant.referrerName, avatar: parent?.avatar ?? descendant.referrerAvatar, level: parent?.level ?? descendant.referrerLevel?.split(" ")[0], phone: parent?.phone ?? descendant.referrerPhone, wechatId: parent?.wechatId ?? descendant.referrerWechatId });
+    if (!parent) break;
+    visited.add(parent.id);
+    descendant = parent;
+  }
+  const relationshipNodes = [
+    {
+      id: channel.id,
+      name: channel.wechatName,
+      avatar: channel.avatar,
+      level: channel.level,
+      phone: channel.phone,
+      wechatId: channel.wechatId,
+    },
+    ...relationshipPath,
+  ];
   const statusClass = channel.status === "已通过" ? "bg-[#E7FFC3] text-[#4C7200]" : channel.status === "待审核" ? "bg-[#FFF1D9] text-[#B85D00]" : channel.status === "已暂停" ? "bg-red-50 text-red-600" : "bg-slate-100 text-slate-500";
-  const isReady = Boolean(channel.referrerName) && channel.financeStatus === "已到账" && channel.pendingItems.length === 0;
-  const reviewProgress = channel.pendingItems.length === 0 ? "条件已完成，等待授权" : `${channel.pendingItems.length} 项待处理`;
+  const financeComplete = channel.financeStatus === "已到账" || channel.financeStatus === "无需缴费";
+  const configuredRule = channel.applicationType === "平台身份"
+    ? formatPlatformModeRule(platformModeRule, channel.gateRequirement)
+    : channel.gateRequirement;
+  const configuredReviewMode = platformModeRule?.mode === "auto" ? "达标自动授权" : "人工授权审核";
+  const conditionTasks = channel.pendingItems.filter((task) => !task.includes("财务核验"));
+  const hasLinkedOrder = Boolean(channel.gateOrderNo && !channel.gateOrderNo.includes("待创建"));
+  const isReady = Boolean(channel.referrerName) && financeComplete && channel.pendingItems.length === 0;
+  const canVerifyFinance = !financeComplete && conditionTasks.length === 0 && hasLinkedOrder;
+  const currentTask = conditionTasks[0] ?? (financeComplete ? "等待授权" : "待核验到账");
+  const reviewProgress = isReady ? "条件已完成，等待授权" : currentTask.replace("待申请人", "待").replace("条件任务", "采购条件");
+  const auditLabel = channel.status === "已通过" ? "已生效" : isReady ? "待授权" : financeComplete ? "待审核" : "待处理";
+  const auditStage = channel.applicationType === "平台身份" ? configuredReviewMode : "项目授权审核";
+  const onGroup = onGroupQr;
   return <article className="overflow-hidden rounded-[18px] border border-slate-200 bg-white p-2 shadow-[0_5px_16px_rgba(0,0,0,0.06)]">
     <div className="grid grid-cols-[132px_1fr] gap-2">
       <div className="space-y-1">
@@ -525,20 +673,37 @@ function ChannelCard({ index, channel, onOpen, onAssign, onWechat, onCorpWechat,
           <p className="mt-1 text-[8px] font-bold text-slate-400">申请 {channel.appliedAt}</p>
         </button>
         <div className="rounded-[12px] border border-emerald-100 bg-emerald-50 p-1">
-          <div className="flex items-center gap-1.5"><img src={channel.avatar} alt={channel.wechatName} className="h-9 w-9 rounded-full border-2 border-white object-cover" /><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-black text-slate-900">{channel.wechatName}</p><p className="truncate text-[8px] font-bold text-emerald-700">{channel.wechatId}</p><p className="text-[8px] text-slate-500">收集号：{channel.phone}</p></div></div>
+          <div className="flex items-center gap-1.5"><img src={channel.avatar} alt={channel.wechatName} className="h-9 w-9 rounded-full border-2 border-white object-cover" /><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-black text-slate-900">{channel.wechatName}</p></div></div>
           <p className="mt-1 truncate text-[8px] font-bold text-slate-500">备注：{channel.remarkName}</p>
           <div className="mt-1 grid grid-cols-2 gap-1"><button type="button" onClick={onWechat} className="relative flex h-5 items-center justify-center gap-0.5 rounded-[6px] bg-emerald-500 text-[8px] font-black text-white"><MessageCircle className="h-2.5 w-2.5" />{channel.wechatStatus === "已添加" ? "微信已加" : channel.wechatStatus === "添加中" ? "AI添加中" : "加微信"}{Boolean(channel.wechatAddAttempts) && <span className="absolute -right-1 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-red-500 px-0.5 text-[8px] leading-none text-white">{channel.wechatAddAttempts}</span>}</button><button type="button" onClick={onCorpWechat} className="relative flex h-5 items-center justify-center gap-0.5 rounded-[6px] bg-blue-500 text-[8px] font-black text-white"><Building2 className="h-2.5 w-2.5" />{channel.corpWechatStatus === "已添加" ? "企微已加" : channel.corpWechatStatus === "添加中" ? "AI添加中" : "加企微"}{Boolean(channel.corpWechatAddAttempts) && <span className="absolute -right-1 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-red-500 px-0.5 text-[8px] leading-none text-white">{channel.corpWechatAddAttempts}</span>}</button></div>
           <button type="button" onClick={onOpen} className="mt-1 flex h-6 w-full items-center justify-center gap-1 truncate rounded-[7px] bg-purple-50 px-1 text-[8px] font-black text-purple-700"><QrCode className="h-3 w-3 shrink-0" />{channel.groupName ?? `${channel.level} 渠道服务群`}</button>
         </div>
       </div>
       <div className="min-w-0">
-        <button type="button" onClick={onOpen} className="flex w-full items-start justify-between gap-2 text-left"><div className="min-w-0"><div className="flex items-center gap-1"><h2 className="truncate text-[14px] font-black text-slate-900">{channel.wechatName}</h2><span className={['shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-black', statusClass].join(' ')}>{channel.status}</span></div><p className="mt-1 truncate text-[9px] font-bold text-slate-500">{channel.subjectName} · {channel.level} {channel.levelName}</p><p className="mt-1 text-[9px] font-black text-[#557400]">{channel.applicationType === "平台身份" ? "申请平台身份" : `申请项目：${channel.projectName}`}</p></div><ChevronRight className="h-4 w-4 shrink-0 text-slate-300" /></button>
-        <button type="button" onClick={onAssign} className="mt-2 w-full rounded-[10px] bg-purple-50 px-2 py-1.5 text-left"><div className="flex items-center justify-between"><p className="text-[8px] font-bold text-purple-500">推荐关系</p><span className="text-[8px] font-black text-purple-700">分配推荐人 ›</span></div><div className="mt-1.5 flex items-center gap-1.5 overflow-hidden"><div className="flex min-w-0 items-center gap-1.5"><img src={channel.referrerAvatar ?? channel.avatar} alt={channel.referrerName} className="h-7 w-7 shrink-0 rounded-full border-2 border-white object-cover" /><div className="min-w-0"><p className="truncate text-[9px] font-black text-purple-800">{channel.referrerName}</p><p className="truncate text-[8px] font-bold text-purple-500">{channel.referrerLevel}</p></div></div><ChevronRight className="h-3 w-3 shrink-0 text-purple-300" /><div className="flex min-w-0 items-center gap-1.5"><img src={channel.avatar} alt={channel.wechatName} className="h-7 w-7 shrink-0 rounded-full border-2 border-white object-cover" /><div className="min-w-0"><p className="truncate text-[9px] font-black text-purple-800">{channel.wechatName}</p><p className="truncate text-[8px] font-bold text-purple-500">{channel.level} 当前申请</p></div></div></div></button>
-        <button type="button" onClick={onOpen} className="mt-1 w-full rounded-[10px] border border-[#D7EAA3] bg-[#F7FFE8] p-2 text-left"><div className="flex items-center justify-between"><span className="text-[9px] font-black text-[#557400]">审核进度 · {reviewProgress}</span><span className="text-[9px] font-black text-slate-800">{channel.gateCurrent}</span></div><p className="mt-1 text-[8px] font-bold text-slate-500">{channel.gateRequirement} · 资金：{channel.financeStatus}</p></button>
-        <div className="mt-2">{channel.status === "待审核" ? <button type="button" onClick={onFinance} className="h-7 w-full rounded-[8px] bg-black text-[9px] font-black text-[#CCFF00]">{channel.financeStatus === "已到账" ? "等待授权" : "核验到账"}</button> : <button type="button" onClick={onOpen} className="h-7 w-full rounded-[8px] bg-black text-[9px] font-black text-[#CCFF00]">查看详情</button>}</div>
-        {channel.status === "待审核" && <div className="mt-1 grid grid-cols-2 gap-1"><button type="button" onClick={onReject} className="h-7 rounded-[8px] border border-orange-200 bg-[#FFF5E7] text-[9px] font-black text-[#B85D00]">拒绝申请</button><button type="button" disabled={!isReady} onClick={onApprove} className="h-7 rounded-[8px] bg-[#CCFF00] text-[9px] font-black text-black disabled:bg-slate-200 disabled:text-slate-400">通过授权</button></div>}
+        <button type="button" onClick={onOpen} className="flex w-full items-start justify-between gap-2 text-left"><div className="min-w-0"><div className="flex items-center gap-1"><h2 className="truncate text-[14px] font-black text-slate-900">{channel.wechatName}</h2><span className={['shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-black', statusClass].join(' ')}>{channel.status}</span></div><p className="mt-1 truncate text-[9px] font-bold text-slate-500">{channel.subjectName} · {channel.level} {channel.levelName}</p><p className="mt-1 text-[9px] font-black text-[#557400]">{channel.applicationType === "平台身份" ? "平台身份" : channel.projectName}</p></div><ChevronRight className="h-4 w-4 shrink-0 text-slate-300" /></button>
+        <button type="button" onClick={onAssign} aria-label={`调整${channel.wechatName}推荐关系`} className="mt-2 flex w-full min-w-0 items-center gap-2 rounded-[14px] border border-purple-100 bg-[#F8F1FF] px-2 py-1.5 text-left active:scale-[0.99]">
+          <span className="w-7 shrink-0 text-[10px] font-black leading-3 text-gray-500">推荐<br />关系</span>
+          <img src={channel.referrerAvatar ?? channel.avatar} alt={channel.referrerName ?? "默认推荐人"} className="h-8 w-8 shrink-0 rounded-full border-2 border-white object-cover" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[10px] font-black text-purple-700">推荐关系归属 {channel.referrerName ?? "平台默认渠道"}</p>
+            <p className="mt-0.5 truncate text-[8px] font-bold text-slate-500">{channel.relationId ?? "关系待生成"}</p>
+          </div>
+          <ChevronRight className="h-3 w-3 shrink-0 text-purple-300" />
+          <img src={channel.avatar} alt={channel.wechatName} className="h-7 w-7 shrink-0 rounded-full border-2 border-white object-cover" />
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-300" />
+        </button>
+        <button type="button" onClick={onOpen} className="mt-1.5 flex w-full min-w-0 items-center gap-2 rounded-[14px] border border-[#D7EAA3] bg-[#F7FFE8] px-2 py-1.5 text-left active:scale-[0.99]">
+          <span className="w-7 shrink-0 text-[10px] font-black leading-3 text-[#557400]">审核<br />进度</span>
+          <ChevronRight className="h-3 w-3 shrink-0 text-[#A9D22B]" />
+          <span className="shrink-0 rounded-[7px] bg-white px-1.5 py-1 text-[8px] font-black text-[#557400]">{auditLabel}</span>
+          <img src={channel.avatar} alt={channel.wechatName} className="h-8 w-8 shrink-0 rounded-full border-2 border-white object-cover" />
+          <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-black text-[#557400]">{auditStage}</p><p className="mt-0.5 truncate text-[8px] font-bold text-slate-500">{channel.appliedAt}</p></div>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#85B700]" />
+        </button>
+        <button type="button" onClick={onOpen} className="mt-2 w-full rounded-[10px] border border-[#D7EAA3] bg-[#F7FFE8] p-2 text-left"><div className="flex items-center justify-between gap-2"><span className="text-[9px] font-black text-[#557400]">申请条件</span><span className="shrink-0 text-[9px] font-black text-slate-800">{channel.gateCurrent}</span></div><p className="mt-1 truncate text-[8px] font-bold text-slate-500">{configuredRule}</p><p className="mt-1 text-[8px] font-bold text-slate-500">{channel.applicationType === "平台身份" ? `${configuredReviewMode} · ` : ""}资金：{channel.financeStatus}</p></button>
         {channel.status === "已暂停" && <button type="button" onClick={onResume} className="mt-1 h-7 w-full rounded-[8px] bg-black text-[9px] font-black text-[#CCFF00]">发起资格复核</button>}
       </div>
+      {channel.status === "待审核" ? <div className="col-span-2 mt-1.5 grid w-full grid-cols-3 gap-1 border-t border-slate-100 pt-1.5"><button type="button" disabled={!canVerifyFinance} onClick={onFinance} className="h-7 min-w-0 rounded-[8px] bg-black px-0.5 text-[8px] font-black text-[#CCFF00] disabled:bg-slate-200 disabled:text-slate-400">{financeComplete ? "已核验" : "核验到账"}</button><button type="button" onClick={onReject} className="h-7 min-w-0 rounded-[8px] border border-orange-200 bg-[#FFF5E7] px-0.5 text-[8px] font-black text-[#B85D00]">拒绝申请</button><button type="button" disabled={!isReady} onClick={onApprove} className="h-7 min-w-0 rounded-[8px] bg-[#CCFF00] px-0.5 text-[8px] font-black text-black disabled:bg-slate-200 disabled:text-slate-400">通过授权</button></div> : <button type="button" onClick={onOpen} className="col-span-2 mt-1.5 h-7 w-full rounded-[8px] bg-black text-[9px] font-black text-[#CCFF00]">查看详情</button>}
     </div>
   </article>;
   return <article className="overflow-hidden rounded-[18px] border border-slate-200 bg-white p-2 shadow-[0_5px_16px_rgba(0,0,0,0.06)]"><div className="grid grid-cols-[132px_1fr] gap-2"><div className="space-y-1"><button type="button" onClick={onOpen} className="w-full rounded-[12px] border border-gray-100 bg-[#F5F7F9] p-1.5 text-left"><div className="flex items-center gap-1.5"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-500 text-[9px] font-black text-white">{index + 1}</span><span className="truncate font-mono text-[9px] font-black text-slate-700">{channel.applicationNo}</span></div><p className="mt-1 text-[8px] font-bold text-slate-400">申请 {channel.appliedAt}</p></button><div className="rounded-[12px] border border-emerald-100 bg-emerald-50 p-1"><div className="flex items-center gap-1.5"><img src={channel.avatar} alt={channel.wechatName} className="h-9 w-9 rounded-full border-2 border-white object-cover" /><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-black text-slate-900">{channel.wechatName}</p><p className="truncate text-[8px] font-bold text-emerald-700">{channel.wechatId}</p><p className="text-[8px] text-slate-500">微信：{channel.wechatStatus ?? "待添加"}</p></div></div><button type="button" onClick={onWechat} className="mt-1 flex h-5 w-full items-center justify-center gap-0.5 rounded-[6px] bg-emerald-500 text-[8px] font-black text-white"><MessageCircle className="h-2.5 w-2.5" />{channel.wechatStatus === "已添加" ? "查看微信" : "加微信"}</button></div><button type="button" onClick={onGroup} className="flex h-7 w-full items-center justify-center gap-1 rounded-[8px] bg-gradient-to-r from-purple-500 to-pink-500 px-1.5 text-[8px] font-black text-white"><Link2 className="h-3 w-3" />{channel.groupName ?? "分配微信群"}</button></div><div className="min-w-0"><button type="button" onClick={onOpen} className="flex w-full items-start justify-between gap-2 text-left"><div className="min-w-0"><div className="flex items-center gap-1"><h2 className="truncate text-[14px] font-black text-slate-900">{channel.wechatName}</h2><span className={["shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-black", statusClass].join(" ")}>{channel.status}</span></div><p className="mt-1 truncate text-[9px] font-bold text-slate-500">{channel.subjectName} · {channel.level} {channel.levelName}</p><p className="mt-1 text-[9px] font-black text-[#557400]">{channel.applicationType === "平台身份" ? "申请平台身份" : `申请项目：${channel.projectName}`}</p><p className="mt-1 text-[8px] font-bold text-slate-400">关系链：{channel.referrerName} → {channel.wechatName}</p></div><ChevronRight className="h-4 w-4 shrink-0 text-slate-300" /></button>{channel.status === "待审核" ? <><button type="button" onClick={onOpen} className="mt-2 w-full rounded-[10px] bg-slate-50 p-2 text-left"><div className="flex justify-between gap-2"><span className="text-[9px] font-bold text-slate-500">{channel.pendingItems[0] ?? "等待授权审核"}</span><span className="text-[9px] font-black text-slate-800">{channel.gateCurrent}</span></div><p className="mt-1 text-[8px] font-bold text-slate-400">{channel.gateRequirement} · 资金：{channel.financeStatus}</p></button><div className="mt-2 grid grid-cols-2 gap-1"><button type="button" onClick={onAssign} className="h-7 rounded-[8px] border border-slate-200 text-[9px] font-black text-slate-600">分配推荐人</button><button type="button" onClick={onGroup} className="h-7 rounded-[8px] bg-purple-50 text-[9px] font-black text-purple-700">{channel.groupStatus === "已入群" ? "已入群" : "加群"}</button></div><div className="mt-1 grid grid-cols-2 gap-1"><button type="button" onClick={onReject} className="h-7 rounded-[8px] border border-orange-200 bg-[#FFF5E7] text-[9px] font-black text-[#B85D00]">拒绝申请</button>{channel.financeStatus !== "已到账" ? <button type="button" onClick={onFinance} className="h-7 rounded-[8px] bg-black text-[9px] font-black text-[#CCFF00]">核验到账</button> : <button type="button" disabled={!isReady} onClick={onApprove} className="h-7 rounded-[8px] bg-black text-[9px] font-black text-[#CCFF00] disabled:bg-slate-200 disabled:text-slate-400">通过授权</button>}</div></> : <div className="mt-2 grid grid-cols-3 divide-x divide-slate-100 border-y border-slate-100 py-2"><Metric label="销售" value={channel.sales} /><Metric label="订单" value={`${channel.orders} 单`} /><Metric label="收益" value={channel.settlement} /></div>}{channel.status === "已暂停" && <button type="button" onClick={onResume} className="mt-2 h-7 w-full rounded-[8px] bg-black text-[9px] font-black text-[#CCFF00]">发起资格复核</button>}</div></div></article>;
@@ -586,6 +751,19 @@ function WechatSheet({ channel, type = "wechat", onClose, onConfirm }: { channel
   return <BottomSheet onClose={onClose}><SheetHeader eyebrow={`${label}添加`} title={channel.wechatName} onClose={onClose} /><div className="mt-3 flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-3"><img src={channel.avatar} alt={channel.wechatName} className="h-12 w-12 rounded-full border-2 border-white object-cover" /><div className="min-w-0"><p className="truncate text-[13px] font-black text-slate-900">{channel.wechatName}</p><p className="mt-1 text-[10px] font-bold text-emerald-700">{type === "corp" ? `corp_${channel.wechatId}` : channel.wechatId}</p><p className="mt-1 text-[9px] font-bold text-slate-500">收集号码：{channel.phone} · 当前状态：{added ? "已添加" : "待添加"}</p></div></div><div className="mt-3 grid grid-cols-3 gap-2">{[["1", "生成备注", "已完成"], ["2", "发送添加", added ? "已发送" : "待发送"], ["3", "等待通过", added ? "已完成" : "待处理"]].map(([step, title, state]) => <div key={step} className="rounded-xl border border-slate-100 bg-slate-50 p-2 text-center"><p className="text-[12px] font-black text-slate-800">{step}</p><p className="mt-1 text-[8px] font-black text-slate-700">{title}</p><p className="mt-0.5 text-[8px] font-bold text-slate-400">{state}</p></div>)}</div><div className="mt-3 rounded-xl bg-slate-50 p-3"><p className="text-[9px] font-bold text-slate-400">添加备注名</p><p className="mt-1 text-[11px] font-black text-slate-800">{channel.remarkName ?? `${channel.wechatName} · 渠道授权`}</p></div><button type="button" onClick={onConfirm} className="mt-4 h-11 w-full rounded-xl bg-black text-[12px] font-black text-[#CCFF00]">{added ? `${label}已添加，继续跟进` : `确认发起${label}添加`}</button></BottomSheet>;
 }
 
+function GroupQrSheet({ channel, onClose }: { channel: ChannelRecord; onClose: () => void }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const hasQrCode = Boolean(channel.groupQrCodeUrl) && !imageFailed;
+  return <BottomSheet onClose={onClose}>
+    <SheetHeader eyebrow="微信群二维码" title={channel.groupName ?? "渠道服务群"} onClose={onClose} />
+    <div className="mt-4 rounded-2xl bg-slate-50 p-5 text-center">
+      {hasQrCode ? <><img src={channel.groupQrCodeUrl} alt={`${channel.groupName}的群二维码`} onError={() => setImageFailed(true)} className="mx-auto h-56 w-56 max-w-full rounded-xl bg-white object-contain p-2" /><p className="mt-3 text-[12px] font-bold text-slate-600">使用微信扫描群二维码</p></> : <div className="py-6"><QrCode className="mx-auto h-10 w-10 text-slate-300" /><p className="mt-3 text-[13px] font-black text-slate-700">{imageFailed ? "群二维码暂不可用" : "群二维码待配置"}</p><p className="mt-1 text-[11px] text-slate-500">请联系群管理员获取有效二维码</p></div>}
+    </div>
+    <p className="mt-3 text-center text-[11px] font-bold text-slate-500">{channel.groupName}</p>
+    <button type="button" onClick={onClose} className="mt-4 h-10 w-full rounded-xl bg-black text-[12px] font-black text-[#CCFF00]">关闭</button>
+  </BottomSheet>;
+}
+
 function GroupSheet({ channel, onClose, onConfirm }: { channel: ChannelRecord; onClose: () => void; onConfirm: (groupName: string) => void }) {
   const groups = channel.level === "D4" ? ["D4 分公司负责人服务群", "D4 渠道经营成长群", "D4 新渠道授权群"] : ["D5 分公司合伙人服务群", "D5 项目经营交流群", "D5 新渠道授权群"];
   const [selectedGroup, setSelectedGroup] = useState(channel.groupName ?? groups[0]);
@@ -598,7 +776,18 @@ function RejectSheet({ channel, onClose, onReject }: { channel: ChannelRecord; o
 
 function TaskSheet({ channel, onClose, onComplete, onNavigate }: { channel: ChannelRecord; onClose: () => void; onComplete: (id: string, task: string) => void; onNavigate: (page: string) => void }) { return <BottomSheet onClose={onClose}><SheetHeader eyebrow="资格任务" title={channel.applicationNo} onClose={onClose} /><p className="mt-2 text-[10px] font-bold leading-5 text-slate-500">任务从项目模式配置读取。商品与 SKU 任务应携带 applicationId / projectId / taskId 回写；当前为前端演示交互。</p><div className="mt-3 space-y-2">{channel.pendingItems.map((task) => <div key={task} className="rounded-2xl border border-slate-200 p-3"><p className="text-[11px] font-black text-slate-800">{task}</p><div className="mt-2 grid grid-cols-2 gap-2"><button type="button" onClick={() => onNavigate(task.includes("账号") ? "channel_stores" : "s2b2c_purchase")} className="h-9 rounded-xl border border-slate-200 text-[10px] font-black text-slate-600">前往处理</button><button type="button" onClick={() => onComplete(channel.id, task)} className="h-9 rounded-xl bg-black text-[10px] font-black text-[#CCFF00]">模拟回写完成</button></div></div>)}</div></BottomSheet>; }
 
-function ChannelDetail({ channel, projects, onClose, onProjects }: { channel: ChannelRecord; projects: ProjectPermission[]; onClose: () => void; onProjects: () => void }) { const rows = [["申请类型", channel.applicationType], ["申请单号", channel.applicationNo], ["D 级别", `${channel.level} ${channel.levelName}`], ["授权状态", channel.status], ["当前推荐人", `${channel.referrerName} · ${channel.referrerLevel}`], ["关联任务订单", channel.gateOrderNo === "待创建" || channel.gateOrderNo === "CO待创建" ? "申请人待完成下单" : channel.gateOrderNo ?? "无"]]; return <BottomSheet onClose={onClose}><SheetHeader eyebrow="申请与渠道详情" title={channel.wechatName} onClose={onClose} /><div className="mt-3 rounded-2xl bg-[#F8FAFC] p-3"><p className="text-[9px] font-bold text-slate-400">主体与账号</p><p className="mt-1 text-[12px] font-black text-slate-800">{channel.subjectName} · {channel.subjectType}</p><p className="mt-1 text-[9px] font-bold text-slate-500">{channel.wechatId} · {channel.phone}</p></div><div className="mt-3 grid grid-cols-2 gap-2">{rows.map(([label, value]) => <div key={label} className="rounded-xl bg-[#F8FAFC] p-2.5"><p className="text-[9px] font-bold text-slate-400">{label}</p><p className="mt-1 text-[11px] font-black text-slate-800">{value}</p></div>)}</div><div className="mt-3 rounded-2xl border border-slate-200 p-3"><p className="text-[11px] font-black text-slate-800">条件任务与核验</p><p className="mt-1 text-[9px] font-bold text-slate-500">{channel.gateRequirement} · 当前 {channel.gateCurrent}</p><p className="mt-1 text-[9px] font-bold text-slate-500">{channel.pendingItems.join(" / ") || "条件已完成"} · 资金：{channel.financeStatus}</p></div><div className="mt-3 rounded-2xl border border-slate-200 p-3"><div className="flex items-center justify-between"><p className="text-[11px] font-black text-slate-800">项目权限</p><span className="text-[10px] font-black text-[#557400]">{projects.length} 项</span></div><p className="mt-1 text-[9px] font-bold text-slate-500">{projects.map((item) => `${item.projectName} · ${item.status}`).join(" / ") || "暂未申请项目"}</p></div><button type="button" onClick={onProjects} className="mt-4 flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-black text-[12px] font-black text-[#CCFF00]">查看我的渠道 <ChevronRight className="h-4 w-4" /></button></BottomSheet>; }
+function ChannelDetail({ channel, projects, onClose, onProjects }: { channel: ChannelRecord; projects: ProjectPermission[]; onClose: () => void; onProjects: () => void }) {
+  const levelLabel = channel.status === "已通过" ? "当前等级" : "申请等级";
+  const rows = [["申请类型", channel.applicationType], ["申请单号", channel.applicationNo], [levelLabel, `${channel.level} ${channel.levelName}`], ["授权状态", channel.status], ["当前推荐人", `${channel.referrerName} · ${channel.referrerLevel}`], ["关联任务订单", channel.gateOrderNo === "待创建" || channel.gateOrderNo === "CO待创建" ? "申请人待完成下单" : channel.gateOrderNo ?? "无"]];
+  return <BottomSheet onClose={onClose}>
+    <SheetHeader eyebrow="申请与渠道详情" title={channel.wechatName} onClose={onClose} />
+    <div className="mt-3 rounded-2xl bg-[#F8FAFC] p-3"><p className="text-[9px] font-bold text-slate-400">主体与账号</p><p className="mt-1 text-[12px] font-black text-slate-800">{channel.subjectName} · {channel.subjectType}</p><p className="mt-1 text-[9px] font-bold text-slate-500">{channel.wechatId} · {channel.phone}</p><p className="mt-1 text-[9px] font-bold text-slate-500">添加备注：{channel.remarkName ?? "未填写"}</p></div>
+    <div className="mt-3 grid grid-cols-2 gap-2">{rows.map(([label, value]) => <div key={label} className="rounded-xl bg-[#F8FAFC] p-2.5"><p className="text-[9px] font-bold text-slate-400">{label}</p><p className="mt-1 text-[11px] font-black text-slate-800">{value}</p></div>)}</div>
+    <div className="mt-3 rounded-2xl border border-slate-200 p-3"><p className="text-[11px] font-black text-slate-800">条件任务与核验</p><p className="mt-1 text-[9px] font-bold text-slate-500">{channel.gateRequirement} · 当前 {channel.gateCurrent}</p><p className="mt-1 text-[9px] font-bold text-slate-500">{channel.pendingItems.join(" / ") || "条件已完成"} · 资金：{channel.financeStatus}</p></div>
+    <div className="mt-3 rounded-2xl border border-slate-200 p-3"><div className="flex items-center justify-between"><p className="text-[11px] font-black text-slate-800">项目权限</p><span className="text-[10px] font-black text-[#557400]">{projects.length} 项</span></div><p className="mt-1 text-[9px] font-bold text-slate-500">{projects.map((item) => `${item.projectName} · ${item.status}`).join(" / ") || "暂未申请项目"}</p></div>
+    <button type="button" onClick={onProjects} className="mt-4 flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-black text-[12px] font-black text-[#CCFF00]">查看我的渠道 <ChevronRight className="h-4 w-4" /></button>
+  </BottomSheet>;
+}
 
 function BottomSheet({ children, onClose }: { children: React.ReactNode; onClose: () => void }) { return <div className="fixed inset-0 z-50 flex items-end bg-black/35" onClick={onClose}><div className="max-h-[82vh] w-full overflow-y-auto rounded-t-[28px] bg-white p-4" onClick={(event) => event.stopPropagation()}>{children}</div></div>; }
 function SheetHeader({ eyebrow, title, onClose }: { eyebrow: string; title: string; onClose: () => void }) { return <div className="flex items-start justify-between"><div><p className="text-[10px] font-bold text-slate-400">{eyebrow}</p><h2 className="mt-1 text-[17px] font-black text-slate-900">{title}</h2></div><button type="button" onClick={onClose} className="rounded-xl bg-slate-100 p-2 text-slate-500"><X className="h-4 w-4" /></button></div>; }

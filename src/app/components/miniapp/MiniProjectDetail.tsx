@@ -109,13 +109,13 @@ export function MiniProjectDetail({
             <div className="space-y-2">
               <button
                 type="button"
-                onClick={handleApply}
-                disabled={applyDisabled || isPendingApplication}
-                className={['flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[12px] font-black transition-colors', !applyDisabled && !isPendingApplication ? 'bg-black text-[#CCFF00]' : 'bg-slate-200 text-slate-400'].join(' ')}
+                onClick={isPendingApplication ? () => onNavigate?.('project_market', { initialView: 'applications' }) : handleApply}
+                disabled={applyDisabled && !isPendingApplication}
+                className={['flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[12px] font-black transition-colors', !applyDisabled || isPendingApplication ? 'bg-black text-[#CCFF00]' : 'bg-slate-200 text-slate-400'].join(' ')}
               >
                 {isPendingApplication ? <Clock className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
-                {isPendingApplication ? '授权审核中' : applyLabel}
-                {!isPendingApplication && <ChevronRight className="h-4 w-4" />}
+                {isPendingApplication ? '查看申请进度' : applyLabel}
+                <ChevronRight className="h-4 w-4" />
               </button>
             </div>
           )}

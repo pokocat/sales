@@ -289,6 +289,14 @@ export function MiniProfitConfigNew({
   const [upgradeConditions, setUpgradeConditions] = useState<any>(
     DEFAULT_UPGRADE_CONDITIONS,
   );
+  useEffect(() => {
+    if (typeof window === "undefined" || mode !== "distribution") return;
+    window.localStorage.setItem(
+      "platform-mode-upgrade-conditions",
+      JSON.stringify(upgradeConditions),
+    );
+    window.dispatchEvent(new CustomEvent("platform-mode-rules-updated"));
+  }, [mode, upgradeConditions]);
   const [showUpgradeRuleModal, setShowUpgradeRuleModal] =
     useState(false); // 显示升级规则配置弹窗
   const [upgradeRuleInitialTab, setUpgradeRuleInitialTab] = useState<

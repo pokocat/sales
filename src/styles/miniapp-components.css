@@ -1,4 +1,9 @@
 /* Semantic miniapp components. Use these classes for new or migrated screens. */
+[data-miniapp-preview-root]:has([data-supplier-bill-sheet]) [data-miniapp-preview-actions] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .mini-order-status-nav {
   display: block;
   overflow-x: auto;

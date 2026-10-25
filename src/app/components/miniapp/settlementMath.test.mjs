@@ -5,8 +5,25 @@ import {
   calculateCommission,
   evaluateChannelCommission,
   getPurchaseFinancials,
+  getSupplierBillFinancialKey,
   getSupplierBillFinancials,
+  getSupplierBillProductSummary,
 } from "./settlementMath.mjs";
+
+test("supplier bill products stay within the supplier and period, preserving SKU and line prices", () => {
+  const orders = [
+    { settlementId: "S1", supplierId: "A", products: [{ name: "同款", sku: "红", quantity: "2件", unitPrice: 40 }] },
+    { settlementId: "S1", supplierId: "A", products: [{ name: "同款", sku: "红", quantity: "1件", unitPrice: 35 }, { name: "同款", sku: "蓝", quantity: "3件", unitPrice: 40 }] },
+    { settlementId: "S1", supplierId: "B", products: [{ name: "同款", sku: "红", quantity: "99件", unitPrice: 1 }] },
+    { settlementId: "S2", supplierId: "A", products: [{ name: "同款", sku: "红", quantity: "88件", unitPrice: 1 }] },
+  ];
+  const summary = getSupplierBillProductSummary({ id: "S1", supplierId: "A" }, orders, { S1: { 同款: 50 } });
+  assert.equal(summary.purchaseOrderCount, 2);
+  assert.equal(summary.totalQuantity, 6);
+  assert.equal(summary.products.length, 3);
+  assert.equal(summary.productKindCount, 2);
+  assert.equal(summary.products.reduce((sum, product) => sum + product.purchaseAmount, 0), 235);
+});
 
 test("purchase lines and supplier bills reconcile from the same costs", () => {
   const orders = [
@@ -20,6 +37,17 @@ test("purchase lines and supplier bills reconcile from the same costs", () => {
   assert.equal(bill.goodsAmount, 110);
   assert.equal(bill.payableAmount, 113);
   assert.equal(lines.reduce((sum, line) => sum + line.payableAmount, 0), bill.payableAmount);
+});
+
+test("supplier bill totals stay isolated by supplier when a settlement id is reused", () => {
+  const orders = [
+    { settlementId: "S1", supplierId: "A", products: [{ name: "A商品", quantity: "2件", unitPrice: 40 }] },
+    { settlementId: "S1", supplierId: "B", products: [{ name: "B商品", quantity: "99件", unitPrice: 1 }] },
+  ];
+  const bills = getSupplierBillFinancials(orders, { S1: {} });
+  assert.equal(bills[getSupplierBillFinancialKey("S1", "A")].purchaseOrderCount, 1);
+  assert.equal(bills[getSupplierBillFinancialKey("S1", "A")].payableAmount, 80);
+  assert.equal(bills[getSupplierBillFinancialKey("S1", "B")].payableAmount, 99);
 });
 
 test("allocated fees retain exact purchase order totals", () => {

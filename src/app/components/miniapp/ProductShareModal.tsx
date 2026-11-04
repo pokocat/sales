@@ -62,6 +62,13 @@ export function ProductShareModal({ isOpen, onClose, product, userRole = "agent"
     { id: "confirm-shipping", name: "确认运费规则", description: "核对运费标准" },
     { id: "confirm-channel", name: "确认收单渠道", description: "核对授权渠道" },
   ];
+  const projectLink = product?.projectId
+    ? `https://miniapp.platform.com/product/${encodeURIComponent(product.id)}?project=${encodeURIComponent(product.projectId)}&promoter=agent_default&source=product_share`
+    : "";
+  const getCustomerLink = (linkType: string) => projectLink ? `${projectLink}&route=${encodeURIComponent(linkType)}` : "";
+  const getAgentLink = (linkType: string) => product?.projectId
+    ? `https://miniapp.platform.com/project/${encodeURIComponent(product.projectId)}?view=agent&product=${encodeURIComponent(product.id)}&route=${encodeURIComponent(linkType)}`
+    : "";
 
   return (
     <AnimatePresence>
@@ -178,8 +185,9 @@ export function ProductShareModal({ isOpen, onClose, product, userRole = "agent"
                       </div>
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handleCopyLink(link.name, `https://example.com/product/${product.id}/${link.id}`)}
-                          className="flex-1 h-8 rounded bg-white border border-gray-300 hover:border-black text-[10px] font-bold flex items-center justify-center gap-1 transition-colors"
+                          onClick={() => getCustomerLink(link.id) ? handleCopyLink(link.name, getCustomerLink(link.id)) : toast.info("请先配置商品所属项目的小程序收单入口")}
+                          disabled={!getCustomerLink(link.id)}
+                          className="flex-1 h-8 rounded bg-white border border-gray-300 hover:border-black text-[10px] font-bold flex items-center justify-center gap-1 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Copy className="w-3 h-3" />
                           复制链接
@@ -214,8 +222,9 @@ export function ProductShareModal({ isOpen, onClose, product, userRole = "agent"
                       </div>
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handleCopyLink(link.name, `https://example.com/agent/${product.id}/${link.id}`)}
-                          className="flex-1 h-8 rounded bg-white border border-gray-300 hover:border-black text-[10px] font-bold flex items-center justify-center gap-1 transition-colors"
+                          onClick={() => getAgentLink(link.id) ? handleCopyLink(link.name, getAgentLink(link.id)) : toast.info("请先配置商品所属项目")}
+                          disabled={!getAgentLink(link.id)}
+                          className="flex-1 h-8 rounded bg-white border border-gray-300 hover:border-black text-[10px] font-bold flex items-center justify-center gap-1 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Copy className="w-3 h-3" />
                           复制链接

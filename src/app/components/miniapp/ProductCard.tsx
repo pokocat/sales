@@ -2837,6 +2837,9 @@ export function ProductCard({
             cpsChannels:
               product.cpsChannels ??
               (product.supplyMethods?.cps?.platform ? [product.supplyMethods.cps.platform] : []),
+            projectId: product.projectId,
+            projectName: product.projectName,
+            cpsClassify: product.cpsClassify,
           }}
         />
       )}
@@ -2963,6 +2966,9 @@ export function ProductCard({
           image: product.image,
           sourceOriginalPrice: priceData.cost,
           officialChannels: product.officialChannels || [],
+          projectId: product.projectId,
+          projectName: product.projectName,
+          cpsClassify: product.cpsClassify,
         }}
       />
       

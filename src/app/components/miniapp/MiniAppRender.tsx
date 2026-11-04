@@ -123,7 +123,7 @@ import { MiniMarketingTasks } from "./MiniMarketingTasks";
 import { MiniAIMarketing } from "./MiniAIMarketing";
 import { MiniDailyCheckin } from "./MiniDailyCheckin";
 import { MiniInviteFission } from "./MiniInviteFission";
-import { MiniTeamManagement } from "./MiniTeamManagement";
+import { AgentChannelManagement } from "./AgentChannelManagement";
 import { MiniTeamTraining } from "./MiniTeamTraining";
 import { MiniCommissionStats } from "./MiniCommissionStats";
 import { MiniTeamData } from "./MiniTeamData";
@@ -11866,8 +11866,8 @@ export function MiniAppRender({
                     backTo: "workspace",
                   },
                   team_management: {
-                    title: "团队管理",
-                    subtitle: "Team Management",
+                    title: "渠道管理",
+                    subtitle: "Channel Management",
                     level: "secondary",
                     backTo: "workspace",
                   },
@@ -12849,7 +12849,7 @@ export function MiniAppRender({
                                         badge: null,
                                       },
                                       {
-                                        name: "团队管理",
+                                        name: "渠道管理",
                                         icon: Users,
                                         action: () =>
                                           setActivePage("team_management"),
@@ -13055,7 +13055,7 @@ export function MiniAppRender({
                                     subtitle: "Team & Data",
                                     items: [
                                       {
-                                        name: "团队管理",
+                                        name: "渠道管理",
                                         icon: Users,
                                         action: () =>
                                           setActivePage("team_management"),
@@ -13273,7 +13273,7 @@ export function MiniAppRender({
                                     subtitle: "Team Distribution",
                                     items: [
                                       {
-                                        name: "团队管理",
+                                        name: "渠道管理",
                                         icon: Users,
                                         action: () =>
                                           setActivePage("team_management"),
@@ -13462,7 +13462,7 @@ export function MiniAppRender({
                                         badge: null,
                                       },
                                       {
-                                        name: "团队管理",
+                                        name: "渠道管理",
                                         icon: Users,
                                         action: () =>
                                           setActivePage("team_management"),
@@ -14492,6 +14492,7 @@ export function MiniAppRender({
                                   商品上货中心: "self_upload",
                                   智能云仓: "cloud_warehouse",
                                   团队管理: "team_management",
+                                  渠道管理: workspaceRole === "agent" ? "team_management" : "agent_management",
                                   团队培训: "team_training",
                                   分润统计: "commission_stats",
                                   团队数据: "team_data",
@@ -15662,8 +15663,9 @@ export function MiniAppRender({
                   </div>
                 ) : activePage === "team_management" ? (
                   <div className="h-full relative z-0">
-                    <MiniTeamManagement
+                    <AgentChannelManagement
                       onBack={() => setActivePage("workspace")}
+                      onNavigate={setActivePage}
                     />
                   </div>
                 ) : activePage === "team_training" ? (
@@ -15817,10 +15819,11 @@ export function MiniAppRender({
                   </div>
                 ) : activePage === "agent_management" ? (
                   <div className="h-full relative z-0">
+                    {workspaceRole === "agent" ? <AgentChannelManagement onBack={() => setActivePage("workspace")} onNavigate={setActivePage} /> :
                     <MiniChannelManagement
                       onBack={() => setActivePage("workspace")}
                       onNavigate={setActivePage}
-                    />
+                    />}
                   </div>
                 ) : activePage === "order_processing" ? (
                   <div className="h-full relative z-0">

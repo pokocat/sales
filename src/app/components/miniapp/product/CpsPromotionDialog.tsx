@@ -17,6 +17,9 @@ interface CpsPromotionDialogProps {
     cpsCommission?: number;
     cpsRate?: number;
     cpsChannels?: string[];
+    projectId?: string;
+    projectName?: string;
+    cpsClassify?: 'convertible' | 'pure_external';
   };
   /** 渠道商ID —— 嵌入推广链接做归因追踪（mock：自动从 localStorage 读 agentId） */
   promoterId?: string;
@@ -88,12 +91,14 @@ export function CpsPromotionDialog({ open, onClose, product, promoterId }: CpsPr
   const hasPurchasePrice = Number(product.sourceOriginalPrice) > 0;
   const hasPromotionPrice = Number(product.promotionPrice) > 0;
   const hasCommission = commission !== null;
+  const isProjectMiniApp = Boolean(product.projectId) && product.cpsClassify !== 'pure_external';
+  const settlementName = isProjectMiniApp ? (product.projectName || '项目小程序') : (channelNames[findChannelKey(selectedChannel)] || selectedChannel);
   const formatPrice = (value: number | null | undefined) => {
     if (value === null || value === undefined || !Number.isFinite(Number(value)) || Number(value) <= 0) return '待配置';
     return `¥${Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`;
   };
 
-  // 链接带归因 + 快照：
+  // 项目小程序链接只携带可核验的商品、项目和推广人标识；佣金快照留在推广记录中。
   // promoter=...   → 渠道商归因
   // cps_rate_snap=  → 当时佣金率快照（防止平台改比例导致佣金纠纷）
   // cps_amt_snap=   → 当时绝对佣金快照（若按绝对金额配置）
@@ -107,16 +112,10 @@ export function CpsPromotionDialog({ open, onClose, product, promoterId }: CpsPr
       amount: commission,
       retail: retailSnap > 0 ? retailSnap : null,
     };
-    const params = new URLSearchParams({
-      channel: findChannelKey(selectedChannel),
-      promoter: resolvedPromoter,
-    });
-    if (snap.rate != null) params.set('cps_rate_snap', String(snap.rate));
-    if (snap.amount != null) params.set('cps_amt_snap', String(snap.amount));
-    if (snap.retail != null) params.set('retail_snap', String(snap.retail));
-    params.set('click_ref', 'promo_dialog');
-    return `https://cps.platform.com/${product.id}?${params.toString()}`;
-  }, [selectedChannel, resolvedPromoter, commissionSnapshot, rate, commission, product.promotionPrice, product.id]);
+    if (!isProjectMiniApp || !product.projectId) return '';
+    const params = new URLSearchParams({ promoter: resolvedPromoter, source: 'cps_share' });
+    return `https://miniapp.platform.com/product/${product.id}?project=${encodeURIComponent(product.projectId)}&${params.toString()}`;
+  }, [isProjectMiniApp, product.projectId, product.id, resolvedPromoter]);
 
   const handlePublish = () => {
     const retailSnap = Number(product.promotionPrice) || 0;
@@ -126,10 +125,14 @@ export function CpsPromotionDialog({ open, onClose, product, promoterId }: CpsPr
       retail: retailSnap > 0 ? retailSnap : null,
     });
     setPublished(true);
-    toast.success('已上架 CPS 推广 · 佣金已快照锁定 🔒');
+    toast.success(isProjectMiniApp ? '已生成项目小程序推广入口' : '已记录外部联盟推广配置');
   };
 
   const handleCopy = async () => {
+    if (!link) {
+      toast.info('外部联盟正式推广链接待平台回传');
+      return;
+    }
     await navigator.clipboard?.writeText(link);
     toast.success('推广链接已复制');
   };
@@ -168,7 +171,7 @@ export function CpsPromotionDialog({ open, onClose, product, promoterId }: CpsPr
               </button>
             </div>
 
-            {/* ====== Z 方案 · 规则⑨ 固定成交价 banner（附录 B 快照锁定提示 + 规则⑨代收款全归小B） ====== */}
+            {/* 收单方与结佣规则 */}
             {(() => {
               const retailSnapValue = Number(product.promotionPrice) || 0;
               const fixedRetail = retailSnapValue > 0 ? retailSnapValue : 100;
@@ -178,11 +181,11 @@ export function CpsPromotionDialog({ open, onClose, product, promoterId }: CpsPr
                     <div className="flex min-w-0 items-center gap-2">
                       <span className="shrink-0 text-base">💰</span>
                       <div className="min-w-0 text-xs leading-snug">
-                        <span className="font-black">成交价固定 {formatPrice(fixedRetail)}</span>
+                        <span className="font-black">收单方：{settlementName}</span>
                         <span className="mx-1.5 text-[#CCFF00]/40">·</span>
-                        <span className="text-[#CCFF00]/90">代收款全归您</span>
+                        <span className="text-[#CCFF00]/90">有效订单后结佣</span>
                         <span className="block mt-0.5 text-[11px] text-[#CCFF00]/70">
-                          平台通过「佣金快照」与供应商月结 · 您发布的推广链不受后续调价影响
+                          {isProjectMiniApp ? '客户在项目小程序支付后进入佣金核验' : '等待外部联盟回传支付与售后结果后结算'}
                         </span>
                       </div>
                     </div>
@@ -207,7 +210,7 @@ export function CpsPromotionDialog({ open, onClose, product, promoterId }: CpsPr
                   <div className="min-w-0">
                     <p className="truncate text-sm font-black text-gray-950">{product.name}</p>
                     {product.sku ? <p className="mt-1 text-[10px] font-mono text-gray-400">货号: {product.sku}</p> : null}
-                    <p className="mt-1 text-xs text-gray-500">CPS推广商品 · 不占用进货库存</p>
+                    <p className="mt-1 text-xs text-gray-500">CPS推广商品 · 不占用进货库存 · 收单方：{settlementName}</p>
                   </div>
                 </div>
                 {(hasPurchasePrice || hasPromotionPrice || hasCommission) && (
@@ -247,8 +250,10 @@ export function CpsPromotionDialog({ open, onClose, product, promoterId }: CpsPr
                     <p className="mt-1 text-base font-black text-gray-950">{rate ? `${rate}%` : '待配置'}</p>
                   </div>
                 </div>
-                <p className="mt-3 text-[11px] leading-5 text-gray-500">退款、取消或无效订单不计入结算，具体到账以渠道规则为准。</p>
+                <p className="mt-3 text-[11px] leading-5 text-gray-500">退款、取消或无效订单不计入结算；{isProjectMiniApp ? '客户支付后由项目小程序回传订单。' : '外部联盟订单需等待平台回传。'}</p>
               </div>
+
+              {!isProjectMiniApp && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[11px] leading-5 text-amber-800">当前商品属于外部联盟收单，正式推广链接需要由联盟平台返回。这里先记录推广渠道与佣金规则。</div>}
 
               <div className="rounded-2xl border border-gray-100 bg-white p-4">
                 <div className="flex items-center justify-between">
@@ -284,7 +289,7 @@ export function CpsPromotionDialog({ open, onClose, product, promoterId }: CpsPr
                     <button onClick={handleCopy} className="font-bold"><Copy className="mr-1 inline h-3.5 w-3.5" />复制链接</button>
                   </div>
                   <div className="rounded-2xl border border-[#D8F39A] bg-[#F7FFE8] p-3 text-[11px] text-[#507300] leading-relaxed">
-                    <div className="flex items-center gap-1.5 font-bold mb-1.5"><Sparkles className="h-3.5 w-3.5" />佣金快照已锁定（后续平台调价不影响本笔）</div>
+                    <div className="flex items-center gap-1.5 font-bold mb-1.5"><Sparkles className="h-3.5 w-3.5" />本次推广规则记录</div>
                     <div className="grid grid-cols-3 gap-2">
                       <div><span className="text-[#507300]/70">当时成交价：</span><b>{commissionSnapshot.retail != null ? `¥${commissionSnapshot.retail}` : '—'}</b></div>
                       <div><span className="text-[#507300]/70">佣金率：</span><b>{commissionSnapshot.rate != null ? `${commissionSnapshot.rate}%` : '—'}</b></div>
@@ -297,7 +302,7 @@ export function CpsPromotionDialog({ open, onClose, product, promoterId }: CpsPr
 
             <div className="border-t border-gray-100 bg-white p-4">
               <button onClick={published ? handleCopy : handlePublish} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-black text-sm font-black text-[#CCFF00]">
-                {published ? <><Link2 className="h-4 w-4" />复制推广链接</> : <><Megaphone className="h-4 w-4" />确认上架推广</>}
+                {published ? <><Link2 className="h-4 w-4" />{link ? '复制项目小程序链接' : '查看推广记录'}</> : <><Megaphone className="h-4 w-4" />{isProjectMiniApp ? '生成项目小程序推广入口' : '记录外部联盟推广'}</>}
               </button>
             </div>
           </motion.div>

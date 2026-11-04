@@ -86,7 +86,7 @@ export function AgentWorkspace({}: AgentWorkspaceProps) {
     { icon: Users, label: "邀请下级", page: "invite_subordinates", badge: null },
     { icon: Gift, label: "裂变活动", page: "fission_activities", badge: null },
     { icon: MessageSquare, label: "社群运营", page: "community_operation", badge: null },
-    { icon: Users, label: "团队管理", page: "team_management", badge: null },
+    { icon: Users, label: "渠道管理", page: "team_management", badge: null },
     { icon: BarChart3, label: "团队数据", page: "team_data_dashboard", badge: null },
   ];
 

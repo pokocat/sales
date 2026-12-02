@@ -1,0 +1,31 @@
+# Dependencies and generated output
+node_modules/
+dist/
+.vite/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/install-state.gz
+coverage/
+playwright-report/
+test-results/
+.cache/
+.turbo/
+*.tsbuildinfo
+
+# Local tools and temporary files
+.superpowers/
+.trae/
+.DS_Store
+*.swp
+*.swo
+*.log
+*.log.*
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Python caches
+__pycache__/
+*.py[cod]

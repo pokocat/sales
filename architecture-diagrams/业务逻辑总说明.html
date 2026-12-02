@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>一人公司业务逻辑总说明</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:28px;background:#0a0a0f;color:#e5e5e5;font-family:-apple-system,"PingFang SC",system-ui,sans-serif}.wrap{max-width:1080px;margin:auto}.back{display:inline-block;color:#8b82ff;text-decoration:none;font-size:13px;padding:7px 11px;border:1px solid #29293d;border-radius:7px}h1{text-align:center;font-size:24px;margin:24px 0 7px}.sub{text-align:center;color:#a1a1aa;font-size:13px;line-height:1.7;margin:0 auto 24px}.section{margin-top:16px;padding:18px;border:1px solid #29293d;border-radius:12px;background:#10101a}.section h2{margin:0 0 12px;color:#8b82ff;font-size:15px}.section h3{margin:14px 0 7px;color:#f2f2ff;font-size:13px}.section p,.section li{color:#b4b4bf;font-size:12px;line-height:1.8}.section ul{margin:7px 0;padding-left:19px}.flow{margin:10px 0;padding:11px 13px;border-left:2px solid #6f6fff;background:#151522;color:#dedcff;font-size:12px;line-height:1.8;white-space:pre-line}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.card{padding:14px;border:1px solid #303047;border-radius:9px;background:#151522}.card h3{margin:0 0 8px}.card ul{margin:0}.card.violet{border-color:#5046d7}.card.amber{border-color:#efaa17}.card.green{border-color:#1dc981}.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.links a{color:#8b82ff;text-decoration:none;border:1px solid #39355e;border-radius:6px;padding:5px 9px;font-size:11px}.footer{text-align:center;color:#666675;font-size:11px;margin:18px 0 4px}@media(max-width:760px){body{padding:16px}.grid{grid-template-columns:1fr}}
+</style></head><body><main class="wrap"><a class="back" href="index.html">← 返回系统架构图解索引</a><h1>一人公司业务逻辑总说明</h1><section class="section" id="channel-confirmed-20261010"><h2>渠道授权规则更新 · 2026-10-10 已确认</h2><p>意向登记可跳过；正式链接不锁定等级，申请人从配置允许的等级中自选。无关系自动归属默认推荐账号。有关系沿用，变更留痕。</p><p>正式申请 → 条件任务（购买从任务直接下单）→ 涉及款项核验到账 → 按配置人工审批或自动授权 → 身份/项目生效 → 补授权书资料、发放授权书。</p><p>D4可发展D5、团长、客户；D5仅团长、客户。云仓提货可送本人、其他渠道、客户指定地址，不限定下属关系。</p><p><a href="10-channel-management-logic.html">确认版业务说明</a> · <a href="10-channel-management-flow.html">对应流程图</a> · <a href="10-channel-management-page-plan.html">三Tab页面规划（待审核）</a></p></section><p class="sub">平台身份视角 · 授权、逐级进货、云仓货权、零售履约、渠道订单和供应结算统一业务口径</p>
+<section class="section"><h2>01 · 系统角色与权限</h2><div class="grid"><div class="card violet"><h3>D 系列：渠道发展关系链</h3><ul><li>D1-D3：平台公司角色</li><li>D4-D5：渠道商角色</li><li>D1 默认操作，D2/D3 默认查看，权限可由上线配置覆盖</li></ul></div><div class="card amber"><h3>G 系列：供应商招商关系链</h3><ul><li>G1-G3：供应链公司角色</li><li>G4-G5：供应商招商角色</li><li>G1 默认操作，G2/G3 默认查看，权限可由上线配置覆盖</li></ul></div></div></section>
+<section class="section"><h2>02 · 授权与升级</h2><div class="flow">选择平台身份或项目授权
+→ 读取上线时配置的升级条件
+→ 系统判断条件是否满足
+→ 不满足：执行指定购买 / 消费 / 绑定任务
+→ 满足：财务核验
+→ 授权审核
+→ 按配置人工审批或自动授权 → 正式生效
+→ 补充授权书资料并发放；账号绑定按经营功能配置</div><p>平台身份申请不显示项目；项目授权申请才显示项目。门槛任务中的商品已经绑定商品链接，点击任务直接进入商品或下单页面，订单自动关联申请。</p></section>
+<section class="section"><h2>03 · 订单类型与逐级进货</h2><div class="grid"><div class="card"><h3>渠道进货</h3><ul><li>下级渠道 → 高级渠道 → 平台 → 供应商</li><li>渠道付款后形成渠道货权</li><li>平台仓内仍待交付时，前端显示“待提货”</li></ul></div><div class="card"><h3>提货</h3><ul><li>仅提取已有云仓货权</li><li>由货权渠道发起，可送本人、其他渠道或客户指定地址</li><li>不重复收款；实体仓按库存出库处理</li></ul></div><div class="card"><h3>零售客户订单</h3><ul><li>先识别归属渠道</li><li>库存充足就从云仓/实体仓发货</li><li>不足时合并采购、入库存管理后逐单发货</li></ul></div><div class="card"><h3>供应商采购</h3><ul><li>供应商只向平台供货</li><li>平台指定平台仓、渠道或零售客户地址</li><li>必须关联采购单和来源订单</li></ul></div></div></section>
+<section class="section"><h2>04 · 平台采购与履约</h2><div class="flow">平台收到多笔渠道/零售订单
+→ 汇总商品需求并扣减云仓/实体仓可用库存
+→ 创建合并采购方案（不是新的客户订单）
+→ 按商品 ID + 供应商 ID + 报价配置 ID 拆采购单
+→ 供应商按平台指定地址供货
+→ 到货入库存管理
+→ 回写每笔原订单，按其收件地址分别发货</div><p>进货采购里的“我的订单”记录平台采购单；订单管理保留客户订单事实、合并采购入口和逐单履约状态。</p></section>
+<section class="section"><h2>05 · 库存管理和批次</h2><ul><li>库存管理统一覆盖云仓与实体仓；同时记录货权归属、实物所在仓库、可用量、锁定量、在途量和出入库流水。</li><li>渠道付款并选择平台云仓后，货权归渠道，实物在平台云仓，状态为平台仓内待交付。</li><li>只有已有云仓货权才可“提货”，且提货对象可以是本人、其他渠道或客户指定地址；实体仓没有云仓提货动作。</li><li>批次、效期、溯源码是可选库存属性；只有商品启用批次管理时，入库验收/出库执行才读取批次。</li></ul></section>
+<section class="section"><h2>06 · 模块职责与结算</h2><div class="grid"><div class="card violet"><h3>渠道管理</h3><ul><li>授权、项目权限、推荐关系</li><li>渠道档案和渠道订单监管</li><li>D1-D5 渠道发展关系链</li></ul></div><div class="card amber"><h3>订单管理</h3><ul><li>渠道进货、零售订单、提货</li><li>合并采购方案和原订单追踪</li><li>收件地址、发货状态、售后</li></ul></div><div class="card green"><h3>库存管理</h3><ul><li>云仓与实体仓</li><li>货权、库存锁定、入库和出库</li><li>按商品配置管理可选批次</li></ul></div><div class="card"><h3>供应结算</h3><ul><li>按采购单行归集供应商货款</li><li>D4/D5 渠道收益</li><li>G4/G5 招商佣金</li><li>打款、提现和退款回冲</li></ul></div></div></section>
+<section class="section"><h2>07 · 核心数据关系</h2><div class="flow">PA / PJ 授权申请 → CO 渠道进货 / SO 零售订单
+多个订单 → PR 合并采购方案 → PO 平台采购单 / 采购行
+PO 到货 → 库存流水 → 原订单逐单履约 FO
+供应商 BILL ← PO 采购行；渠道佣金 BILL ← 零售订单级明细
+WD 提货单 → 渠道云仓货权 → 指定收件地址 → 云仓出库</div><p>订单是客户交易事实，PR 是平台批量采购方案，PO 是平台向供应商下单，库存流水记录实物变化，BILL 是财务归集结果；每个汇总都可追溯到原始业务单据。</p><div class="links"><a href="09-authorization-order-flow.html">授权订单总览</a><a href="10-channel-management-flow.html">渠道管理图</a><a href="11-order-management-flow.html">订单管理图</a><a href="12-supply-settlement-flow.html">供应结算图</a><a href="13-authorization-order-data-map.html">数据关系图</a></div></section>
+<p class="footer">本页是技术总说明，页面字段、订单状态和模块流程以本页与对应图解为准。</p></main></body></html>

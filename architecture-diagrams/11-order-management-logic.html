@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>订单管理业务逻辑说明</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;background:#0a0a0f;color:#e5e5e5;font-family:-apple-system,"PingFang SC",system-ui,sans-serif}.wrap{max-width:900px;margin:auto}.back{display:inline-block;padding:7px 11px;border:1px solid #29293d;border-radius:7px;color:#bcb8ff;text-decoration:none;font-size:12px}h1{font-size:24px;margin:24px 0 8px}.sub,p,li{color:#b4b4bf;font-size:12px;line-height:1.8}.box{margin-top:14px;padding:16px;border:1px solid #29293d;border-radius:12px;background:#10101a}.box h2{font-size:15px;color:#bcb8ff;margin:0 0 10px}.flow{padding:12px;border-left:2px solid #7770ed;color:#dedcff;white-space:pre-line;font-size:12px;line-height:1.9}.note{padding:11px 13px;border:1px dashed #3d3d54;border-radius:8px}.links{display:flex;gap:8px;flex-wrap:wrap}.links a{padding:6px 9px;border:1px solid #39355e;border-radius:6px;color:#bcb8ff;text-decoration:none;font-size:11px}
+</style></head><body><main class="wrap">
+<a class="back" href="index.html">← 返回索引</a>
+<h1>订单管理业务逻辑说明</h1>
+<p class="sub">客户订单保留为交易事实；采购单负责向供应商采购；库存管理连接采购到货与原订单逐单履约。</p>
+<section class="box"><h2>订单分类</h2><ul><li>平台门槛订单：授权条件的真实交易，订单关联 PA/PJ 申请。</li><li>渠道进货订单：上下级渠道或渠道向平台购买，形成渠道货权。</li><li>零售客户订单：保留渠道归属、商品数量、销售金额和客户收货地址。</li><li>提货单：有云仓货权的渠道向本人、其他渠道或客户指定地址发起的出库动作；用户操作名称只显示“提货”。</li></ul></section>
+<section class="box"><h2>多订单合并采购与逐单发货</h2><div class="flow">多个平台渠道/零售订单
+→ 平台发起“合并采购方案”（内部采购计划，不是客户订单）
+→ 汇总商品需求，扣除云仓/实体仓可用库存
+→ 按商品 ID + 供应商 ID + 报价配置 ID 拆采购单
+→ 供应商依平台指定地址供货
+→ 到货登记进入库存管理（库存可用，原订单仍为待发货）
+→ 每张原订单分别按其收件人、地址、包裹和物流单号发货，出库后更新为已发货</div><p>一张订单可能由现有库存和多张采购单共同满足；一张采购单也可以覆盖多个来源订单。原客户订单永不因合并采购而合并，采购进度不替代订单状态。</p></section>
+<section class="box"><h2>库存不足与指定收货地址</h2><ul><li>供应商只向平台供货，不存在“供应商代发”业务模式。</li><li>平台可以要求供应商将货送到平台云仓、平台实体仓、渠道地址或渠道零售客户地址。</li><li>采购送达渠道/客户地址时，仍属于平台采购和平台履约；采购单需保留原订单引用、地址快照、签收结果，再回写原订单。</li><li>库存发货从云仓或实体仓扣减；只有云仓货权可以进入提货流程，实体仓使用“库存发货/出库”。</li></ul></section>
+<section class="box"><h2>字段与状态</h2><ul><li>订单基础：平台订单号、订单类型、来源渠道、项目、下单时间、订单行、价格优惠退款运费、收件信息。</li><li>订单状态：未实际发货保持“待发货”；实际出库后更新“已发货”。采购中、到货和入库仅是进货采购/库存过程，不生成订单状态。</li><li>采购关联：采购方案号、采购单号、采购商品行、计划数量、到货数量、待采购缺口；保留关联用于防重采购、库存回写和审计。</li><li>履约关联：履约单号、履约来源、出库仓、批次（仅配置批次的商品）、收件地址快照、物流单号、签收/售后状态。</li></ul></section>
+<section class="box"><h2>批次管理边界</h2><p>订单创建、合并采购和报价选择阶段不要求商品批次。只有商品启用批次管理，进入库存入库验收/出库执行时才记录批次、效期和溯源码；未配置批次的商品按 SKU 库存处理。</p></section>
+<section class="box"><h2>相关图示</h2><div class="links"><a href="11-order-management-flow.html">订单管理流程图</a><a href="13-authorization-order-data-map.html">订单数据关系图</a><a href="业务逻辑总说明.html">业务逻辑总说明</a></div></section>
+</main></body></html>

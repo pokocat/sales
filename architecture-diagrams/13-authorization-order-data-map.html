@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>订单、采购、库存和结算数据关系图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:26px;background:#0a0a0f;color:#e5e5e5;font-family:-apple-system,"PingFang SC",system-ui,sans-serif}.wrap{max-width:1080px;margin:auto}.back{display:inline-block;padding:7px 11px;border:1px solid #29293d;border-radius:7px;color:#bcb8ff;text-decoration:none;font-size:12px}h1{text-align:center;font-size:23px;margin:23px 0 7px}.sub{text-align:center;color:#a1a1aa;font-size:12px;line-height:1.7;margin:0 auto 20px}.section{margin-top:15px;padding:16px;border:1px solid #29293d;border-radius:12px;background:#10101a}.section h2{margin:0 0 12px;color:#bcb8ff;font-size:14px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.entity,.card{padding:13px;border:1px solid #303047;border-radius:9px;background:#151522}.entity.order{border-color:#efaa17;background:#241d0d}.entity.finance{border-color:#1dc981;background:#11231e}.entity h3,.card h3{margin:0 0 8px;font-size:13px}.entity code{display:block;margin-top:5px;padding:6px 7px;border-radius:5px;background:#0b0b12;color:#c8c4ff;font-size:10px;overflow-wrap:anywhere}.card p,.card li{color:#b4b4bf;font-size:11px;line-height:1.8}.card ul{margin:0;padding-left:17px}.flow{margin-top:10px;padding:12px 14px;border-left:2px solid #7770ed;background:#151522;color:#dedcff;font-size:12px;line-height:1.9;white-space:pre-line}.rule{padding:12px 14px;border:1px dashed #3d3d54;border-radius:8px;color:#b4b4bf;font-size:11px;line-height:1.9}.links{display:flex;gap:8px;flex-wrap:wrap}.links a{padding:6px 9px;border:1px solid #39355e;border-radius:6px;color:#bcb8ff;text-decoration:none;font-size:11px}.foot{text-align:center;color:#666675;font-size:10px;margin:17px 0 3px}@media(max-width:760px){body{padding:15px}.grid{grid-template-columns:1fr}}
+</style></head>
+<body><main class="wrap">
+<a class="back" href="index.html">← 返回系统架构图解索引</a> <a class="back" href="13-order-data-model.html">查看字段与关系说明</a>
+<h1>订单、采购、库存和结算数据关系图</h1>
+<p class="sub">订单是客户交易事实；合并采购方案是平台批量处理记录；采购单是平台向供应商下单；库存流水记录实物和货权变化；账单是财务汇总结果。</p>
+
+<section class="section"><h2>01 · 核心单据</h2><div class="grid">
+  <article class="entity"><h3>渠道/零售订单</h3><code>platformOrderId</code><code>orderLineId</code><code>channelId / projectId</code><code>recipientSnapshot / priceSnapshot</code><code>门槛订单才带 applicationId</code></article>
+  <article class="entity order"><h3>合并采购方案 PR</h3><code>procurementRequestId</code><code>sourceOrderIds / sourceOrderLineIds</code><code>按商品 + 供应商 + 报价配置分组</code><code>计划采购量 / 目标地址</code><code>PR 不是客户订单或供应商单</code></article>
+  <article class="entity order"><h3>平台采购单 PO</h3><code>purchaseOrderId / purchaseOrderLineId</code><code>productId / supplierId / quoteConfigId</code><code>quantity / unitPrice / freight</code><code>shipToType / shipToAddressSnapshot</code><code>供应商向平台指定地址供货</code></article>
+  <article class="entity finance"><h3>库存流水</h3><code>inventoryMovementId</code><code>warehouseId = 云仓 / 实体仓</code><code>ownerId / available / locked / inTransit</code><code>sourcePurchaseOrderLineId?</code><code>inventoryBatchId?（按商品配置）</code></article>
+  <article class="entity finance"><h3>履约出库单 FO</h3><code>fulfillmentOrderId / sourceOrderLineId</code><code>warehouseId / quantity</code><code>recipientSnapshot / trackingNumber</code><code>sourceType = 库存 / 采购到货</code><code>shipmentStatus / deliveredAt</code></article>
+  <article class="entity"><h3>供应商结算账单 BILL</h3><code>settlementBillId / supplierId / cycle</code><code>采购单行清单和应付金额</code><code>采购成本 / 运费 / 退款 / 调整</code><code>付款状态 / voucherId</code><code>来源订单仅作追溯</code></article>
+</div></section>
+
+<section class="section"><h2>02 · 主数据链路</h2>
+<div class="flow">多笔平台渠道/零售订单
+  ↓ 平台一次集中处理
+合并采购方案 PR（汇总需求，不合并客户订单）
+  ↓ 按 productId + supplierId + quoteConfigId 拆单
+多张平台采购单 PO（每张可覆盖多个来源订单）
+  ↓ 供应商按平台指定地址供货
+云仓 / 实体仓收货登记 → 库存流水增加
+  ↓ 对应订单行扣库存并生成履约出库单 FO
+每笔原订单分别按自身地址发货、签收
+  ↓
+供应商结算 BILL 汇总 PO 采购行；渠道收益 BILL 汇总零售订单行</div>
+</section>
+
+<section class="section"><h2>03 · 多对多关系如何读</h2><div class="grid">
+  <article class="card"><h3>一个订单到多张采购单</h3><p>订单需求可部分由库存满足、部分由采购补齐；不同商品/供应商/报价配置拆成不同 PO。</p></article>
+  <article class="card"><h3>一张采购单到多个订单</h3><p>同一商品组的采购量可以服务多笔订单，采购行通过来源分配明细记录每单数量。</p></article>
+  <article class="card"><h3>一笔到货再分多笔履约</h3><p>采购到货先进入库存台账，原订单仍保持待发货；出库时按来源订单、地址和数量逐笔履约，实际出库后才更新为已发货，不把客户地址拼成一个订单。</p></article>
+</div></section>
+
+<section class="section"><h2>04 · 边界与防重复</h2><div class="rule">
+<strong>货权：</strong>渠道付款并选择云仓后形成渠道云仓货权；库存位置与货权所有人分开记录。<br>
+<strong>提货：</strong>仅有云仓货权的渠道能为旗下渠道发起“提货”；实体仓使用常规出库/发货；提货不重复收款或计入授权门槛。<br>
+<strong>供货：</strong>供应商只向平台供货。平台可指定平台仓、渠道地址或渠道零售客户地址；所有目的地都留在 PO 与原订单关联链上，由平台确认到货/签收。<br>
+<strong>应付：</strong>供应商账单金额只从 PO 采购行汇总；来源平台订单用于解释需求、订单履约和利润归属，不直接生成供应商应付款。<br>
+<strong>批次：</strong>批次、效期和溯源码是可选属性，仅商品启用批次管理时才需关联批次主键。
+</div></section>
+
+<section class="section"><h2>05 · 审计主键</h2><div class="grid">
+  <article class="card"><h3>订单、身份和关系</h3><ul><li>applicationId / projectId</li><li>platformOrderId / orderLineId</li><li>channelId / parentChannelId / recipientSnapshot</li><li>recipientSnapshotId</li></ul></article>
+  <article class="card"><h3>采购与库存</h3><ul><li>procurementRequestId</li><li>purchaseOrderId / purchaseOrderLineId</li><li>inventoryMovementId / warehouseId / ownerId</li><li>inventoryBatchId（可选）</li></ul></article>
+  <article class="card"><h3>履约与资金</h3><ul><li>fulfillmentOrderId / trackingNumber</li><li>paymentId / refundId</li><li>settlementBillId / voucherId</li><li>operationEventId / idempotencyKey</li></ul></article>
+</div><p>幂等键按业务动作生成；采购确认、到货入库、订单出库和账单确认均留操作人、时间、前后状态及来源单据。</p></section>
+
+<section class="section"><div class="links"><a href="09-authorization-order-flow.html">09 授权与订单总览</a><a href="10-channel-management-flow.html">10 渠道管理流程</a><a href="11-order-management-flow.html">11 订单管理流程</a><a href="12-supply-settlement-flow.html">12 供应结算流程</a><a href="13-order-data-model.html">查看模块字段说明</a></div></section>
+<p class="foot">此图描述单据如何引用和回写，不意味着所有关系都已接入真实后端；当前应用页面仍有演示数据。</p>
+</main></body></html>

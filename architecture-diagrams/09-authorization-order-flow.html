@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>授权与订单业务逻辑总览图</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px; background: #0a0a0f; color: #e5e5e5; font-family: -apple-system, "PingFang SC", system-ui, sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .back { display: inline-block; color: #8b82ff; text-decoration: none; font-size: 13px; padding: 7px 11px; border: 1px solid #27273a; border-radius: 7px; }
+  h1 { margin: 24px 0 7px; text-align: center; font-size: 24px; }
+  .subtitle { margin: 0 auto 25px; max-width: 760px; color: #a1a1aa; text-align: center; font-size: 13px; line-height: 1.7; }
+  .principle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .principle div { padding: 13px 15px; border: 1px solid #27273a; border-radius: 9px; background: #151522; }
+  .kicker { color: #8b82ff; font-size: 11px; font-weight: 700; }
+  .principle strong { display: block; margin-top: 5px; font-size: 14px; }
+  .section { margin-top: 20px; padding: 18px; border: 1px solid #29293d; border-radius: 12px; background: #10101a; }
+  .section h2 { margin: 0 0 14px; color: #8b82ff; font-size: 15px; }
+  .flow { display: grid; grid-template-columns: repeat(6, minmax(125px, 1fr)); gap: 9px; align-items: stretch; }
+  .node { position: relative; min-height: 118px; padding: 13px; border: 1px solid #3c2eca; border-radius: 9px; background: #17164b; }
+  .node:after { content: "→"; position: absolute; right: -15px; top: 46px; color: #7770ed; font-size: 18px; z-index: 2; }
+  .node:last-child:after { display: none; }
+  .node.green { border-color: #1dc981; background: #11231e; }
+  .node.amber { border-color: #efaa17; background: #241d0d; }
+  .node.red { border-color: #d96161; background: #281518; }
+  .num { color: #bcb8ff; font-size: 11px; font-weight: 700; }
+  .node strong { display: block; margin-top: 8px; color: #f2f7ff; font-size: 13px; }
+  .node p { margin: 7px 0 0; color: #a1a1aa; font-size: 10px; line-height: 1.55; }
+  .lane-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+  .lane { padding: 15px; border-radius: 10px; border: 1px solid #303047; background: #151522; }
+  .lane.platform { border-color: #5046d7; }
+  .lane.project { border-color: #1dc981; }
+  .lane h3 { margin: 0 0 5px; font-size: 14px; }
+  .lane .desc { margin: 0 0 12px; color: #a1a1aa; font-size: 11px; line-height: 1.6; }
+  .mini-flow { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .mini-node { padding: 8px 9px; border-radius: 7px; background: #202033; color: #ddd; font-size: 11px; }
+  .mini-arrow { color: #7770ed; font-size: 13px; }
+  .data-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .data-card { padding: 15px; border-radius: 10px; border: 1px solid #303047; background: #151522; }
+  .data-card h3 { margin: 0 0 11px; font-size: 14px; }
+  .data-card ul { margin: 0; padding-left: 17px; color: #b4b4bf; font-size: 11px; line-height: 1.9; }
+  .data-card.channel { border-color: #5046d7; }
+  .data-card.order { border-color: #efaa17; }
+  .data-card.finance { border-color: #1dc981; }
+  .link-rule { margin-top: 12px; padding: 12px 14px; border: 1px dashed #3d3d54; border-radius: 8px; color: #b4b4bf; font-size: 11px; line-height: 1.8; }
+  details { margin-top: 12px; border-top: 1px solid #29293d; padding-top: 12px; }
+  summary { cursor: pointer; color: #8b82ff; font-size: 12px; font-weight: 700; }
+  .rules { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 18px; margin-top: 12px; color: #a1a1aa; font-size: 11px; line-height: 1.6; }
+  .footer-note { margin: 18px 0 4px; color: #666675; text-align: center; font-size: 11px; }
+  @media (max-width: 760px) {
+    body { padding: 16px; }
+    .principle, .lane-grid, .data-grid { grid-template-columns: 1fr; }
+    .flow { display: block; }
+    .node { min-height: auto; margin-bottom: 20px; }
+    .node:after { content: "↓"; right: auto; top: auto; bottom: -22px; left: 50%; }
+    .node:last-child { margin-bottom: 0; }
+    .node:last-child:after { display: none; }
+    .rules { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="index.html">← 返回系统架构图解索引</a> <a class="back" href="业务逻辑总说明.html">查看业务逻辑说明</a>
+  <h1>授权与订单业务逻辑总览图</h1><section class="section" id="channel-confirmed-20261010"><h2>渠道授权规则更新 · 2026-10-10 已确认</h2><p>意向登记可跳过；正式链接不锁定等级，申请人从配置允许的等级中自选。无关系自动归属默认推荐账号。有关系沿用，变更留痕。</p><p>正式申请 → 条件任务（购买从任务直接下单）→ 涉及款项核验到账 → 按配置人工审批或自动授权 → 身份/项目生效 → 补授权书资料、发放授权书。</p><p>D4可发展D5、团长、客户；D5仅团长、客户。云仓提货可送本人、其他渠道、客户指定地址，不限定下属关系。</p><p><a href="10-channel-management-logic.html">确认版业务说明</a> · <a href="10-channel-management-flow.html">对应流程图</a> · <a href="10-channel-management-page-plan.html">三Tab页面规划（待审核）</a></p></section>
+  <p class="subtitle">授权场景走门槛订单与资格回写；正常订单只按实际履约显示状态，采购到货入库后仍为待发货，供应商只向平台供货。</p>
+
+  <div class="principle">
+    <div><span class="kicker">渠道管理</span><strong>决定能不能经营</strong></div>
+    <div><span class="kicker">订单管理</span><strong>记录实际发生的交易</strong></div>
+    <div><span class="kicker">供应结算</span><strong>核对到账并完成结算</strong></div>
+  </div>
+
+  <section class="section">
+    <h2>01 · 完整业务闭环</h2>
+    <div class="flow">
+      <div class="node"><span class="num">PA / PJ</span><strong>提交授权申请</strong><p>平台身份申请不带项目；项目授权申请选择项目。</p></div>
+      <div class="node"><span class="num">AUTH_PRE</span><strong>自选申请等级</strong><p>意向登记可跳过；正式链接进入后选择配置允许的等级。</p></div>
+      <div class="node amber"><span class="num">PO_GATE</span><strong>执行条件任务</strong><p>授权场景保存申请号和门槛快照；普通订单不占用授权门槛。</p></div>
+      <div class="node amber"><span class="num">PAY_CHECK</span><strong>财务核验到账</strong><p>只有实际到账金额才计入授权条件。</p></div>
+      <div class="node green"><span class="num">GATE_PASS</span><strong>条件达标</strong><p>金额、指定商品、入库数量或组合条件满足。</p></div>
+      <div class="node green"><span class="num">ACTIVE</span><strong>正式授权生效</strong><p>条件及到账满足后，按配置人工审批或自动生效；生效后补授权书资料。</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>02 · 平台授权与项目授权</h2>
+    <div class="lane-grid">
+      <div class="lane platform">
+        <h3>平台身份授权</h3>
+        <p class="desc">确定申请人能否成为平台旗下渠道，以及对应 D1-D5 渠道等级。</p>
+        <div class="mini-flow"><span class="mini-node">申请平台身份</span><span class="mini-arrow">→</span><span class="mini-node">平台门槛订单</span><span class="mini-arrow">→</span><span class="mini-node">平台身份生效</span></div>
+      </div>
+      <div class="lane project">
+        <h3>项目授权</h3>
+        <p class="desc">平台身份生效后，按项目模式申请具体项目经营权限，开通后进入配置上线。</p>
+        <div class="mini-flow"><span class="mini-node">选择项目</span><span class="mini-arrow">→</span><span class="mini-node">项目门槛订单</span><span class="mini-arrow">→</span><span class="mini-node">授权开通</span><span class="mini-arrow">→</span><span class="mini-node">配置上线</span></div>
+      </div>
+    </div>
+    <div class="link-rule"><strong>门槛口径：</strong>金额门槛按财务确认到账计算；指定商品按订单明细或入库数量计算；订单创建不等于条件达标。退款后需重新计算门槛。</div>
+  </section>
+
+  <section class="section">
+    <h2>03 · 三个模块的数据归属</h2>
+    <div class="data-grid">
+      <div class="data-card channel"><h3>渠道管理</h3><ul><li>授权申请与 D1-D5 经销权</li><li>推荐关系、渠道名录和资格</li><li>渠道经营数据与催办提醒</li><li>门槛达标、暂停与资格重算</li></ul></div>
+      <div class="data-card order"><h3>订单管理</h3><ul><li>渠道进货单、提货单、零售客户订单</li><li>合并采购、库存发货和逐单履约</li><li>待处理 / 待发货 / 待提货 / 售后</li><li>关联采购单、库存、收货地址和售后</li></ul></div>
+      <div class="data-card finance"><h3>供应结算</h3><ul><li>供应商货款与账期应付</li><li>G1-G5 供应商推荐佣金</li><li>D1-D5 渠道销售收益分开核算</li><li>打款凭证、提现和操作日志</li></ul></div>
+    </div>
+    <div class="link-rule"><strong>关联规则：</strong>授权申请 → 门槛订单是一对多，可补单；只有门槛订单必须带授权申请号，普通平台订单不占用门槛；同一笔实付金额默认只计入一个授权门槛。</div>
+  </section>
+
+  <section class="section">
+    <h2>04 · 正常订单、采购与提货边界</h2>
+    <div class="lane-grid">
+      <div class="lane platform"><h3>库存发货</h3><p class="desc">订单有可用库存时，从云仓或实体仓扣减，按原订单地址逐笔履约，实际出库后变为已发货。</p></div>
+      <div class="lane project"><h3>采购到货后发货</h3><p class="desc">多笔订单合并形成采购方案，再按商品、供应商、报价配置拆 PO；到货入库后库存可用，原订单仍为待发货，再逐笔出库。</p></div>
+    </div>
+    <div class="link-rule"><strong>供应商供货：</strong>供应商只向平台供货。平台可指定送至平台云仓、实体仓、渠道地址或渠道零售客户地址；指定客户地址仍属于平台采购履约，订单和收件信息不合并。<br><strong>提货：</strong>仅已有云仓货权的渠道，为旗下渠道发起；实体仓出库不称提货。</div>
+    <details><summary>查看订单、采购单和库存关系</summary><div class="rules"><span>平台/渠道/零售订单是客户交易事实，不因合并采购而合单。</span><span>合并采购方案是平台批量处理记录，不是客户订单。</span><span>采购单按商品 ID + 供应商 ID + 报价配置 ID 拆分。</span><span>采购到货登记库存；原订单在实际出库前始终为待发货。</span></div></details>
+  </section>
+
+  <section class="section">
+    <h2>05 · 状态与异常处理</h2>
+    <div class="mini-flow">
+      <span class="mini-node">待审核</span><span class="mini-arrow">→</span><span class="mini-node">已通过</span><span class="mini-arrow">→</span><span class="mini-node">待完成项</span><span class="mini-arrow">→</span><span class="mini-node">正式生效</span>
+    </div>
+    <details>
+      <summary>展开状态规则</summary>
+      <div class="rules">
+        <span>主状态：待审核 / 已通过 / 已拒绝 / 已暂停</span>
+        <span>待财务核验、待补资料作为申请卡待办项；普通订单财务确认可选</span>
+        <span>无推荐人：先分配推荐渠道，再进入审核</span>
+        <span>已付款但未达标：门槛订单保留，授权继续待完成</span>
+        <span>拒绝且已付款：进入退款判断，不直接删除订单</span>
+        <span>退款导致低于门槛：授权降级或暂停，重新计算资格</span>
+      </div>
+    </details>
+  </section>
+
+  <section class="section">
+    <h2>06 · 实现状态与边界</h2>
+    <div class="data-grid">
+      <div class="data-card channel"><h3>已实现</h3><ul><li>前端页面和模块导航</li><li>供应链模式与 ERP 类型契约</li><li>订单三 Tab 与状态展示口径</li></ul></div>
+      <div class="data-card order"><h3>部分实现</h3><ul><li>渠道、订单、结算页面主要为 mock 数据</li><li>门槛订单、进货单与授权申请仍需统一持久化</li><li>云仓待提货与渠道催办以流程约定为主</li></ul></div>
+      <div class="data-card finance"><h3>待后端落地</h3><ul><li>支付确认与真实账务流水</li><li>履约、结算账单和提现审核</li><li>退款后的资格与佣金回冲</li></ul></div>
+    </div>
+  </section>
+
+  <p class="footer-note">技术查看口径：授权申请是资格单；门槛订单是真实采购交易；提货单只适用于已有云仓货权的渠道向指定地址交付；供应商只向平台供货。模块细节见 10–13。</p>
+</main>
+</body>
+</html>

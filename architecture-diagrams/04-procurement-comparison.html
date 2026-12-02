@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>进货方案对比 · A/B/C三方案</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0f;
+    color: #e5e5e5;
+    font-family: -apple-system, "PingFang SC", system-ui, sans-serif;
+    padding: 32px 16px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { text-align: center; font-size: 22px; margin-bottom: 6px; }
+  .subtitle { text-align: center; color: #a1a1aa; font-size: 13px; margin-bottom: 24px; }
+  .back { display: inline-block; color: #CFD8FF; font-size: 13px; text-decoration: none; margin-bottom: 20px; }
+  .back:hover { color: #E5EAFF; }
+  .svg-box { background: #0f0f1a; border: 1px solid rgba(229,229,229,0.08); border-radius: 12px; padding: 16px; margin-bottom: 28px; overflow-x: auto; }
+  svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 12px; color: #a1a1aa; justify-content: center; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .rules-section { background: #171717; border: 1px solid rgba(229,229,229,0.08); border-radius: 12px; padding: 20px; }
+  .rules-section h2 { font-size: 15px; color: #CFD8FF; margin-bottom: 10px; font-weight: 500; }
+  .rules-section ul { list-style: none; font-size: 12.5px; color: #d4d4d4; }
+  .rules-section li { padding: 5px 0; border-bottom: 1px dashed rgba(229,229,229,0.06); }
+  .rules-section li:last-child { border-bottom: none; }
+  .rules-section .num { color: #EFAA17; font-weight: 500; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← 返回索引</a> <a class="back" href="业务逻辑总说明.html">查看业务逻辑说明</a>
+  <h1>进货方案对比 · A/B/C三方案</h1>
+  <p class="subtitle">三套进货入口设计 · 14条规则映射对比 · 方案C为推荐；采购是货源选择，不改变平台订单交付状态 · 授权门槛订单与结算边界见 09–13</p>
+
+  <div class="svg-box">
+    <svg viewBox="0 0 720 900" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, 'PingFang SC', sans-serif">
+      <defs>
+        <linearGradient id="cardA" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1a1a2e"/>
+          <stop offset="1" stop-color="#15151f"/>
+        </linearGradient>
+        <linearGradient id="cardC" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1A1759"/>
+          <stop offset="1" stop-color="#13112e"/>
+        </linearGradient>
+        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- Title -->
+      <text x="360" y="28" text-anchor="middle" fill="#E5EAFF" font-size="16" font-weight="600">三套进货入口设计对比</text>
+      <text x="360" y="46" text-anchor="middle" fill="#a1a1aa" font-size="11">A=已实现基线 · B=场景拆分 · C=智能路由(推荐)</text>
+
+      <!-- Card A -->
+      <g transform="translate(20, 70)">
+        <rect width="220" height="290" rx="10" fill="url(#cardA)" stroke="rgba(229,229,229,0.12)"/>
+        <rect x="0" y="0" width="220" height="36" rx="10" fill="#20202e"/>
+        <rect x="0" y="26" width="220" height="10" fill="#20202e"/>
+        <text x="14" y="22" fill="#a1a1aa" font-size="11" font-weight="500">方案 A · 统一入口</text>
+        <text x="206" y="22" text-anchor="end" fill="#52525B" font-size="10">基线</text>
+
+        <text x="14" y="58" fill="#CFD8FF" font-size="12" font-weight="500">统一入口 + 模式切换</text>
+        <text x="14" y="78" fill="#d4d4d4" font-size="10.5">已实现的三态cps/dropship/stock</text>
+        <text x="14" y="92" fill="#d4d4d4" font-size="10.5">单一入口，用户手动切换模式</text>
+
+        <line x1="14" y1="108" x2="206" y2="108" stroke="rgba(229,229,229,0.08)"/>
+        <text x="14" y="124" fill="#a1a1aa" font-size="10">开发量</text>
+        <text x="206" y="124" text-anchor="end" fill="#1DC981" font-size="10.5" font-weight="500">低</text>
+        <text x="14" y="142" fill="#a1a1aa" font-size="10">智能度</text>
+        <text x="206" y="142" text-anchor="end" fill="#EFAA17" font-size="10.5" font-weight="500">弱</text>
+        <text x="14" y="160" fill="#a1a1aa" font-size="10">维护成本</text>
+        <text x="206" y="160" text-anchor="end" fill="#1DC981" font-size="10.5" font-weight="500">低</text>
+        <text x="14" y="178" fill="#a1a1aa" font-size="10">用户体验</text>
+        <text x="206" y="178" text-anchor="end" fill="#EFAA17" font-size="10.5" font-weight="500">中</text>
+
+        <line x1="14" y1="194" x2="206" y2="194" stroke="rgba(229,229,229,0.08)"/>
+        <text x="14" y="212" fill="#a1a1aa" font-size="10">关键标签</text>
+        <g transform="translate(14, 222)">
+          <rect width="60" height="20" rx="4" fill="#20202e" stroke="rgba(229,229,229,0.12)"/>
+          <text x="30" y="14" text-anchor="middle" fill="#d4d4d4" font-size="10">cps</text>
+          <rect x="66" width="68" height="20" rx="4" fill="#20202e" stroke="rgba(229,229,229,0.12)"/>
+          <text x="100" y="14" text-anchor="middle" fill="#d4d4d4" font-size="10">dropship</text>
+          <rect x="140" width="58" height="20" rx="4" fill="#20202e" stroke="rgba(229,229,229,0.12)"/>
+          <text x="169" y="14" text-anchor="middle" fill="#d4d4d4" font-size="10">stock</text>
+        </g>
+
+        <text x="14" y="270" fill="#52525B" font-size="10" font-style="italic">简单直接，但需要用户自己判断</text>
+      </g>
+
+      <!-- Card B -->
+      <g transform="translate(250, 70)">
+        <rect width="220" height="290" rx="10" fill="url(#cardA)" stroke="rgba(229,229,229,0.12)"/>
+        <rect x="0" y="0" width="220" height="36" rx="10" fill="#20202e"/>
+        <rect x="0" y="26" width="220" height="10" fill="#20202e"/>
+        <text x="14" y="22" fill="#a1a1aa" font-size="11" font-weight="500">方案 B · 场景拆分</text>
+        <text x="206" y="22" text-anchor="end" fill="#52525B" font-size="10">备选</text>
+
+        <text x="14" y="58" fill="#CFD8FF" font-size="12" font-weight="500">按场景拆分入口</text>
+        <text x="14" y="78" fill="#d4d4d4" font-size="10.5">三个独立入口，各自精准</text>
+
+        <g transform="translate(14, 92)">
+          <rect width="192" height="44" rx="6" fill="#20202e" stroke="rgba(229,229,229,0.08)"/>
+          <text x="10" y="16" fill="#E5EAFF" font-size="10.5" font-weight="500">入口1 · 选品页</text>
+          <text x="10" y="32" fill="#a1a1aa" font-size="9.5">CPS + 批发上架决策</text>
+
+          <rect y="52" width="192" height="44" rx="6" fill="#20202e" stroke="rgba(229,229,229,0.08)"/>
+          <text x="10" y="68" fill="#E5EAFF" font-size="10.5" font-weight="500">入口2 · 进货清单补货</text>
+          <text x="10" y="84" fill="#a1a1aa" font-size="9.5">代发/囤货 补货决策</text>
+
+          <rect y="104" width="192" height="44" rx="6" fill="#20202e" stroke="rgba(229,229,229,0.08)"/>
+          <text x="10" y="120" fill="#E5EAFF" font-size="10.5" font-weight="500">入口3 · 平台订单货源决策</text>
+          <text x="10" y="136" fill="#a1a1aa" font-size="9.5">平台仓 / 供应商直发 / 采购入仓</text>
+        </g>
+
+        <line x1="14" y1="248" x2="206" y2="248" stroke="rgba(229,229,229,0.08)"/>
+        <text x="14" y="264" fill="#EFAA17" font-size="10" font-weight="500">精准，但维护成本高</text>
+        <text x="14" y="278" fill="#52525B" font-size="10" font-style="italic">三个入口逻辑各自独立</text>
+      </g>
+
+      <!-- Card C (recommended) -->
+      <g transform="translate(480, 70)" filter="url(#glow)">
+        <rect width="220" height="290" rx="10" fill="url(#cardC)" stroke="#4B3FE3" stroke-width="1.5"/>
+        <rect x="0" y="0" width="220" height="36" rx="10" fill="#1A1759"/>
+        <rect x="0" y="26" width="220" height="10" fill="#1A1759"/>
+        <text x="14" y="22" fill="#E5EAFF" font-size="11" font-weight="600">方案 C · 智能路由</text>
+        <text x="206" y="22" text-anchor="end" fill="#1DC981" font-size="10" font-weight="500">推荐 ✓</text>
+
+        <text x="14" y="58" fill="#E5EAFF" font-size="12" font-weight="500">底层状态机 + 推荐判断</text>
+        <text x="14" y="74" fill="#CFD8FF" font-size="10">保留 activeMode 三态状态机</text>
+        <text x="14" y="88" fill="#CFD8FF" font-size="10">打开时按场景自动推荐</text>
+
+        <g transform="translate(14, 100)">
+          <rect width="192" height="40" rx="6" fill="#13112e" stroke="rgba(75,63,227,0.35)"/>
+          <text x="10" y="16" fill="#1DC981" font-size="10" font-weight="500">0单 + 0库存</text>
+          <text x="10" y="32" fill="#d4d4d4" font-size="9.5">→ 默认 CPS 模式</text>
+
+          <rect y="48" width="192" height="40" rx="6" fill="#13112e" stroke="rgba(75,63,227,0.35)"/>
+          <text x="10" y="64" fill="#EFAA17" font-size="10" font-weight="500">CPS累计 ≥ N单</text>
+          <text x="10" y="80" fill="#d4d4d4" font-size="9.5">→ 弹出升级条(转批发)</text>
+
+          <rect y="96" width="192" height="40" rx="6" fill="#13112e" stroke="rgba(75,63,227,0.35)"/>
+          <text x="10" y="112" fill="#EFAA17" font-size="10" font-weight="500">库存预警</text>
+          <text x="10" y="128" fill="#d4d4d4" font-size="9.5">→ 默认囤货 + 建议补货量</text>
+        </g>
+
+        <line x1="14" y1="248" x2="206" y2="248" stroke="rgba(75,63,227,0.4)"/>
+        <text x="14" y="264" fill="#1DC981" font-size="10" font-weight="500">兼容现有实现 · 推荐方案</text>
+        <text x="14" y="278" fill="#52525B" font-size="10" font-style="italic">用户无感切换，可手动覆盖</text>
+      </g>
+
+      <!-- Comparison Table Title -->
+      <text x="360" y="390" text-anchor="middle" fill="#E5EAFF" font-size="14" font-weight="600">14条规则 × 三方案 映射表</text>
+
+      <!-- Table -->
+      <g transform="translate(20, 405)">
+        <!-- Header -->
+        <rect width="680" height="28" rx="4" fill="#20202e"/>
+        <text x="20" y="18" fill="#a1a1aa" font-size="10.5" font-weight="500">规则</text>
+        <text x="180" y="18" fill="#a1a1aa" font-size="10.5" font-weight="500">要点</text>
+        <text x="430" y="18" text-anchor="middle" fill="#a1a1aa" font-size="10.5" font-weight="500">方案A</text>
+        <text x="550" y="18" text-anchor="middle" fill="#a1a1aa" font-size="10.5" font-weight="500">方案B</text>
+        <text x="650" y="18" text-anchor="middle" fill="#CFD8FF" font-size="10.5" font-weight="600">方案C</text>
+
+        <!-- Rows -->
+        <g font-size="10" fill="#d4d4d4">
+          <!-- ① -->
+          <rect y="28" width="680" height="32" fill="#0f0f1a"/>
+          <text x="20" y="48" fill="#EFAA17" font-weight="500">① 利润阶梯</text>
+          <text x="180" y="48" fill="#d4d4d4">CPS¥15→代发<¥30→囤货<¥50</text>
+          <text x="430" y="48" text-anchor="middle" fill="#a1a1aa">手动切</text>
+          <text x="550" y="48" text-anchor="middle" fill="#a1a1aa">入口3提示</text>
+          <text x="650" y="48" text-anchor="middle" fill="#1DC981" font-weight="500">自动建议</text>
+          <!-- ② -->
+          <rect y="60" width="680" height="32" fill="#13131f"/>
+          <text x="20" y="80" fill="#EFAA17" font-weight="500">② autoShip开关</text>
+          <text x="180" y="80">代发体感 vs 手动囤货</text>
+          <text x="430" y="80" text-anchor="middle" fill="#a1a1aa">支持</text>
+          <text x="550" y="80" text-anchor="middle" fill="#a1a1aa">入口2支持</text>
+          <text x="650" y="80" text-anchor="middle" fill="#1DC981" font-weight="500">智能默认</text>
+          <!-- ③ -->
+          <rect y="92" width="680" height="32" fill="#0f0f1a"/>
+          <text x="20" y="112" fill="#EFAA17" font-weight="500">③ 批发无门槛</text>
+          <text x="180" y="112">1件也行</text>
+          <text x="430" y="112" text-anchor="middle" fill="#a1a1aa">支持</text>
+          <text x="550" y="112" text-anchor="middle" fill="#a1a1aa">入口2</text>
+          <text x="650" y="112" text-anchor="middle" fill="#1DC981" font-weight="500">支持</text>
+          <!-- ④ -->
+          <rect y="124" width="680" height="32" fill="#13131f"/>
+          <text x="20" y="144" fill="#EFAA17" font-weight="500">④ 进货去向</text>
+          <text x="180" y="144">货源与订单去向分开：云仓 / 指定地址</text>
+          <text x="430" y="144" text-anchor="middle" fill="#a1a1aa">手动选</text>
+          <text x="550" y="144" text-anchor="middle" fill="#a1a1aa">入口2选</text>
+          <text x="650" y="144" text-anchor="middle" fill="#1DC981" font-weight="500">按品类推荐</text>
+          <!-- ⑤ -->
+          <rect y="156" width="680" height="32" fill="#0f0f1a"/>
+          <text x="20" y="176" fill="#EFAA17" font-weight="500">⑤ C端运费</text>
+          <text x="180" y="176">进货方出，可补贴</text>
+          <text x="430" y="176" text-anchor="middle" fill="#a1a1aa">透传</text>
+          <text x="550" y="176" text-anchor="middle" fill="#a1a1aa">透传</text>
+          <text x="650" y="176" text-anchor="middle" fill="#1DC981" font-weight="500">透传</text>
+          <!-- ⑥ -->
+          <rect y="188" width="680" height="32" fill="#13131f"/>
+          <text x="20" y="208" fill="#EFAA17" font-weight="500">⑥ 货权双层</text>
+          <text x="180" y="208">协议层 vs 实际控制</text>
+          <text x="430" y="208" text-anchor="middle" fill="#a1a1aa">显示</text>
+          <text x="550" y="208" text-anchor="middle" fill="#a1a1aa">入口3</text>
+          <text x="650" y="208" text-anchor="middle" fill="#1DC981" font-weight="500">入口3+预警</text>
+          <!-- ⑦ -->
+          <rect y="220" width="680" height="32" fill="#0f0f1a"/>
+          <text x="20" y="240" fill="#EFAA17" font-weight="500">⑦ 仓储费</text>
+          <text x="180" y="240">30天免租→按面积收</text>
+          <text x="430" y="240" text-anchor="middle" fill="#a1a1aa">展示</text>
+          <text x="550" y="240" text-anchor="middle" fill="#a1a1aa">入口2</text>
+          <text x="650" y="240" text-anchor="middle" fill="#1DC981" font-weight="500">+出单抵扣提示</text>
+          <!-- ⑧ -->
+          <rect y="252" width="680" height="32" fill="#13131f"/>
+          <text x="20" y="272" fill="#EFAA17" font-weight="500">⑧ 品类倒逼</text>
+          <text x="180" y="272">时效强/非时效弱</text>
+          <text x="430" y="272" text-anchor="middle" fill="#a1a1aa">规则</text>
+          <text x="550" y="272" text-anchor="middle" fill="#a1a1aa">入口2/3</text>
+          <text x="650" y="272" text-anchor="middle" fill="#1DC981" font-weight="500">自动触发</text>
+          <!-- ⑨ -->
+          <rect y="284" width="680" height="32" fill="#0f0f1a"/>
+          <text x="20" y="304" fill="#EFAA17" font-weight="500">⑨ CPS归因入口</text>
+          <text x="180" y="304">唯一入口，¥100代收</text>
+          <text x="430" y="304" text-anchor="middle" fill="#a1a1aa">支持</text>
+          <text x="550" y="304" text-anchor="middle" fill="#a1a1aa">入口1</text>
+          <text x="650" y="304" text-anchor="middle" fill="#1DC981" font-weight="500">支持+转品判断</text>
+          <!-- ⑩ -->
+          <rect y="316" width="680" height="32" fill="#13131f"/>
+          <text x="20" y="336" fill="#EFAA17" font-weight="500">⑩ 小B赚佣金</text>
+          <text x="180" y="336">CPS ¥15</text>
+          <text x="430" y="336" text-anchor="middle" fill="#a1a1aa">支持</text>
+          <text x="550" y="336" text-anchor="middle" fill="#a1a1aa">入口1</text>
+          <text x="650" y="336" text-anchor="middle" fill="#1DC981" font-weight="500">支持</text>
+          <!-- ⑪ -->
+          <rect y="348" width="680" height="32" fill="#0f0f1a"/>
+          <text x="20" y="368" fill="#EFAA17" font-weight="500">⑪ 纯佣金品</text>
+          <text x="180" y="368">外部大平台，不可转批发</text>
+          <text x="430" y="368" text-anchor="middle" fill="#a1a1aa">支持</text>
+          <text x="550" y="368" text-anchor="middle" fill="#a1a1aa">入口1</text>
+          <text x="650" y="368" text-anchor="middle" fill="#1DC981" font-weight="500">+强制提示</text>
+          <!-- ⑫ -->
+          <rect y="380" width="680" height="32" fill="#13131f"/>
+          <text x="20" y="400" fill="#EFAA17" font-weight="500">⑫ 转自履约记账</text>
+          <text x="180" y="400">15+85 / 100 两种</text>
+          <text x="430" y="400" text-anchor="middle" fill="#a1a1aa">支持</text>
+          <text x="550" y="400" text-anchor="middle" fill="#a1a1aa">入口3</text>
+          <text x="650" y="400" text-anchor="middle" fill="#1DC981" font-weight="500">支持</text>
+          <!-- ⑬ -->
+          <rect y="412" width="680" height="32" fill="#0f0f1a"/>
+          <text x="20" y="432" fill="#EFAA17" font-weight="500">⑬ direct SSOT</text>
+          <text x="180" y="432">本系统永远真相源</text>
+          <text x="430" y="432" text-anchor="middle" fill="#a1a1aa">透传</text>
+          <text x="550" y="432" text-anchor="middle" fill="#a1a1aa">透传</text>
+          <text x="650" y="432" text-anchor="middle" fill="#1DC981" font-weight="500">透传</text>
+          <!-- ⑭ -->
+          <rect y="444" width="680" height="32" fill="#13131f"/>
+          <text x="20" y="464" fill="#EFAA17" font-weight="500">⑭ ERP双向同步</text>
+          <text x="180" y="464">A+方案双通道</text>
+          <text x="430" y="464" text-anchor="middle" fill="#a1a1aa">透传</text>
+          <text x="550" y="464" text-anchor="middle" fill="#a1a1aa">透传</text>
+          <text x="650" y="464" text-anchor="middle" fill="#1DC981" font-weight="500">透传</text>
+        </g>
+
+        <!-- Table border -->
+        <rect width="680" height="476" rx="4" fill="none" stroke="rgba(229,229,229,0.12)"/>
+        <line x1="170" y1="0" x2="170" y2="476" stroke="rgba(229,229,229,0.08)"/>
+        <line x1="380" y1="0" x2="380" y2="476" stroke="rgba(229,229,229,0.08)"/>
+        <line x1="490" y1="0" x2="490" y2="476" stroke="rgba(229,229,229,0.08)"/>
+        <line x1="610" y1="0" x2="610" y2="476" stroke="rgba(229,229,229,0.08)"/>
+      </g>
+    </svg>
+
+    <div class="legend">
+      <span><i style="background:#1DC981"></i>方案C 推荐/智能</span>
+      <span><i style="background:#EFAA17"></i>方案C 触发/警示</span>
+      <span><i style="background:#a1a1aa"></i>方案A/B 支持/透传</span>
+      <span><i style="background:#4B3FE3"></i>方案C 高亮</span>
+    </div>
+  </div>
+
+  <div class="rules-section">
+    <h2>相关规则</h2>
+    <ul>
+      <li><span class="num">①</span>利润阶梯驱动：CPS ¥15 → 代发 &lt; ¥30 → 囤货 &lt; ¥50，递增引导升级</li>
+      <li><span class="num">②</span>autoShip 开关：ON=代发体感，OFF=手动囤货体感</li>
+      <li><span class="num">③</span>批发无门槛：1件也行</li>
+      <li><span class="num">④</span>订单去向：云仓(default) vs 指定地址；货源由派单另选</li>
+      <li><span class="num">⑤</span>C端运费：所有模式进货方出，供应商可补贴</li>
+      <li><span class="num">⑥</span>云仓货权双层：协议/名义层已转移，实际控制权在供应商</li>
+      <li><span class="num">⑦</span>仓储费：30天免租→第2月按面积/货量收，出单可抵扣</li>
+      <li><span class="num">⑧</span>品类差异化倒逼：时效品强倒逼，非时效品弱倒逼，时间可配置</li>
+      <li><span class="num">⑨</span>CPS归因入口：唯一归因入口，¥100进入旗舰店账户</li>
+      <li><span class="num">⑩</span>小B赚佣金：纯CPS模式 ¥15</li>
+      <li><span class="num">⑪</span>纯佣金品：外部大平台(京东/拼多多/抖音)，不可转批发</li>
+      <li><span class="num">⑫</span>转自履约记账：15+85=100 或 15作废+100，前端只显示¥100代收</li>
+      <li><span class="num">⑬</span>direct 通道：本系统永远是SSOT，永远在线</li>
+      <li><span class="num">⑭</span>ERP双向同步：A+方案双通道，ERP操作先回调本系统裁决</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

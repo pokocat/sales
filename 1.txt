@@ -1,0 +1,16 @@
+1、aiopc-app         
+	OPC App端
+	https://git.xiaoyatong.com/zzyq/aiopc-app.git
+  我在codex自带浏览器里这个系统预览只能用5173端口打开
+2、aiopc-pc           
+	一个人公司系统 OPC PC端
+	https://git.xiaoyatong.com/zzyq/aiopc-pc.git
+ 我在codex自带浏览器里这个系统预览只能用5174端口打开
+3、aiopc-site
+	增长引擎 官方网站
+	https://git.xiaoyatong.com/zzyq/aiopc-site.git
+ 我在codex自带浏览器里这个系统预览只能用5175端口打开
+4、aiopc-minips    
+	B2C端各种应用小程序
+	https://git.xiaoyatong.com/zzyq/aiopc-minips.git
+ 我在codex自带浏览器里这个系统预览只能用5176端口打开

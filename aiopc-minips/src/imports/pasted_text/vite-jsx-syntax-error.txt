@@ -1,0 +1,93 @@
+❌ 6:39:52 PM [vite] (client) Pre-transform error: Transform failed with 2 errors:
+src/app/components/miniapp/MiniProfitConfigNew.tsx:1841:45: ERROR: The character ">" is not valid inside a JSX element
+src/app/components/miniapp/MiniProfitConfigNew.tsx:1950:41: ERROR: The character "}" is not valid inside a JSX element
+  Plugin: vite:esbuild
+  File: src/app/components/miniapp/MiniProfitConfigNew.tsx:1822:0
+  
+  The character ">" is not valid inside a JSX element
+  1839|                                        </div>
+  1840|                                        <div className="space-y-2">
+  1841|                                            ) => (
+     |                                               ^
+  1842|                                              <div
+  1843|                                      key={actualIdx}
+  
+  The character "}" is not valid inside a JSX element
+  1948|                                              </div>
+  1949|                                            ),
+  1950|                                          )}
+     |                                           ^
+  1951|                                        </div>
+  1952|
+showMainApp=true, viewMode= mobile
+准备渲染MobilePreviewWrapper，refreshKey= 0
+showMainApp=true, viewMode= mobile
+准备渲染MobilePreviewWrapper，refreshKey= 0
+showMainApp=true, viewMode= mobile
+准备渲染MobilePreviewWrapper，refreshKey= 0
+showMainApp=true, viewMode= mobile
+准备渲染MobilePreviewWrapper，refreshKey= 0
+❌ TypeError: Failed to fetch dynamically imported module: https://app-5im75bi5iixzdax4rdxppac2fyhp7mjs6mh2waoxlridi24hycsy.makeproxy-c.figma.site/src/app/components/MobilePreviewWrapper.tsx?t=1777142316040
+showMainApp=true, viewMode= mobile
+准备渲染MobilePreviewWrapper，refreshKey= 0
+showMainApp=true, viewMode= mobile
+准备渲染MobilePreviewWrapper，refreshKey= 0
+❌ Transform failed with 2 errors:
+src/app/components/miniapp/MiniProfitConfigNew.tsx:1841:45: ERROR: The character ">" is not valid inside a JSX element
+src/app/components/miniapp/MiniProfitConfigNew.tsx:1950:41: ERROR: The character "}" is not valid inside a JSX element
+    at failureErrorWithLog (node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:1467:15)
+    at node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:736:50
+    at responseCallbacks.<computed> (node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:603:9)
+    at handleIncomingPacket (node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:658:12)
+    at Socket.readFromStdout (node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:581:7)
+    at Socket.emit (node:events:519:28)
+    at addChunk (node:internal/streams/readable:561:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+    at Socket.Readable.push (node:internal/streams/readable:392:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+❌ [vite] Internal Server Error
+Transform failed with 2 errors:
+src/app/components/miniapp/MiniProfitConfigNew.tsx:1841:45: ERROR: The character ">" is not valid inside a JSX element
+src/app/components/miniapp/MiniProfitConfigNew.tsx:1950:41: ERROR: The character "}" is not valid inside a JSX element
+    at failureErrorWithLog (node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:1467:15)
+    at node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:736:50
+    at responseCallbacks.<computed> (node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:603:9)
+    at handleIncomingPacket (node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:658:12)
+    at Socket.readFromStdout (node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:581:7)
+    at Socket.emit (node:events:519:28)
+    at addChunk (node:internal/streams/readable:561:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+    at Socket.Readable.push (node:internal/streams/readable:392:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+❌ 6:39:58 PM [vite] Internal server error: Transform failed with 2 errors:
+src/app/components/miniapp/MiniProfitConfigNew.tsx:1841:45: ERROR: The character ">" is not valid inside a JSX element
+src/app/components/miniapp/MiniProfitConfigNew.tsx:1950:41: ERROR: The character "}" is not valid inside a JSX element
+  Plugin: vite:esbuild
+  File: src/app/components/miniapp/MiniProfitConfigNew.tsx:1822:0
+  
+  The character ">" is not valid inside a JSX element
+  1839|                                        </div>
+  1840|                                        <div className="space-y-2">
+  1841|                                            ) => (
+     |                                               ^
+  1842|                                              <div
+  1843|                                      key={actualIdx}
+  
+  The character "}" is not valid inside a JSX element
+  1948|                                              </div>
+  1949|                                            ),
+  1950|                                          )}
+     |                                           ^
+  1951|                                        </div>
+  1952|  
+  
+      at failureErrorWithLog (node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:1467:15)
+      at node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:736:50
+      at responseCallbacks.<computed> (node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:603:9)
+      at handleIncomingPacket (node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:658:12)
+      at Socket.readFromStdout (node_modules/.pnpm/esbuild@0.25.10/node_modules/esbuild/lib/main.js:581:7)
+      at Socket.emit (node:events:519:28)
+      at addChunk (node:internal/streams/readable:561:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+      at Socket.Readable.push (node:internal/streams/readable:392:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)

@@ -1,0 +1,55 @@
+/*
+ * Miniapp visual tokens.
+ * These variables are intentionally namespaced so existing shadcn/global tokens
+ * remain compatible while pages migrate one component at a time.
+ */
+:root {
+  --mini-brand: #ccff00;
+  --mini-brand-hover: #b8e600;
+  --mini-canvas: #f5f7f9;
+  --mini-surface: #ffffff;
+  --mini-ink: #000000;
+  --mini-text: #111827;
+  --mini-muted: #6b7280;
+  --mini-subtle: #9ca3af;
+  --mini-line: #e5e7eb;
+  --mini-brand-line: rgba(204, 255, 0, 0.7);
+  --mini-danger: #ef4444;
+  --mini-warning: #fb923c;
+
+  /* Order card system: one compact radius and shared type scale across order modules. */
+  --mini-radius-card: 16px;
+  --mini-radius-control: 6px;
+  --mini-radius-chip: 8px;
+  --mini-radius-source: 7px;
+  --mini-radius-image: 10px;
+
+  --mini-order-padding: 10px;
+  --mini-control-height: 28px;
+  --mini-control-gap: 6px;
+
+  --mini-order-font-id: 11px;
+  --mini-order-font-status: 9px;
+  --mini-order-font-meta: 9px;
+  --mini-order-font-party: 10px;
+  --mini-order-font-product: 12px;
+  --mini-order-font-amount: 14px;
+  --mini-order-font-total: 16px;
+  --mini-order-font-action: 10px;
+
+  --mini-order-state-pending-bg: #f1ffd0;
+  --mini-order-state-pending-text: #557400;
+  --mini-order-state-shipped-bg: #eaf1ff;
+  --mini-order-state-shipped-text: #315a9b;
+  --mini-order-state-complete-bg: #eaf8ee;
+  --mini-order-state-complete-text: #287a3d;
+  --mini-order-state-aftercare-bg: #fff1f2;
+  --mini-order-state-aftercare-text: #be123c;
+  --mini-order-state-muted-bg: #f3f4f6;
+  --mini-order-state-muted-text: #6b7280;
+
+  --mini-shadow-card: 0 8px 20px rgba(15, 23, 42, 0.08);
+  --mini-shadow-control: 0 2px 6px rgba(0, 0, 0, 0.04);
+  --mini-shadow-primary: 0 3px 8px rgba(0, 0, 0, 0.18);
+  --mini-shadow-image: 0 3px 8px rgba(0, 0, 0, 0.06);
+}

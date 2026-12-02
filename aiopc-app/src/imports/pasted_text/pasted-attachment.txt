@@ -1,0 +1,406 @@
+我来为你整理平台基础配置的完整业务逻辑和页面规划：
+
+平台基础配置 - 总体架构
+一、平台模式（代理分润）
+业务目标： 配置代理体系、分销模式、礼包策略
+
+1.1 分销模式配置
+页面功能：
+
+选择分销模式（多级分销/团队计酬/平级分润/混合模式）
+当前模式展示卡片（显示级数、奖励类型）
+模式切换确认机制
+交互逻辑：
+
+点击模式卡片选中
+已选模式显示选中状态（黑色边框+对勾图标）
+切换模式需二次确认（防止误操作）
+1.2 代理等级体系
+页面功能：
+
+等级列表展示（名称、折扣、团队要求）
+新增/编辑/复制/删除等级
+导入/导出等级配置（Excel/CSV）
+等级分布可视化（进度条显示各等级占比）
+数据结构：
+
+{
+  id: string,
+  name: string,        // 等级名称
+  discount: number,    // 折扣（90=9折）
+  team: string,        // 团队要求
+  color: string,       // 徽章颜色
+  conditions: string,  // 升级条件
+  benefits: string     // 权益说明
+}
+交互逻辑：
+
+悬停显示操作按钮（编辑/复制/删除）
+新增：打开空白表单弹窗
+编辑：打开预填充表单弹窗
+复制：打开预填充表单，名称自动加"（副本）"
+删除：显示确认对话框
+导入：上传文件解析后批量创建
+导出：选择格式（Excel/CSV）下载
+1.3 礼包管理
+页面功能：
+
+礼包列表展示（名称、价格、商品数、销量）
+销售统计（总销售额、总销量、平均客单价）
+新增/编辑/复制/分享/删除礼包
+礼包销售排行可视化
+数据结构：
+
+{
+  id: string,
+  name: string,       // 礼包名称
+  price: number,      // 售价
+  worth: number,      // 原价
+  products: number,   // 商品数量
+  sales: number,      // 已售数量
+  status: string,     // 状态
+  description: string // 礼包说明
+}
+交互逻辑：
+
+礼包卡片顶部显示销售进度条
+编辑/复制/分享/删除按钮在底部
+分享抽屉：微信/复制链接/生成海报
+销售排行：条形图展示Top N
+1.4 预览效果
+页面功能：
+
+设备切换（移动端/PC端）
+分润明细示例展示
+代理等级展示预览
+收益对比图表
+展示内容：
+
+一级/二级/三级代理分润比例（动态进度条）
+各等级折扣展示（带颜色区分）
+月度收益对比（代理总收益 vs 平台收益）
+二、操盘节奏
+业务目标： 规划营销活动、管理运营节奏
+
+2.1 日历视图
+页面功能：
+
+月度日历展示
+活动标记（不同颜色区分活动类型）
+当前月活动数量统计
+月份切换
+交互逻辑：
+
+日期单元格点击查看当日活动
+有活动的日期高亮显示（#CCFF00）
+即将到来的活动用紫色标记
+2.2 活动管理
+页面功能：
+
+活动列表（名称、日期、类型、状态、参与人数、销售额）
+新建/编辑/查看详情/删除活动
+活动状态筛选（进行中/未开始/已结束）
+数据结构：
+
+{
+  id: string,
+  name: string,         // 活动名称
+  date: string,         // 活动日期
+  type: string,         // 类型（promotion/recruitment/festival/launch）
+  status: string,       // 状态（active/upcoming/ended）
+  participants: number, // 参与人数
+  sales: number,        // 销售额
+  target: string,       // 活动目标
+  content: string,      // 活动内容
+  rules: string,        // 活动规则
+  rewards: string       // 奖励机制
+}
+活动详情抽屉：
+
+活动基本信息卡片（状态、日期）
+数据看板（参与人数、销售额、转化率）
+活动规则说明
+奖励机制说明
+编辑/删除操作
+2.3 模板库
+页面功能：
+
+模板列表（名称、类型、使用次数）
+自定义模板创建
+使用模板快速创建活动
+数据结构：
+
+{
+  id: string,
+  name: string,    // 模板名称
+  type: string,    // 类型
+  uses: number,    // 使用次数
+  config: object   // 模板配置
+}
+交互逻辑：
+
+点击"使用"：打开活动创建弹窗，预填充模板配置
+自定义模板：保存为可复用配置
+模板类型：促销活动/代理招募/节日活动/新品发布/清仓甩卖
+2.4 数据分析
+页面功能：
+
+活动总数统计（含月度趋势）
+累计销售额统计（含增长率）
+活动效果排行
+ROI分析图表
+三、平台装修
+业务目标： 自定义平台视觉风格和页面布局
+
+3.1 主题配色
+页面功能：
+
+主题列表（暗黑极简/清新明亮/渐变炫彩）
+主题预览（色块展示）
+应用主题（带确认）
+自定义主题创建
+数据结构：
+
+{
+  id: string,
+  name: string,      // 主题名称
+  preview: string,   // 预览色值/渐变
+  active: boolean,   // 是否当前使用
+  colors: {
+    primary: string,
+    secondary: string,
+    background: string,
+    text: string
+  }
+}
+主题应用流程：
+
+点击"应用"按钮
+打开主题应用抽屉
+展示主题预览和说明
+确认应用 → 全平台配色更新
+3.2 页面管理
+页面功能：
+
+页面列表（名称、状态、访问量）
+新建/编辑/预览/删除页面
+页面状态管理（已发布/草稿）
+数据结构：
+
+{
+  id: string,
+  name: string,        // 页面名称
+  path: string,        // 页面路径
+  type: string,        // 页面类型（standard/product/custom）
+  status: string,      // 状态（published/draft）
+  visits: number,      // 访问量
+  description: string, // 页面描述
+  components: []       // 页面组件配置
+}
+页面编辑流程：
+
+点击编辑 → 打开页面编辑器
+拖拽组件库中的组件到页面
+配置组件参数
+保存为草稿或直接发布
+页面预览：
+
+移动端预览（9:16比例容器）
+实时展示页面效果
+支持编辑入口
+3.3 组件库
+页面功能：
+
+组件网格展示（2列布局）
+组件分类（轮播图/商品卡片/导航栏/底部导航/标题/按钮）
+组件详情查看
+拖拽添加到页面
+可用组件：
+
+[
+  { name: "轮播图", icon: ImageIcon, category: "展示" },
+  { name: "商品卡片", icon: ShoppingBag, category: "商品" },
+  { name: "导航栏", icon: Layout, category: "导航" },
+  { name: "底部导航", icon: Smartphone, category: "导航" },
+  { name: "标题组件", icon: Type, category: "文本" },
+  { name: "按钮组件", icon: Plus, category: "交互" }
+]
+组件详情抽屉：
+
+组件说明
+使用场景
+配置选项预览
+3.4 效果预览
+页面功能：
+
+实时预览当前装修效果
+移动端/PC端切换
+预览提示说明
+四、系统设置
+业务目标： 配置平台基础参数和安全策略
+
+4.1 基础设置
+页面功能：
+
+{
+  platformName: string,      // 平台名称
+  platformLogo: string,      // 平台Logo
+  contactPhone: string,      // 客服电话
+  contactEmail: string,      // 客服邮箱
+  workingHours: string,      // 营业时间
+  platformIntro: string,     // 平台简介
+  icp: string,              // ICP备案号
+  copyright: string         // 版权信息
+}
+表单项：
+
+平台名称（文本输入）
+平台Logo（图片上传）
+客服联系方式（电话/邮箱）
+营业时间设置
+平台简介（富文本编辑器）
+备案信息
+4.2 安全设置
+页面功能：
+
+{
+  loginTimeout: number,        // 登录超时时间（分钟）
+  passwordPolicy: {
+    minLength: number,         // 最小长度
+    requireNumber: boolean,    // 需要数字
+    requireSpecial: boolean,   // 需要特殊字符
+    requireUppercase: boolean  // 需要大写字母
+  },
+  twoFactorAuth: boolean,      // 双因素认证
+  ipWhitelist: string[],       // IP白名单
+  sessionLimit: number         // 同时在线会话数
+}
+设置项：
+
+登录超时时间（滑块选择）
+密码策略配置（开关+数字输入）
+双因素认证（开关）
+IP白名单管理（添加/删除）
+会话限制设置
+4.3 支付设置
+页面功能：
+
+{
+  paymentMethods: [
+    {
+      id: string,
+      name: string,           // 支付方式名称
+      enabled: boolean,       // 是否启用
+      config: {
+        appId: string,
+        secretKey: string,
+        mchId: string
+      }
+    }
+  ],
+  refundPolicy: {
+    autoRefund: boolean,      // 自动退款
+    refundDays: number,       // 退款期限（天）
+    requireReason: boolean    // 需要退款原因
+  }
+}
+支付方式配置：
+
+微信支付（AppID/商户号/密钥）
+支付宝（AppID/公钥/私钥）
+银行卡支付
+启用/禁用开关
+退款策略：
+
+自动退款开关
+退款期限设置
+退款原因必填设置
+4.4 通知设置
+页面功能：
+
+{
+  emailNotification: {
+    enabled: boolean,
+    smtp: {
+      host: string,
+      port: number,
+      username: string,
+      password: string
+    },
+    templates: {
+      orderConfirm: string,
+      shipment: string,
+      refund: string
+    }
+  },
+  smsNotification: {
+    enabled: boolean,
+    provider: string,
+    apiKey: string,
+    templates: {
+      orderConfirm: string,
+      verification: string
+    }
+  },
+  pushNotification: {
+    enabled: boolean,
+    events: string[]  // 订单创建/发货/退款等
+  }
+}
+通知渠道：
+
+邮件通知（SMTP配置+模板管理）
+短信通知（服务商配置+模板管理）
+推送通知（事件订阅）
+通知模板：
+
+订单确认
+发货通知
+退款通知
+验证码
+五、交互规范
+5.1 弹窗规范
+创建/编辑弹窗： 从底部滑出，最大高度85vh，圆角顶部
+删除确认： 居中弹出，缩放动画
+详情抽屉： 从底部滑出，可滚动内容
+分享抽屉： 从底部滑出，固定高度
+5.2 动画规范
+弹窗进入： spring动画（damping: 30, stiffness: 300）
+列表项： 渐入+平移，延迟递增（delay: idx * 0.05）
+悬停效果： scale(1.02)或轻微位移
+点击反馈： scale(0.95)
+5.3 颜色规范
+主色： #CCFF00（荧光黄）
+辅助色： 黑色（#000000）
+成功： 绿色（green-600）
+警告： 橙色（orange-600）
+错误： 红色（red-600）
+信息： 蓝色（blue-600）
+5.4 状态规范
+// 活动状态
+active: "bg-green-100 text-green-700"     // 进行中
+upcoming: "bg-blue-100 text-blue-700"     // 未开始
+ended: "bg-gray-100 text-gray-700"        // 已结束
+
+// 页面状态
+published: "bg-green-100 text-green-700"  // 已发布
+draft: "bg-gray-100 text-gray-700"        // 草稿
+六、数据流转
+6.1 状态管理
+每个配置页面需要管理：
+
+activeTab: 当前激活标签
+showXxxModal: 各种弹窗显示状态
+selectedItem: 当前选中项
+deleteTarget: 待删除项
+6.2 操作流程
+用户操作 → 更新本地状态 → 打开弹窗
+         ↓
+用户填写/确认 → 调用保存API → 更新列表数据 → 关闭弹窗
+         ↓
+显示成功提示（可选）
+6.3 错误处理
+表单验证失败：字段下方显示错误提示
+API调用失败：toast提示错误信息
+网络超时：显示重试按钮
+这就是完整的平台基础配置业务逻辑和页面规划！需要我继续完善系统设置部分的代码实现吗？

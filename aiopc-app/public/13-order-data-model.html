@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>订单数据字段与关系说明</title><style>*{box-sizing:border-box}body{margin:0;padding:24px;background:#0a0a0f;color:#e5e5e5;font-family:-apple-system,"PingFang SC",system-ui,sans-serif}.wrap{max-width:950px;margin:auto}.back{display:inline-block;padding:7px 11px;border:1px solid #29293d;border-radius:7px;color:#bcb8ff;text-decoration:none;font-size:12px}h1{font-size:24px;margin:24px 0 8px}.sub,p,li{color:#b4b4bf;font-size:12px;line-height:1.8}.box{margin-top:14px;padding:16px;border:1px solid #29293d;border-radius:12px;background:#10101a}.box h2{font-size:15px;color:#bcb8ff;margin:0 0 10px}.flow{padding:12px;border-left:2px solid #7770ed;color:#dedcff;white-space:pre-line;font-size:12px;line-height:1.9}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.card{padding:13px;border:1px solid #303047;border-radius:9px;background:#151522}.card h3{margin:0 0 7px;font-size:13px}.card p,.card li{font-size:11px}.card ul{margin:0;padding-left:17px}code{color:#c8c4ff}.links{display:flex;gap:8px;flex-wrap:wrap}.links a{padding:6px 9px;border:1px solid #39355e;border-radius:6px;color:#bcb8ff;text-decoration:none;font-size:11px}@media(max-width:700px){body{padding:15px}.grid{grid-template-columns:1fr}}</style></head><body><main class="wrap">
+<a class="back" href="index.html">← 返回索引</a><h1>订单、采购、库存和结算字段说明</h1><section class="section" id="channel-confirmed-20261010"><h2>渠道授权规则更新 · 2026-10-10 已确认</h2><p>意向登记可跳过；正式链接不锁定等级，申请人从配置允许的等级中自选。无关系自动归属默认推荐账号。有关系沿用，变更留痕。</p><p>正式申请 → 条件任务（购买从任务直接下单）→ 涉及款项核验到账 → 按配置人工审批或自动授权 → 身份/项目生效 → 补授权书资料、发放授权书。</p><p>D4可发展D5、团长、客户；D5仅团长、客户。云仓提货可送本人、其他渠道、客户指定地址，不限定下属关系。</p><p><a href="10-channel-management-logic.html">确认版业务说明</a> · <a href="10-channel-management-flow.html">对应流程图</a> · <a href="10-channel-management-page-plan.html">三Tab页面规划（待审核）</a></p></section>
+<p class="sub">本页回答“是什么数据、谁创建、谁引用、哪些金额进入应付”。PR 是平台采购方案，不是客户订单；采购单 PO 是供应商供货和结算的事实依据。</p>
+<section class="box"><h2>核心单据字段</h2><div class="grid">
+<article class="card"><h3>平台渠道 / 零售订单</h3><ul><li>platformOrderId、orderLineId、orderType</li><li>channelId、parentChannelId、projectId</li><li>productId、skuId、quantity、售价/优惠/运费</li><li>recipientName / phone / addressSnapshot</li><li>只有门槛订单关联 applicationId</li></ul></article>
+<article class="card"><h3>合并采购方案 PR</h3><ul><li>procurementRequestId、创建人和选择时间</li><li>sourceOrderIds / sourceOrderLineIds</li><li>商品需求、库存可发、采购缺口、建议采购量</li><li>选择入库仓/平台指定送达方式</li><li>方案只是一次处理批次，不是新的客户订单</li></ul></article>
+<article class="card"><h3>平台采购单 PO</h3><ul><li>purchaseOrderId、supplierId、quoteConfigId</li><li>productId / skuId、数量、报价快照、运费</li><li>shipToType / shipToAddressSnapshot</li><li>供应商只履行平台采购单，地址由平台指定</li><li>采购行通过分配记录关联多个来源订单行</li></ul></article>
+<article class="card"><h3>库存流水与履约单</h3><ul><li>inventoryMovementId、warehouseId（云仓/实体仓）</li><li>ownerId（平台/渠道）、可用/锁定/在途数量</li><li>fulfillmentOrderId、sourceOrderLineId、quantity</li><li>trackingNumber、recipientSnapshot、签收状态</li><li>inventoryBatchId 为可选，按商品批次配置启用</li></ul></article>
+<article class="card"><h3>供应商账单 BILL</h3><ul><li>settlementBillId、supplierId、结算周期</li><li>关联采购单行、采购单数、商品品种和总件数</li><li>采购成本、运费、退款抵扣、结算调整</li><li>应付金额、确认人、付款流水和凭证</li></ul></article>
+<article class="card"><h3>云仓提货 WD</h3><ul><li>pickupOrderId、ownerChannelId、recipientType、recipientSnapshot（收件渠道ID可选）</li><li>仅从云仓已有货权提货</li><li>关联原渠道进货单/入库和出库流水</li><li>实体仓出库不创建 WD</li></ul></article>
+</div></section>
+<section class="box"><h2>单据之间怎么关联</h2><div class="flow">多个来源订单行 → 合并采购方案 PR
+→ 按 productId + supplierId + quoteConfigId 拆 PO
+→ 供应商按平台指定地址供货
+→ 到货登记库存流水
+→ 库存/采购分配生成原订单的履约单 FO
+→ 原订单逐个更新发货、物流与签收
+→ 供应商账单 BILL 从 PO 采购行归集；渠道佣金账单从零售订单行归集</div></section>
+<section class="box"><h2>关联基数与防重</h2><ul><li>一个 PR 对应多张 PO；一张 PO 可以覆盖多笔来源订单；订单行也可以由库存和多张 PO 共同满足。</li><li>“库存可发数量 / 需要采购数量”是订单行的履约来源拆分，不创建新的客户订单。</li><li>客户地址可以作为平台 PO 指定送达地址，但采购单仍归平台；供应商应付由 PO 决定，不能把客户订单总额算入供应商应付。</li><li>订单取消、采购取消、部分到货、退款、售后调整都按关联采购行/履约单回写，并以幂等键防止重复入库或重复扣减。</li><li>提货校验操作权限、云仓货权、收件信息、可提数量；不收第二次货款、不重复占授权门槛。</li></ul></section>
+<section class="box"><h2>相关流程</h2><div class="links"><a href="09-authorization-order-flow.html">09 授权与订单总览</a><a href="11-order-management-flow.html">11 订单管理流程</a><a href="12-supply-settlement-flow.html">12 供应结算流程</a><a href="13-authorization-order-data-map.html">13 数据关系图</a></div></section>
+</main></body></html>

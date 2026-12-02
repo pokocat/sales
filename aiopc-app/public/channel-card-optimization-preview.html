@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>渠道授权卡片优化效果图</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #edf1f6 radial-gradient(#d5dbe3 1px, transparent 1px); background-size: 18px 18px; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; color: #121826; }
+    .stage { display: grid; place-items: center; min-height: 100vh; padding: 28px; }
+    .phone { width: 390px; max-width: 100%; min-height: 770px; overflow: hidden; border: 11px solid #080a0d; border-radius: 43px; background: #f5f7fa; box-shadow: 0 24px 48px rgba(16, 24, 40, .22); }
+    .island { width: 105px; height: 28px; margin: 9px auto 0; border-radius: 20px; background: #090b0e; }
+    .top { display: flex; align-items: center; gap: 9px; padding: 9px 16px 12px; background: #fff; }
+    .icon { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 10px; background: #050607; color: #caff00; font-weight: 900; }
+    .title { flex: 1; min-width: 0; font-size: 14px; font-weight: 900; }
+    .title small { display: block; margin-top: 2px; color: #6e7888; font-size: 8px; letter-spacing: .08em; }
+    .more { font-size: 18px; letter-spacing: 2px; }
+    .toolbar { padding: 11px 12px 10px; background: #caff00; border-radius: 0 0 23px 23px; }
+    .tabs { display: grid; grid-template-columns: 1.2fr 1fr 1fr; padding: 4px; border-radius: 14px; background: rgba(0,0,0,.1); }
+    .tabs span { padding: 9px 4px; border-radius: 11px; text-align: center; color: #455114; font-size: 10px; font-weight: 800; }
+    .tabs .selected { color: #caff00; background: #000; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 8px; }
+    .metric { padding: 8px; border-radius: 13px; background: #f5ffd2; }
+    .metric label { display: block; color: #6c765f; font-size: 8px; font-weight: 800; }
+    .metric strong { display: block; margin-top: 2px; font-size: 17px; }
+    .metric em { font-style: normal; color: #79836f; font-size: 8px; }
+    .filter { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+    .search { flex: 1; border-radius: 10px; background: #fff; color: #9aa3b1; padding: 9px 10px; font-size: 10px; font-weight: 700; }
+    .tool { width: 33px; height: 33px; display: grid; place-items: center; border-radius: 10px; background: #fff; font-size: 14px; font-weight: 900; }
+    .recruit { width: 42px; height: 33px; display: grid; place-items: center; border-radius: 10px; background: #000; color: #caff00; font-size: 10px; font-weight: 900; }
+    .body { padding: 14px 12px 28px; }
+    .status { display: flex; gap: 6px; margin-bottom: 9px; }
+    .status span { border-radius: 8px; background: #fff; padding: 7px 10px; color: #798391; font-size: 9px; font-weight: 800; }
+    .status .active { background: #000; color: #caff00; }
+    .card { overflow: hidden; border: 1px solid #dfe5ec; border-radius: 20px; background: #fff; box-shadow: 0 6px 16px rgba(17,24,39,.06); }
+    .card-main { display: grid; grid-template-columns: 113px 1fr; gap: 8px; padding: 9px; }
+    .left { display: grid; align-content: start; gap: 6px; }
+    .app { padding: 7px; border-radius: 11px; background: #f4f6f8; }
+    .app b { display: inline-grid; width: 19px; height: 19px; place-items: center; border-radius: 50%; background: #3980f4; color: #fff; font-size: 9px; }
+    .app strong { margin-left: 5px; font-size: 8px; }
+    .app small { display: block; margin-top: 4px; color: #98a1af; font-size: 7px; font-weight: 700; }
+    .person { padding: 7px; border: 1px solid #c8f0df; border-radius: 11px; background: #effff8; }
+    .person-line { display: flex; align-items: center; gap: 6px; }
+    .avatar { position: relative; width: 29px; height: 29px; flex: 0 0 auto; overflow: visible; border: 2px solid #fff; border-radius: 50%; background: linear-gradient(135deg, #5b4b47, #ddbd99); }
+    .avatar.pink { background: linear-gradient(135deg, #7b1e47, #e47c9b); }
+    .avatar.dark { background: linear-gradient(135deg, #30435d, #b6815c); }
+    .level { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); padding: 1px 4px; border-radius: 4px; background: #caff00; color: #111; font-size: 7px; font-weight: 900; white-space: nowrap; }
+    .level.d1 { background: #8158ed; color: #fff; }
+    .person p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 8px; font-weight: 900; }
+    .person small { display: block; margin-top: 2px; color: #687685; font-size: 7px; }
+    .contact { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 8px; }
+    .contact span { padding: 5px 1px; border-radius: 6px; color: #fff; text-align: center; font-size: 8px; font-weight: 900; }
+    .contact .wechat { background: #06be72; } .contact .work { background: #347cf2; }
+    .group { margin-top: 6px; border-radius: 7px; background: #f5eaff; padding: 5px; color: #8845d6; font-size: 7px; font-weight: 900; text-align: center; }
+    .right { min-width: 0; }
+    .name-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; }
+    .name-row h2 { margin: 0; font-size: 13px; line-height: 16px; }
+    .tag { border-radius: 6px; background: #fff3d8; color: #bc6a00; padding: 3px 5px; font-size: 7px; font-weight: 900; white-space: nowrap; }
+    .meta { margin: 4px 0 0; color: #697586; font-size: 8px; font-weight: 700; }
+    .project { margin-top: 4px; color: #608200; font-size: 8px; font-weight: 900; }
+    .flow { display: flex; align-items: center; gap: 6px; min-width: max-content; }
+    .flow-scroll { overflow-x: auto; padding: 6px 0 3px; scrollbar-width: none; } .flow-scroll::-webkit-scrollbar { display: none; }
+    .chain { margin-top: 8px; padding: 5px 7px; border-radius: 12px; background: #faf1ff; }
+    .progress { margin-top: 5px; padding: 5px 7px; border: 1px solid #d6ed9a; border-radius: 12px; background: #f7ffe8; }
+    .label { width: 26px; color: #687585; font-size: 8px; font-weight: 900; line-height: 10px; }
+    .progress .label { color: #5d7808; }
+    .node { display: flex; align-items: center; gap: 4px; min-width: 91px; }
+    .node .text b { display: block; max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7841c5; font-size: 8px; }
+    .node .text small { display: block; color: #748091; font-size: 7px; font-weight: 700; }
+    .progress .node .text b { color: #567500; }
+    .arrow { color: #c59cf2; font-size: 14px; font-weight: 900; } .progress .arrow { color: #90bd10; }
+    .condition { margin-top: 5px; padding: 7px; border: 1px solid #d9eca7; border-radius: 10px; background: #fbfff4; }
+    .condition-line { display: flex; justify-content: space-between; color: #577400; font-size: 8px; font-weight: 900; }
+    .condition p { margin: 4px 0 0; color: #677383; font-size: 7px; font-weight: 700; }
+    .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 0 9px 9px; }
+    .actions button { height: 31px; border: 1px solid #e0e5ec; border-radius: 8px; background: #f1f4f8; color: #6d7786; font-family: inherit; font-size: 9px; font-weight: 900; }
+    .actions .reject { border-color: #ffcb8b; background: #fff6e9; color: #c96800; }
+    .actions .approve { border-color: #caff00; background: #caff00; color: #101500; }
+  </style>
+</head>
+<body>
+  <main class="stage"><section class="phone">
+    <div class="island"></div>
+    <header class="top"><div class="icon">‹</div><div class="icon">⌂</div><div class="title">渠道管理<small>CHANNEL MANAGEMENT</small></div><div class="icon more">•••</div></header>
+    <section class="toolbar"><div class="tabs"><span class="selected">⌾ 授权申请</span><span>♙ 我的渠道</span><span>⌘ 关系链</span></div><div class="metrics"><div class="metric"><label>待审核</label><strong>2 <em>申请</em></strong></div><div class="metric"><label>已生效</label><strong>1 <em>渠道</em></strong></div><div class="metric"><label>申请总数</label><strong>5 <em>全部</em></strong></div></div><div class="filter"><div class="search">⌕ 搜索渠道、申请单、项目</div><div class="tool">▽</div><div class="tool">↕</div><div class="recruit">招募</div></div></section>
+    <section class="body"><div class="status"><span class="active">待审核 2</span><span>已通过 1</span><span>已拒绝 1</span></div><article class="card"><div class="card-main"><aside class="left"><div class="app"><b>1</b><strong>PA20261006-0018</strong><small>申请 今天 10:20</small></div><div class="person"><div class="person-line"><div class="avatar pink"><i class="level">D4</i></div><div><p>美妆小王</p><small>备注：D4 授权申请</small></div></div><div class="contact"><span class="wechat">微信</span><span class="work">企微</span></div><div class="group">▦ 平台 D4 新渠道群</div></div></aside><section class="right"><div class="name-row"><div><h2>美妆小王</h2><p class="meta">广州美妆供应链有限公司 · D4 分公司负责人</p><p class="project">平台身份</p></div><span class="tag">待审核</span></div><div class="chain"><div class="flow-scroll"><div class="flow"><span class="label">推荐<br>关系</span><div class="node"><div class="avatar dark"><i class="level d1">D1</i></div><div class="text"><b>平台默认渠道</b><small>138****0001</small></div></div><span class="arrow">›</span><div class="node"><div class="avatar pink"><i class="level">D4</i></div><div class="text"><b>美妆小王</b><small>138****8821</small></div></div><span class="arrow">›</span></div></div></div><div class="progress"><div class="flow-scroll"><div class="flow"><span class="label">审核<br>进度</span><div class="node"><div class="avatar pink"><i class="level">D4</i></div><div class="text"><b>美妆小王</b><small>138****8821</small></div></div><span class="arrow">›</span><span class="tag" style="background:#fff;color:#557400">待处理</span><span class="arrow">›</span><div class="node"><div class="avatar dark"><i class="level d1">D1</i></div><div class="text"><b>人工审核</b><small>今天 10:20</small></div></div><span class="arrow">›</span></div></div></div><div class="condition"><div class="condition-line"><span>申请条件</span><span>¥0 / ¥10,000</span></div><p>首批进货实付满 ¥10,000 · 人工授权审核 · 资金待核实</p></div></section></div><footer class="actions"><button>分配</button><button>核账</button><button class="reject">拒绝</button><button class="approve">授权</button></footer></article></section>
+  </section></main>
+</body>
+</html>

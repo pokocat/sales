@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERP同步模块 · A+方案 SSOT架构</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0f;
+    color: #e5e5e5;
+    font-family: -apple-system, "PingFang SC", system-ui, sans-serif;
+    padding: 32px 16px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { text-align: center; font-size: 22px; margin-bottom: 6px; }
+  .subtitle { text-align: center; color: #a1a1aa; font-size: 13px; margin-bottom: 24px; }
+  .back { display: inline-block; color: #CFD8FF; font-size: 13px; text-decoration: none; margin-bottom: 20px; }
+  .back:hover { color: #E5EAFF; }
+  .svg-box { background: #0f0f1a; border: 1px solid rgba(229,229,229,0.08); border-radius: 12px; padding: 16px; margin-bottom: 28px; overflow-x: auto; }
+  svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 12px; color: #a1a1aa; justify-content: center; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .rules-section { background: #171717; border: 1px solid rgba(229,229,229,0.08); border-radius: 12px; padding: 20px; }
+  .rules-section h2 { font-size: 15px; color: #CFD8FF; margin-bottom: 10px; font-weight: 500; }
+  .rules-section ul { list-style: none; font-size: 12.5px; color: #d4d4d4; }
+  .rules-section li { padding: 5px 0; border-bottom: 1px dashed rgba(229,229,229,0.06); }
+  .rules-section li:last-child { border-bottom: none; }
+  .rules-section .num { color: #EFAA17; font-weight: 500; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← 返回索引</a> <a class="back" href="业务逻辑总说明.html">查看业务逻辑说明</a>
+  <h1>ERP同步模块 · A+方案 SSOT架构</h1>
+  <p class="subtitle">direct SSOT⑬ · 双向Webhook⑭ · ERP可登录操作 · 订单支付与结算结果仍以本系统为准</p>
+
+  <div class="svg-box">
+    <svg viewBox="0 0 720 820" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, 'PingFang SC', sans-serif">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#6f6fff"/>
+        </marker>
+        <marker id="arrowG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#1DC981"/>
+        </marker>
+        <marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#EFAA17"/>
+        </marker>
+        <linearGradient id="ssotBox" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1A1759"/>
+          <stop offset="1" stop-color="#13112e"/>
+        </linearGradient>
+        <linearGradient id="erpBox" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1a1410"/>
+          <stop offset="1" stop-color="#13100c"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Title -->
+      <text x="360" y="28" text-anchor="middle" fill="#E5EAFF" font-size="16" font-weight="600">ERP同步模块 · A+方案 SSOT 架构</text>
+
+      <!-- Step 1: 小程序店铺收单 -->
+      <g transform="translate(210, 50)">
+        <rect width="300" height="50" rx="8" fill="url(#ssotBox)" stroke="#4B3FE3" stroke-width="1.2"/>
+        <text x="150" y="22" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">① 小程序店铺收单</text>
+        <text x="150" y="40" text-anchor="middle" fill="#CFD8FF" font-size="10.5">对客户隐藏两种通道</text>
+      </g>
+
+      <!-- fan-out to two channels -->
+      <line x1="360" y1="100" x2="360" y2="116" stroke="#6f6fff" stroke-width="1.4"/>
+      <line x1="180" y1="116" x2="540" y2="116" stroke="#6f6fff" stroke-width="1.4"/>
+      <line x1="180" y1="116" x2="180" y2="134" stroke="#6f6fff" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <line x1="540" y1="116" x2="540" y2="134" stroke="#6f6fff" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+      <!-- direct channel -->
+      <g transform="translate(20, 134)">
+        <rect width="320" height="90" rx="8" fill="#0f1a13" stroke="#1DC981" stroke-width="1.2"/>
+        <rect width="320" height="28" rx="8" fill="#10271b"/>
+        <rect y="18" width="320" height="10" fill="#10271b"/>
+        <text x="160" y="20" text-anchor="middle" fill="#1DC981" font-size="11" font-weight="600">direct 通道 · 永远在线</text>
+
+        <text x="14" y="48" fill="#d4d4d4" font-size="10">▸ 本系统直接收单</text>
+        <text x="14" y="64" fill="#d4d4d4" font-size="10">▸ 永远是真相源 (SSOT)⑬</text>
+        <text x="14" y="80" fill="#a1a1aa" font-size="9.5">▸ 没买ERP也走这条</text>
+      </g>
+
+      <!-- ERP channel -->
+      <g transform="translate(380, 134)">
+        <rect width="320" height="90" rx="8" fill="url(#erpBox)" stroke="#EFAA17" stroke-width="1.2"/>
+        <rect width="320" height="28" rx="8" fill="#2a1f10"/>
+        <rect y="18" width="320" height="10" fill="#2a1f10"/>
+        <text x="160" y="20" text-anchor="middle" fill="#EFAA17" font-size="11" font-weight="600">ERP 通道 · 买了ERP功能才绑定</text>
+
+        <text x="14" y="48" fill="#d4d4d4" font-size="10">▸ 小亚通ERP 也收单</text>
+        <text x="14" y="64" fill="#d4d4d4" font-size="10">▸ 客户可登录ERP看/操作</text>
+        <text x="14" y="80" fill="#a1a1aa" font-size="9.5">▸ 与direct并行</text>
+      </g>
+
+      <!-- Step 2: A+方案双向同步 -->
+      <text x="360" y="252" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">② A+方案双向同步⑭</text>
+
+      <!-- 双向同步图 -->
+      <g transform="translate(20, 268)">
+        <rect width="680" height="220" rx="8" fill="#0f0f1a" stroke="rgba(75,63,227,0.4)"/>
+
+        <!-- 本系统 SSOT -->
+        <rect x="40" y="40" width="220" height="140" rx="8" fill="url(#ssotBox)" stroke="#4B3FE3" stroke-width="1.5"/>
+        <text x="150" y="64" text-anchor="middle" fill="#E5EAFF" font-size="12" font-weight="600">本系统</text>
+        <text x="150" y="80" text-anchor="middle" fill="#1DC981" font-size="10.5" font-weight="500">SSOT 永远真相源</text>
+        <line x1="60" y1="92" x2="240" y2="92" stroke="rgba(75,63,227,0.4)"/>
+        <text x="150" y="110" text-anchor="middle" fill="#d4d4d4" font-size="9.5">操作 → 立刻生效</text>
+        <text x="150" y="126" text-anchor="middle" fill="#d4d4d4" font-size="9.5">ERP操作 → 先回调本系统</text>
+        <text x="150" y="142" text-anchor="middle" fill="#d4d4d4" font-size="9.5">本系统裁决写入</text>
+        <text x="150" y="158" text-anchor="middle" fill="#d4d4d4" font-size="9.5">→ 结果反推ERP</text>
+        <text x="150" y="174" text-anchor="middle" fill="#EFAA17" font-size="9">ERP不直接改自己</text>
+
+        <!-- 双向箭头 -->
+        <!-- 上行：本系统→ERP -->
+        <line x1="260" y1="80" x2="420" y2="80" stroke="#1DC981" stroke-width="1.6" marker-end="url(#arrowG)"/>
+        <text x="340" y="72" text-anchor="middle" fill="#1DC981" font-size="9.5" font-weight="500">结果推送</text>
+
+        <!-- 下行：ERP→本系统(回调) -->
+        <line x1="420" y1="140" x2="260" y2="140" stroke="#EFAA17" stroke-width="1.6" marker-end="url(#arrowW)"/>
+        <text x="340" y="132" text-anchor="middle" fill="#EFAA17" font-size="9.5" font-weight="500">先回调→裁决写入</text>
+
+        <!-- ERP -->
+        <rect x="420" y="40" width="220" height="140" rx="8" fill="url(#erpBox)" stroke="#EFAA17" stroke-width="1.5"/>
+        <text x="530" y="64" text-anchor="middle" fill="#E5EAFF" font-size="12" font-weight="600">小亚通 ERP</text>
+        <text x="530" y="80" text-anchor="middle" fill="#a1a1aa" font-size="10.5" font-weight="500">镜像 / 操作端</text>
+        <line x1="440" y1="92" x2="620" y2="92" stroke="rgba(239,170,23,0.4)"/>
+        <text x="530" y="110" text-anchor="middle" fill="#d4d4d4" font-size="9.5">客户可登录</text>
+        <text x="530" y="126" text-anchor="middle" fill="#d4d4d4" font-size="9.5">看订单 / 操作发货</text>
+        <text x="530" y="142" text-anchor="middle" fill="#d4d4d4" font-size="9.5">操作 → 回调本系统</text>
+        <text x="530" y="158" text-anchor="middle" fill="#d4d4d4" font-size="9.5">→ 本系统反推结果</text>
+        <text x="530" y="174" text-anchor="middle" fill="#52525B" font-size="9" font-style="italic">不能直接改自己</text>
+
+        <!-- footer note -->
+        <text x="340" y="206" text-anchor="middle" fill="#CFD8FF" font-size="10" font-weight="500">本系统永远是 SSOT, ERP不直接改自己</text>
+      </g>
+
+      <!-- Step 3: 关ERP场景 -->
+      <text x="360" y="510" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">③ 关ERP场景 · 零迁移兜底</text>
+
+      <g transform="translate(60, 525)">
+        <rect width="600" height="80" rx="8" fill="#171717" stroke="rgba(229,229,229,0.08)"/>
+        <g font-size="10" fill="#d4d4d4">
+          <text x="20" y="24">▸ 关 listener → 零迁移</text>
+          <text x="20" y="42">▸ direct 数据始终完整</text>
+          <text x="20" y="60">▸ 业务不停，客户无感知</text>
+
+          <text x="320" y="24" fill="#1DC981" font-weight="500">✓ 无需数据迁移</text>
+          <text x="320" y="42" fill="#1DC981" font-weight="500">✓ 无需停机</text>
+          <text x="320" y="60" fill="#1DC981" font-weight="500">✓ 历史订单保留</text>
+        </g>
+      </g>
+
+      <!-- Step 4: UI层 -->
+      <text x="360" y="624" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">④ UI层 · 客户完全无感</text>
+
+      <g transform="translate(60, 640)">
+        <rect width="600" height="50" rx="8" fill="#171717" stroke="rgba(229,229,229,0.08)"/>
+        <text x="300" y="22" text-anchor="middle" fill="#d4d4d4" font-size="10.5">▸ 显示都是"多店铺管理"</text>
+        <text x="300" y="40" text-anchor="middle" fill="#a1a1aa" font-size="10">direct / ERP 双通道对客户完全透明</text>
+      </g>
+
+      <!-- Step 5: 按客户全局配置 -->
+      <text x="360" y="714" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">⑤ 按客户全局配置(方案A)</text>
+
+      <g transform="translate(60, 730)">
+        <rect width="600" height="70" rx="8" fill="#0f0f1a" stroke="rgba(75,63,227,0.4)"/>
+        <g font-size="10" fill="#d4d4d4">
+          <text x="20" y="22">▸ 买ERP → 所有店走 ERP+direct 双通道</text>
+          <text x="20" y="40">▸ 没买 → 只走 direct 通道</text>
+          <text x="20" y="58" fill="#EFAA17" font-weight="500">⚠ 全局开关，按客户粒度配置(不是按店铺)</text>
+        </g>
+      </g>
+    </svg>
+
+    <div class="legend">
+      <span><i style="background:#1DC981"></i>direct SSOT通道</span>
+      <span><i style="background:#EFAA17"></i>ERP通道</span>
+      <span><i style="background:#4B3FE3"></i>本系统SSOT</span>
+      <span><i style="background:#3C2ECA"></i>双向同步高亮</span>
+    </div>
+  </div>
+
+  <div class="rules-section">
+    <h2>相关规则</h2>
+    <ul>
+      <li><span class="num">⑬</span>direct 通道：本系统永远是SSOT，永远在线，没买ERP也走这条</li>
+      <li><span class="num">⑭</span>ERP双向同步：A+方案双通道，本系统操作→立刻生效→推给ERP；ERP操作→先回调本系统→本系统裁决写入→反推ERP；ERP不直接改自己。关ERP只需关listener，零迁移，direct数据始终完整，业务不停</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>产品生命周期 · 两阶段决策架构</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0f; color: #e5e5e5; font-family: -apple-system, "PingFang SC", system-ui, sans-serif; padding: 32px 16px; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  svg { width: 100%; height: auto; display: block; }
+  .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(229,229,229,0.08); }
+  .footer a { color: #6f6fff; text-decoration: none; font-size: 13px; }
+  .footer a:hover { color: #6054F1; }
+  .footer .rules { color: #a1a1aa; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 720 880" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#52525B"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="34" text-anchor="middle" fill="#e5e5e5" font-size="22" font-weight="600">产品生命周期</text>
+  <text x="360" y="56" text-anchor="middle" fill="#a1a1aa" font-size="13">商品上架与履约决策；授权门槛由 09–13 管理，渠道客户订单的交付与监督见 03、11</text>
+
+  <!-- ===== Stage 1 header ===== -->
+  <line x1="40" y1="78" x2="680" y2="78" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="98" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">阶段1 · 上架决策</text>
+
+  <!-- Root: 商品上架 -->
+  <rect x="300" y="112" width="120" height="34" rx="8" fill="#1a1a2e" stroke="#4B3FE3" stroke-width="1.5"/>
+  <text x="360" y="134" text-anchor="middle" fill="#e5e5e5" font-size="13" font-weight="500">商品上架</text>
+
+  <!-- diverge to two paths -->
+  <path d="M360 146 Q360 168 190 175 L190 188" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M360 146 Q360 168 530 175 L530 188" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Left path: CPS推广上架 -->
+  <rect x="40" y="190" width="300" height="52" rx="10" fill="#1A1759" stroke="#3C2ECA" stroke-width="1.5"/>
+  <text x="190" y="212" text-anchor="middle" fill="#e5e5e5" font-size="14" font-weight="600">CPS推广上架</text>
+  <text x="190" y="231" text-anchor="middle" fill="#a1a1aa" font-size="11">不进货 · 纯佣金¥15 · 零风险</text>
+
+  <!-- Right path: 批发进货上架 -->
+  <rect x="380" y="190" width="300" height="52" rx="10" fill="#1A1759" stroke="#4B3FE3" stroke-width="1.5"/>
+  <text x="530" y="212" text-anchor="middle" fill="#e5e5e5" font-size="14" font-weight="600">批发进货上架</text>
+  <text x="530" y="231" text-anchor="middle" fill="#a1a1aa" font-size="11">进N件 · 1件也行 · 无门槛</text>
+
+  <!-- CPS sub-branches -->
+  <path d="M190 242 L190 258" fill="none" stroke="#52525B" stroke-width="1.5"/>
+  <path d="M190 258 L105 268" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M190 258 L275 268" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="30" y="270" width="150" height="44" rx="8" fill="#1a1a2e" stroke="#3C2ECA" stroke-width="1"/>
+  <text x="105" y="289" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">CPS可转品</text>
+  <text x="105" y="305" text-anchor="middle" fill="#1DC981" font-size="10">→ 转自履约</text>
+
+  <rect x="200" y="270" width="150" height="44" rx="8" fill="#1a1a2e" stroke="#3C2ECA" stroke-width="1"/>
+  <text x="275" y="289" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="500">CPS纯佣金品</text>
+  <text x="275" y="305" text-anchor="middle" fill="#EFAA17" font-size="10">外部平台✗ 不可转</text>
+
+  <!-- 批发 sub-branches -->
+  <path d="M530 242 L530 258" fill="none" stroke="#52525B" stroke-width="1.5"/>
+  <path d="M530 258 L445 268" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M530 258 L615 268" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="370" y="270" width="150" height="44" rx="8" fill="#1a1a2e" stroke="#4B3FE3" stroke-width="1"/>
+  <text x="445" y="287" text-anchor="middle" fill="#1DC981" font-size="11" font-weight="600">autoShip ON</text>
+  <text x="445" y="305" text-anchor="middle" fill="#a1a1aa" font-size="10">代发体感 &lt;¥30 低风险</text>
+
+  <rect x="540" y="270" width="150" height="44" rx="8" fill="#1a1a2e" stroke="#4B3FE3" stroke-width="1"/>
+  <text x="615" y="287" text-anchor="middle" fill="#EFAA17" font-size="11" font-weight="600">autoShip OFF</text>
+  <text x="615" y="305" text-anchor="middle" fill="#a1a1aa" font-size="10">囤货体感 &lt;¥50 中风险</text>
+
+  <!-- ===== Stage 2 header ===== -->
+  <line x1="40" y1="330" x2="680" y2="330" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="350" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">阶段2 · 履约决策（客户下单后）</text>
+
+  <!-- Root: 客户下单进来 -->
+  <rect x="285" y="367" width="150" height="34" rx="8" fill="#1a1a2e" stroke="#4B3FE3" stroke-width="1.5"/>
+  <text x="360" y="389" text-anchor="middle" fill="#e5e5e5" font-size="13" font-weight="500">渠道客户订单进入</text>
+
+  <!-- diverge bus to 4 boxes -->
+  <path d="M360 401 L360 418" fill="none" stroke="#52525B" stroke-width="1.5"/>
+  <path d="M110 418 L620 418" fill="none" stroke="#52525B" stroke-width="1.5"/>
+  <path d="M110 418 L110 432" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M280 418 L280 432" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M450 418 L450 432" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M620 418 L620 432" fill="none" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="35" y="434" width="150" height="56" rx="8" fill="#1A1759" stroke="#3C2ECA" stroke-width="1"/>
+  <text x="110" y="456" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">纯CPS</text>
+  <text x="110" y="475" text-anchor="middle" fill="#a1a1aa" font-size="11">→ CPS渠道收单交付</text>
+
+  <rect x="205" y="434" width="150" height="56" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1"/>
+  <text x="280" y="456" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">批发1件+自动</text>
+  <text x="280" y="475" text-anchor="middle" fill="#a1a1aa" font-size="11">→ 上家代发C端</text>
+
+  <rect x="375" y="434" width="150" height="56" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1"/>
+  <text x="450" y="456" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">云仓囤货</text>
+  <text x="450" y="475" text-anchor="middle" fill="#a1a1aa" font-size="11">→ 云仓代发C端</text>
+
+  <rect x="545" y="434" width="150" height="56" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1"/>
+  <text x="620" y="456" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">实体囤货</text>
+  <text x="620" y="475" text-anchor="middle" fill="#a1a1aa" font-size="11">→ 自己发C端</text>
+
+  <!-- ===== Cloud Warehouse ===== -->
+  <line x1="40" y1="520" x2="680" y2="520" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="540" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">云仓模块</text>
+
+  <rect x="40" y="555" width="300" height="150" rx="10" fill="#1a1a2e" stroke="#4B3FE3" stroke-width="1"/>
+  <text x="190" y="578" text-anchor="middle" fill="#e5e5e5" font-size="13" font-weight="600">货权双层状态</text>
+  <text x="60" y="606" fill="#1DC981" font-size="11">✅ 协议已转移</text>
+  <text x="70" y="623" fill="#a1a1aa" font-size="10">（货权归属已确认）</text>
+  <text x="60" y="650" fill="#EFAA17" font-size="11">⚠ 平台确认发货后可调度</text>
+  <text x="70" y="667" fill="#a1a1aa" font-size="10">· 渠道货权 +1 · 待提货 +1</text>
+  <text x="60" y="693" fill="#6f6fff" font-size="10">两层并行：协议 ≠ 即时可发</text>
+
+  <rect x="380" y="555" width="300" height="150" rx="10" fill="#1a1a2e" stroke="#4B3FE3" stroke-width="1"/>
+  <text x="530" y="578" text-anchor="middle" fill="#e5e5e5" font-size="13" font-weight="600">仓储费</text>
+  <text x="400" y="606" fill="#1DC981" font-size="11">第1月：免租</text>
+  <text x="400" y="630" fill="#a1a1aa" font-size="11">第2月起：按面积 / 货量收</text>
+  <text x="400" y="654" fill="#EFAA17" font-size="11">出单量可抵扣仓储费</text>
+  <text x="400" y="680" fill="#6f6fff" font-size="10">卖得动 → 成本被消化</text>
+  <text x="400" y="697" fill="#a1a1aa" font-size="10">卖不动 → 仓储费倒逼清货</text>
+
+  <!-- ===== Forcing mechanism ===== -->
+  <line x1="40" y1="725" x2="680" y2="725" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="745" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">倒逼机制 · 时间全可配置</text>
+
+  <rect x="40" y="760" width="300" height="100" rx="10" fill="#1a1a2e" stroke="#EFAA17" stroke-width="1.5"/>
+  <text x="190" y="783" text-anchor="middle" fill="#EFAA17" font-size="13" font-weight="600">时效品 · 强倒逼</text>
+  <text x="60" y="811" fill="#e5e5e5" font-size="11">· 超期清退</text>
+  <text x="60" y="831" fill="#e5e5e5" font-size="11">· 临期警告</text>
+  <text x="60" y="852" fill="#a1a1aa" font-size="10">保质期 / 临期阈值可配置</text>
+
+  <rect x="380" y="760" width="300" height="100" rx="10" fill="#1a1a2e" stroke="#1DC981" stroke-width="1.5"/>
+  <text x="530" y="783" text-anchor="middle" fill="#1DC981" font-size="13" font-weight="600">非时效品 · 弱倒逼</text>
+  <text x="400" y="811" fill="#e5e5e5" font-size="11">· 仓储费累积</text>
+  <text x="400" y="831" fill="#e5e5e5" font-size="11">· 出单抵扣</text>
+  <text x="400" y="852" fill="#a1a1aa" font-size="10">滞销阈值 / 免租期可配置</text>
+
+</svg>
+<div class="footer">
+  <a href="index.html">← 返回索引</a>
+  <span class="rules">关联规则：①②④⑥⑦⑧⑩⑪</span>
+</div>
+</div>
+</body>
+</html>

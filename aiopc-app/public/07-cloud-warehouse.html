@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>库存管理流程 · 云仓/实体仓货权与出库</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0f;
+    color: #e5e5e5;
+    font-family: -apple-system, "PingFang SC", system-ui, sans-serif;
+    padding: 32px 16px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { text-align: center; font-size: 22px; margin-bottom: 6px; }
+  .subtitle { text-align: center; color: #a1a1aa; font-size: 13px; margin-bottom: 24px; }
+  .back { display: inline-block; color: #CFD8FF; font-size: 13px; text-decoration: none; margin-bottom: 20px; }
+  .back:hover { color: #E5EAFF; }
+  .svg-box { background: #0f0f1a; border: 1px solid rgba(229,229,229,0.08); border-radius: 12px; padding: 16px; margin-bottom: 28px; overflow-x: auto; }
+  svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 12px; color: #a1a1aa; justify-content: center; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .rules-section { background: #171717; border: 1px solid rgba(229,229,229,0.08); border-radius: 12px; padding: 20px; }
+  .rules-section h2 { font-size: 15px; color: #CFD8FF; margin-bottom: 10px; font-weight: 500; }
+  .rules-section ul { list-style: none; font-size: 12.5px; color: #d4d4d4; }
+  .rules-section li { padding: 5px 0; border-bottom: 1px dashed rgba(229,229,229,0.06); }
+  .rules-section li:last-child { border-bottom: none; }
+  .rules-section .num { color: #EFAA17; font-weight: 500; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← 返回索引</a> <a class="back" href="业务逻辑总说明.html">查看业务逻辑说明</a>
+  <h1>库存管理流程 · 云仓/实体仓货权与出库</h1>
+  <p class="subtitle">库存管理同时记录云仓和实体仓、货权归属与实物位置；已有云仓货权才可提货 · 采购到货和结算边界见 09、11–13</p>
+
+  <div class="svg-box">
+    <svg viewBox="0 0 720 900" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, 'PingFang SC', sans-serif">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#6f6fff"/>
+        </marker>
+        <marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#EFAA17"/>
+        </marker>
+        <marker id="arrowR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#ff6b6b"/>
+        </marker>
+        <linearGradient id="cwBox" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1A1759"/>
+          <stop offset="1" stop-color="#13112e"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Title -->
+      <text x="360" y="28" text-anchor="middle" fill="#E5EAFF" font-size="16" font-weight="600">库存管理流程 · 云仓/实体仓货权与出库</text>
+
+      <!-- Step 1: 进货决策 -->
+      <g transform="translate(210, 50)">
+        <rect width="300" height="50" rx="8" fill="url(#cwBox)" stroke="#4B3FE3" stroke-width="1.2"/>
+        <text x="150" y="22" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">① 平台采购收货决策</text>
+        <text x="150" y="40" text-anchor="middle" fill="#CFD8FF" font-size="10.5">平台指定仓库或原订单地址</text>
+      </g>
+
+      <!-- Fan-out -->
+      <line x1="360" y1="100" x2="360" y2="116" stroke="#6f6fff" stroke-width="1.4"/>
+      <line x1="180" y1="116" x2="540" y2="116" stroke="#6f6fff" stroke-width="1.4"/>
+      <line x1="180" y1="116" x2="180" y2="134" stroke="#6f6fff" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <line x1="540" y1="116" x2="540" y2="134" stroke="#6f6fff" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+      <!-- 云仓 -->
+      <g transform="translate(20, 134)">
+        <rect width="320" height="44" rx="8" fill="#1A1759" stroke="#4B3FE3" stroke-width="1.2"/>
+        <text x="160" y="28" text-anchor="middle" fill="#E5EAFF" font-size="12" font-weight="600">发到平台云仓</text>
+      </g>
+
+      <!-- 实体 -->
+      <g transform="translate(380, 134)">
+        <rect width="320" height="44" rx="8" fill="#1a1a2e" stroke="rgba(229,229,229,0.2)"/>
+        <text x="160" y="28" text-anchor="middle" fill="#a1a1aa" font-size="12" font-weight="500">实体仓 / 渠道 / 客户指定地址</text>
+      </g>
+
+      <!-- 云仓 focus: 货权双层 -->
+      <text x="180" y="200" text-anchor="middle" fill="#E5EAFF" font-size="12" font-weight="600">② 云仓货权与实物位置⑥</text>
+      <text x="540" y="200" text-anchor="middle" fill="#a1a1aa" font-size="11">货权转移 / 订单地址交付</text>
+
+      <!-- Two-layer box -->
+      <g transform="translate(20, 210)">
+        <rect width="320" height="180" rx="8" fill="#0f0f1a" stroke="rgba(75,63,227,0.4)"/>
+        <!-- Top layer -->
+        <rect x="14" y="14" width="292" height="48" rx="6" fill="#20202e" stroke="rgba(75,63,227,0.5)"/>
+        <text x="160" y="34" text-anchor="middle" fill="#CFD8FF" font-size="10.5" font-weight="500">协议/名义层</text>
+        <text x="160" y="50" text-anchor="middle" fill="#d4d4d4" font-size="9.5">货权已转移(付了批发款, 账面上是你的)</text>
+
+        <!-- connector down -->
+        <line x1="160" y1="62" x2="160" y2="80" stroke="#4B3FE3" stroke-width="1" stroke-dasharray="2,2"/>
+
+        <!-- Middle layer -->
+        <rect x="14" y="80" width="292" height="48" rx="6" fill="#2a1410" stroke="#EFAA17"/>
+        <text x="160" y="100" text-anchor="middle" fill="#EFAA17" font-size="10.5" font-weight="500">实物位置 / 库存状态</text>
+        <text x="160" y="116" text-anchor="middle" fill="#d4d4d4" font-size="9.5">平台库存系统记录，按平台指令入库和出库</text>
+
+        <!-- connector down -->
+        <line x1="160" y1="128" x2="160" y2="146" stroke="#4B3FE3" stroke-width="1" stroke-dasharray="2,2"/>
+
+        <!-- Bottom layer -->
+        <rect x="14" y="146" width="292" height="22" rx="6" fill="#0f1a13" stroke="#1DC981"/>
+        <text x="160" y="161" text-anchor="middle" fill="#1DC981" font-size="10" font-weight="500">入库确认 → 渠道货权 +1 · 可提货权 +1</text>
+      </g>
+
+      <!-- 实体 box -->
+      <g transform="translate(380, 210)">
+        <rect width="320" height="180" rx="8" fill="#0f0f1a" stroke="rgba(229,229,229,0.15)"/>
+        <rect x="14" y="14" width="292" height="48" rx="6" fill="#20202e" stroke="rgba(229,229,229,0.15)"/>
+        <text x="160" y="34" text-anchor="middle" fill="#a1a1aa" font-size="10.5" font-weight="500">协议层</text>
+        <text x="160" y="50" text-anchor="middle" fill="#d4d4d4" font-size="9.5">货权已转移</text>
+
+        <line x1="160" y1="62" x2="160" y2="80" stroke="#a1a1aa" stroke-width="1" stroke-dasharray="2,2"/>
+
+        <rect x="14" y="80" width="292" height="48" rx="6" fill="#20202e" stroke="rgba(229,229,229,0.15)"/>
+        <text x="160" y="100" text-anchor="middle" fill="#a1a1aa" font-size="10.5" font-weight="500">实际控制权</text>
+        <text x="160" y="116" text-anchor="middle" fill="#d4d4d4" font-size="9.5">也在小B手里(自己仓库/门店)</text>
+
+        <line x1="160" y1="128" x2="160" y2="146" stroke="#a1a1aa" stroke-width="1" stroke-dasharray="2,2"/>
+
+        <rect x="14" y="146" width="292" height="22" rx="6" fill="#20202e" stroke="rgba(229,229,229,0.15)"/>
+        <text x="160" y="161" text-anchor="middle" fill="#a1a1aa" font-size="10" font-weight="500">无平台调度 · 自主管理</text>
+      </g>
+
+      <!-- ③ 仓储费 -->
+      <text x="360" y="420" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">③ 仓储费⑦ · 入仓30天免租</text>
+
+      <g transform="translate(60, 435)">
+        <rect width="600" height="80" rx="8" fill="#171717" stroke="rgba(229,229,229,0.08)"/>
+        <!-- Timeline -->
+        <line x1="40" y1="50" x2="560" y2="50" stroke="#4B3FE3" stroke-width="2"/>
+
+        <!-- Month 1 -->
+        <circle cx="80" cy="50" r="6" fill="#1DC981"/>
+        <text x="80" y="30" text-anchor="middle" fill="#1DC981" font-size="10" font-weight="500">入仓30天</text>
+        <text x="80" y="72" text-anchor="middle" fill="#d4d4d4" font-size="9">免租</text>
+
+        <!-- Month 2 -->
+        <circle cx="240" cy="50" r="6" fill="#EFAA17"/>
+        <text x="240" y="30" text-anchor="middle" fill="#EFAA17" font-size="10" font-weight="500">第2月起</text>
+        <text x="240" y="72" text-anchor="middle" fill="#d4d4d4" font-size="9">按面积/货量收</text>
+
+        <!-- 出单抵扣 -->
+        <circle cx="440" cy="50" r="6" fill="#CFD8FF"/>
+        <text x="440" y="30" text-anchor="middle" fill="#CFD8FF" font-size="10" font-weight="500">出单量抵扣</text>
+        <text x="440" y="72" text-anchor="middle" fill="#d4d4d4" font-size="9">出单越多费越少</text>
+      </g>
+
+      <!-- ④ C端运费 -->
+      <text x="360" y="540" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">④ C端运费⑤ · 所有模式进货方出</text>
+
+      <g transform="translate(60, 555)">
+        <rect width="600" height="60" rx="8" fill="#171717" stroke="rgba(229,229,229,0.08)"/>
+        <text x="300" y="26" text-anchor="middle" fill="#d4d4d4" font-size="10.5">▸ 云仓代发 / 实体自发 / CPS直发 → 统一规则：进货方承担运费</text>
+        <text x="300" y="46" text-anchor="middle" fill="#EFAA17" font-size="10.5" font-weight="500">▸ 供应商可选择性补贴(按品类/活动)</text>
+      </g>
+
+      <!-- ⑤ 品类差异化倒逼 -->
+      <text x="360" y="640" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">⑤ 库存周转与品类规则⑧ · 时效品 vs 非时效品</text>
+
+      <!-- 时效品 -->
+      <g transform="translate(40, 655)">
+        <rect width="320" height="180" rx="8" fill="#1a0e0e" stroke="#ff6b6b" stroke-width="1.2"/>
+        <rect width="320" height="30" rx="8" fill="#2a1414"/>
+        <rect y="20" width="320" height="10" fill="#2a1414"/>
+        <text x="160" y="20" text-anchor="middle" fill="#ff6b6b" font-size="11" font-weight="600">时效品 · 强倒逼</text>
+
+        <text x="14" y="50" fill="#ff6b6b" font-size="10" font-weight="500">▸ 适用：食品 / 美妆 / 保健</text>
+        <line x1="14" y1="60" x2="306" y2="60" stroke="rgba(255,107,107,0.3)"/>
+
+        <text x="14" y="78" fill="#d4d4d4" font-size="10">▸ 严格超期线</text>
+        <text x="14" y="94" fill="#d4d4d4" font-size="10">▸ 临期强制警告</text>
+        <text x="14" y="110" fill="#d4d4d4" font-size="10">▸ 时间可配置(品类/批次)</text>
+
+        <g transform="translate(20, 122)">
+          <rect width="280" height="44" rx="4" fill="#2a1414" stroke="#ff6b6b"/>
+          <text x="140" y="16" text-anchor="middle" fill="#ff6b6b" font-size="10" font-weight="500">触发动作</text>
+          <text x="140" y="32" text-anchor="middle" fill="#d4d4d4" font-size="9">强制清仓 / 折价 / 调度补货</text>
+        </g>
+      </g>
+
+      <!-- 非时效品 -->
+      <g transform="translate(380, 655)">
+        <rect width="320" height="180" rx="8" fill="#0f1a13" stroke="#1DC981" stroke-width="1.2"/>
+        <rect width="320" height="30" rx="8" fill="#10271b"/>
+        <rect y="20" width="320" height="10" fill="#10271b"/>
+        <text x="160" y="20" text-anchor="middle" fill="#1DC981" font-size="11" font-weight="600">非时效品 · 弱倒逼</text>
+
+        <text x="14" y="50" fill="#1DC981" font-size="10" font-weight="500">▸ 适用：家居 / 数码</text>
+        <line x1="14" y1="60" x2="306" y2="60" stroke="rgba(29,201,129,0.3)"/>
+
+        <text x="14" y="78" fill="#d4d4d4" font-size="10">▸ 只收仓储费⑦</text>
+        <text x="14" y="94" fill="#d4d4d4" font-size="10">▸ 出单抵扣(出单越多费越少)</text>
+        <text x="14" y="110" fill="#d4d4d4" font-size="10">▸ 时间可配置(品类/批次)</text>
+
+        <g transform="translate(20, 122)">
+          <rect width="280" height="44" rx="4" fill="#10271b" stroke="#1DC981"/>
+          <text x="140" y="16" text-anchor="middle" fill="#1DC981" font-size="10" font-weight="500">触发动作</text>
+          <text x="140" y="32" text-anchor="middle" fill="#d4d4d4" font-size="9">费用累加 / 出单自动抵扣</text>
+        </g>
+      </g>
+
+      <!-- Bottom note -->
+      <g transform="translate(60, 850)">
+        <text x="300" y="14" text-anchor="middle" fill="#52525B" font-size="10" font-style="italic">时间可配置：按品类/批次设置超期线与抵扣规则</text>
+      </g>
+    </svg>
+
+    <div class="legend">
+      <span><i style="background:#4B3FE3"></i>云仓链路</span>
+      <span><i style="background:#EFAA17"></i>实际控制权(供应商)</span>
+      <span><i style="background:#1DC981"></i>非时效品(弱倒逼)</span>
+      <span><i style="background:#ff6b6b"></i>时效品(强倒逼)</span>
+    </div>
+  </div>
+
+  <div class="rules-section">
+    <h2>相关规则</h2>
+    <ul>
+      <li><span class="num">④</span>入库云仓的渠道货权进入“待提货”；提货由货权渠道发往本人、其他渠道或客户指定地址。实体仓走普通出库</li>
+      <li><span class="num">⑤</span>C端运费：所有模式都由进货方出，供应商可选择性补贴</li>
+      <li><span class="num">⑥</span>库存同时记录货权归属和实物位置；供应商按平台采购单供货，平台负责收货验收和库存管理</li>
+      <li><span class="num">⑦</span>仓储费：入仓30天免租 → 第2月起按面积/货量收 → 出单量可抵扣</li>
+      <li><span class="num">⑧</span>品类差异化倒逼：时效品(食品/美妆/保健)强倒逼(超期线+临期强制警告)，非时效品(家居/数码)弱倒逼(只收仓储费+出单抵扣)，时间可配置</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPS模块流程 · 归因与分钱</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0f;
+    color: #e5e5e5;
+    font-family: -apple-system, "PingFang SC", system-ui, sans-serif;
+    padding: 32px 16px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { text-align: center; font-size: 22px; margin-bottom: 6px; }
+  .subtitle { text-align: center; color: #a1a1aa; font-size: 13px; margin-bottom: 24px; }
+  .back { display: inline-block; color: #CFD8FF; font-size: 13px; text-decoration: none; margin-bottom: 20px; }
+  .back:hover { color: #E5EAFF; }
+  .svg-box { background: #0f0f1a; border: 1px solid rgba(229,229,229,0.08); border-radius: 12px; padding: 16px; margin-bottom: 28px; overflow-x: auto; }
+  svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 12px; color: #a1a1aa; justify-content: center; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .rules-section { background: #171717; border: 1px solid rgba(229,229,229,0.08); border-radius: 12px; padding: 20px; }
+  .rules-section h2 { font-size: 15px; color: #CFD8FF; margin-bottom: 10px; font-weight: 500; }
+  .rules-section ul { list-style: none; font-size: 12.5px; color: #d4d4d4; }
+  .rules-section li { padding: 5px 0; border-bottom: 1px dashed rgba(229,229,229,0.06); }
+  .rules-section li:last-child { border-bottom: none; }
+  .rules-section .num { color: #EFAA17; font-weight: 500; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← 返回索引</a> <a class="back" href="业务逻辑总说明.html">查看业务逻辑说明</a>
+  <h1>CPS模块流程 · 渠道客户归因与分佣</h1>
+  <p class="subtitle">CPS归因链路 → 三条分支 → 利润对比 · CPS只记录客户来源与收益归属，平台订单交付见 03、11，订单级佣金与退款回冲由 12–13 统一承接</p>
+
+  <div class="svg-box">
+    <svg viewBox="0 0 720 900" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, 'PingFang SC', sans-serif">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#6f6fff"/>
+        </marker>
+        <marker id="arrowS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#1DC981"/>
+        </marker>
+        <marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#EFAA17"/>
+        </marker>
+        <linearGradient id="cpsBox" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1A1759"/>
+          <stop offset="1" stop-color="#13112e"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Title -->
+      <text x="360" y="28" text-anchor="middle" fill="#E5EAFF" font-size="16" font-weight="600">CPS 归因链路与分钱模型</text>
+
+      <!-- Step 1: CPS链接生成 -->
+      <g transform="translate(160, 50)">
+        <rect width="400" height="56" rx="8" fill="url(#cpsBox)" stroke="#3C2ECA" stroke-width="1.2"/>
+        <text x="200" y="22" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">① CPS链接生成</text>
+        <text x="200" y="40" text-anchor="middle" fill="#CFD8FF" font-size="11">唯一归因入口⑨ · 客户通过链接下单</text>
+      </g>
+      <line x1="360" y1="106" x2="360" y2="124" stroke="#6f6fff" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+      <!-- Step 2: ¥100进入渠道收单账户 + CPS归因ID -->
+      <g transform="translate(160, 124)">
+        <rect width="400" height="56" rx="8" fill="#1a1a2e" stroke="rgba(229,229,229,0.12)"/>
+        <text x="200" y="22" text-anchor="middle" fill="#E5EAFF" font-size="13" font-weight="600">② ¥100 进入渠道收单账户</text>
+        <text x="200" y="40" text-anchor="middle" fill="#d4d4d4" font-size="11">CPS 归因ID记录 · 渠道客户来源</text>
+      </g>
+      <text x="585" y="156" fill="#a1a1aa" font-size="10">归因ID贯穿全流程</text>
+
+      <!-- Branch label -->
+      <line x1="360" y1="180" x2="360" y2="194" stroke="#6f6fff" stroke-width="1.4"/>
+      <text x="360" y="210" text-anchor="middle" fill="#E5EAFF" font-size="12" font-weight="500">根据商品类型分流</text>
+
+      <!-- Branch fan-out lines -->
+      <line x1="360" y1="216" x2="360" y2="230" stroke="#6f6fff" stroke-width="1.4"/>
+      <line x1="120" y1="230" x2="600" y2="230" stroke="#6f6fff" stroke-width="1.4"/>
+      <line x1="120" y1="230" x2="120" y2="252" stroke="#6f6fff" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <line x1="360" y1="230" x2="360" y2="252" stroke="#6f6fff" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <line x1="600" y1="230" x2="600" y2="252" stroke="#6f6fff" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+      <!-- Branch 1: 纯CPS -->
+      <g transform="translate(20, 252)">
+        <rect width="200" height="180" rx="8" fill="#0f1a13" stroke="#1DC981" stroke-width="1" stroke-dasharray="4,2"/>
+        <rect width="200" height="28" rx="8" fill="#10271b"/>
+        <rect y="18" width="200" height="10" fill="#10271b"/>
+        <text x="100" y="20" text-anchor="middle" fill="#1DC981" font-size="11" font-weight="600">分支1 · 纯CPS模式</text>
+
+        <text x="100" y="50" text-anchor="middle" fill="#E5EAFF" font-size="11" font-weight="500">CPS渠道收单</text>
+        <line x1="20" y1="60" x2="180" y2="60" stroke="rgba(29,201,129,0.3)"/>
+        <text x="100" y="78" text-anchor="middle" fill="#d4d4d4" font-size="10.5">小B赚 ¥15 佣金⑩</text>
+        <text x="100" y="94" text-anchor="middle" fill="#a1a1aa" font-size="9.5">按真实成交结算</text>
+
+        <g transform="translate(40, 108)">
+          <rect width="120" height="26" rx="13" fill="#10271b" stroke="#1DC981"/>
+          <text x="60" y="17" text-anchor="middle" fill="#1DC981" font-size="10" font-weight="500">小B进账 ¥15</text>
+        </g>
+        <text x="100" y="158" text-anchor="middle" fill="#52525B" font-size="10" font-style="italic">流程结束</text>
+      </g>
+
+      <!-- Branch 2: CPS可转品 -->
+      <g transform="translate(260, 252)">
+        <rect width="200" height="220" rx="8" fill="#1a1a2e" stroke="#4B3FE3" stroke-width="1.2"/>
+        <rect width="200" height="28" rx="8" fill="#1A1759"/>
+        <rect y="18" width="200" height="10" fill="#1A1759"/>
+        <text x="100" y="20" text-anchor="middle" fill="#E5EAFF" font-size="11" font-weight="600">分支2 · CPS可转品</text>
+
+        <text x="100" y="48" text-anchor="middle" fill="#E5EAFF" font-size="11" font-weight="500">转自履约</text>
+        <line x1="20" y1="58" x2="180" y2="58" stroke="rgba(75,63,227,0.4)"/>
+
+        <text x="100" y="74" text-anchor="middle" fill="#CFD8FF" font-size="10">¥100 代收款全归小B⑨</text>
+        <text x="100" y="88" text-anchor="middle" fill="#a1a1aa" font-size="9.5">¥15 佣金已在CPS体系</text>
+
+        <text x="100" y="108" text-anchor="middle" fill="#EFAA17" font-size="10.5" font-weight="500">两种账务方案⑫</text>
+        <g transform="translate(20, 116)">
+          <rect width="160" height="28" rx="4" fill="#20202e" stroke="rgba(229,229,229,0.12)"/>
+          <text x="80" y="18" text-anchor="middle" fill="#d4d4d4" font-size="9.5">15 + 85 = 100</text>
+        </g>
+        <g transform="translate(20, 150)">
+          <rect width="160" height="28" rx="4" fill="#20202e" stroke="rgba(229,229,229,0.12)"/>
+          <text x="80" y="18" text-anchor="middle" fill="#d4d4d4" font-size="9.5">15作废 + 100</text>
+        </g>
+        <text x="100" y="200" text-anchor="middle" fill="#E5EAFF" font-size="10" font-weight="500">前端只显示 ¥100 代收</text>
+        <text x="100" y="214" text-anchor="middle" fill="#52525B" font-size="9" font-style="italic">归因ID保留</text>
+      </g>
+
+      <!-- Branch 3: CPS纯佣金品 -->
+      <g transform="translate(500, 252)">
+        <rect width="200" height="180" rx="8" fill="#1a1410" stroke="#EFAA17" stroke-width="1" stroke-dasharray="4,2"/>
+        <rect width="200" height="28" rx="8" fill="#2a1f10"/>
+        <rect y="18" width="200" height="10" fill="#2a1f10"/>
+        <text x="100" y="20" text-anchor="middle" fill="#EFAA17" font-size="11" font-weight="600">分支3 · 纯佣金品⑪</text>
+
+        <text x="100" y="50" text-anchor="middle" fill="#E5EAFF" font-size="11" font-weight="500">外部大平台</text>
+        <text x="100" y="66" text-anchor="middle" fill="#a1a1aa" font-size="9.5">京东 / 拼多多 / 抖音</text>
+
+        <line x1="20" y1="76" x2="180" y2="76" stroke="rgba(239,170,23,0.3)"/>
+        <g transform="translate(30, 86)">
+          <rect width="140" height="22" rx="4" fill="#2a1f10" stroke="#EFAA17"/>
+          <text x="70" y="15" text-anchor="middle" fill="#EFAA17" font-size="10" font-weight="500">不可转批发</text>
+        </g>
+        <text x="100" y="128" text-anchor="middle" fill="#d4d4d4" font-size="10.5">永远走佣金 ¥15</text>
+        <text x="100" y="144" text-anchor="middle" fill="#a1a1aa" font-size="9.5">无转自履约路径</text>
+        <text x="100" y="166" text-anchor="middle" fill="#52525B" font-size="10" font-style="italic">外部履约</text>
+      </g>
+
+      <!-- Profit comparison section -->
+      <text x="360" y="500" text-anchor="middle" fill="#E5EAFF" font-size="14" font-weight="600">利润对比 · 驱动升级阶梯①</text>
+
+      <g transform="translate(60, 520)">
+        <!-- Profit bars -->
+        <rect width="600" height="40" rx="6" fill="#0f0f1a" stroke="rgba(229,229,229,0.08)"/>
+
+        <!-- CPS ¥15 -->
+        <text x="20" y="25" fill="#1DC981" font-size="11" font-weight="500">纯CPS</text>
+        <rect x="80" y="13" width="60" height="14" rx="2" fill="#1DC981"/>
+        <text x="150" y="24" fill="#1DC981" font-size="11" font-weight="600">¥15</text>
+
+        <!-- arrow -->
+        <line x1="190" y1="20" x2="220" y2="20" stroke="#6f6fff" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 代发 <¥30 -->
+        <text x="232" y="25" fill="#EFAA17" font-size="11" font-weight="500">转后(代发)</text>
+        <rect x="320" y="13" width="100" height="14" rx="2" fill="#EFAA17"/>
+        <text x="430" y="24" fill="#EFAA17" font-size="11" font-weight="600">&lt; ¥30</text>
+
+        <!-- arrow -->
+        <line x1="470" y1="20" x2="500" y2="20" stroke="#6f6fff" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 囤货 <¥50 -->
+        <text x="510" y="25" fill="#CFD8FF" font-size="11" font-weight="500">囤货</text>
+        <rect x="555" y="13" width="40" height="14" rx="2" fill="#CFD8FF" opacity="0.5"/>
+        <text x="540" y="38" fill="#a1a1aa" font-size="9">(本图不展示)</text>
+      </g>
+
+      <!-- Profit detail table -->
+      <g transform="translate(60, 580)">
+        <rect width="600" height="80" rx="6" fill="#171717" stroke="rgba(229,229,229,0.08)"/>
+        <text x="300" y="20" text-anchor="middle" fill="#a1a1aa" font-size="10.5" font-weight="500">三种模式利润上限对比</text>
+
+        <g transform="translate(20, 32)" font-size="10" fill="#d4d4d4">
+          <text x="0" y="14">纯CPS</text>
+          <text x="170" y="14" fill="#1DC981" font-weight="500">¥15</text>
+          <text x="300" y="14" fill="#52525B">低门槛，外部履约</text>
+
+          <text x="0" y="32">转代发</text>
+          <text x="170" y="32" fill="#EFAA17" font-weight="500">&lt; ¥30</text>
+          <text x="300" y="32" fill="#52525B">扣运费⑤，云仓代发</text>
+
+          <text x="0" y="50">转囤货</text>
+          <text x="170" y="50" fill="#CFD8FF" font-weight="500">&lt; ¥50</text>
+          <text x="300" y="50" fill="#52525B">利润最高，自担库存风险</text>
+        </g>
+      </g>
+
+      <!-- Notes at bottom -->
+      <g transform="translate(60, 680)">
+        <rect width="600" height="180" rx="6" fill="#0f0f1a" stroke="rgba(75,63,227,0.25)"/>
+        <text x="20" y="22" fill="#CFD8FF" font-size="11" font-weight="600">关键记账规则</text>
+
+        <g font-size="10" fill="#d4d4d4">
+          <text x="20" y="44">▸ 归因ID⑨ 在 CPS→自履约切换时全程保留，用于分钱追溯</text>
+          <text x="20" y="62">▸ 分支1 CPS交付：渠道客户订单保留归因，收益按真实成交结算</text>
+          <text x="20" y="80">▸ 分支2 转自履约：¥100 代收款全归小B，原¥15 佣金有两种处理方案⑫</text>
+          <text x="20" y="98">▸ 分支3 纯佣金品⑪：永不进入批发体系，强约束防止误转</text>
+          <text x="20" y="116">▸ 前端始终只显示 ¥100 代收款，账务差异在后端处理</text>
+          <text x="20" y="134">▸ 升级驱动：CPS ¥15 → 代发 &lt; ¥30 → 囤货 &lt; ¥50；平台不设自营零售客户</text>
+          <text x="20" y="156" fill="#EFAA17">⚠ 外部大平台商品需在商品中台打"纯佣金"标签，避免误转批发</text>
+        </g>
+      </g>
+    </svg>
+
+    <div class="legend">
+      <span><i style="background:#1DC981"></i>纯CPS分支</span>
+      <span><i style="background:#4B3FE3"></i>CPS可转品分支</span>
+      <span><i style="background:#EFAA17"></i>纯佣金品分支</span>
+      <span><i style="background:#3C2ECA"></i>CPS链路高亮</span>
+    </div>
+  </div>
+
+  <div class="rules-section">
+    <h2>相关规则</h2>
+    <ul>
+      <li><span class="num">①</span>利润阶梯：CPS ¥15 → 代发 &lt; ¥30 → 囤货 &lt; ¥50</li>
+      <li><span class="num">②</span>autoShip 开关：影响转后是代发体感还是囤货体感</li>
+      <li><span class="num">⑨</span>CPS归因入口：唯一归因入口，¥100 进入渠道收单账户</li>
+      <li><span class="num">⑩</span>小B赚佣金：纯CPS模式 ¥15</li>
+      <li><span class="num">⑪</span>纯佣金品：外部大平台，不可转批发，永远走佣金</li>
+      <li><span class="num">⑫</span>转自履约记账：15+85=100 或 15作废+100，前端只显示 ¥100 代收</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

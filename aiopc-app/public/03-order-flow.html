@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>平台订单流转状态机 · 交付与渠道监督</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0f; color: #e5e5e5; font-family: -apple-system, "PingFang SC", system-ui, sans-serif; padding: 32px 16px; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  svg { width: 100%; height: auto; display: block; }
+  .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(229,229,229,0.08); }
+  .footer a { color: #6f6fff; text-decoration: none; font-size: 13px; }
+  .footer a:hover { color: #6054F1; }
+  .footer .rules { color: #a1a1aa; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 720 900" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52525B"/></marker>
+    <marker id="arrBrand" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B3FE3"/></marker>
+  </defs>
+  <text x="360" y="34" text-anchor="middle" fill="#e5e5e5" font-size="22" font-weight="600">平台订单流转状态机</text>
+  <text x="360" y="56" text-anchor="middle" fill="#a1a1aa" font-size="13">平台只管对外交付结果；采购过程归「我的订单」，渠道客户订单只做监督提醒</text>
+
+  <line x1="40" y1="78" x2="680" y2="78" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="98" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">平台收到订单 · 统一交付状态机</text>
+
+  <rect x="30" y="118" width="200" height="45" rx="8" fill="#1A1759" stroke="#3C2ECA"/>
+  <text x="130" y="137" text-anchor="middle" fill="#e5e5e5" font-size="11" font-weight="600">渠道进货单 / 代发单</text>
+  <text x="130" y="153" text-anchor="middle" fill="#a1a1aa" font-size="9">平台订单 PO · 保留归因渠道</text>
+  <path d="M230 140 L250 140" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="250" y="118" width="200" height="45" rx="8" fill="#241d0d" stroke="#EFAA17"/>
+  <text x="350" y="137" text-anchor="middle" fill="#E5E5E5" font-size="11" font-weight="600">待确认</text>
+  <text x="350" y="153" text-anchor="middle" fill="#A1A1AA" font-size="9">可拒绝；按需经过财务确认</text>
+  <path d="M450 140 L470 140" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="470" y="118" width="220" height="45" rx="8" fill="#11231e" stroke="#1DC981"/>
+  <text x="580" y="137" text-anchor="middle" fill="#1DC981" font-size="11" font-weight="600">待发货</text>
+  <text x="580" y="153" text-anchor="middle" fill="#A1A1AA" font-size="9">备货完成后进入平台发货</text>
+
+  <line x1="40" y1="190" x2="680" y2="190" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="212" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">按订单声明的去向分流</text>
+
+  <rect x="35" y="235" width="200" height="55" rx="8" fill="#17164b" stroke="#3C2ECA"/>
+  <text x="135" y="257" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">发货到指定地址</text>
+  <text x="135" y="275" text-anchor="middle" fill="#a1a1aa" font-size="10">待发货 → 已发货</text>
+  <path d="M235 262 L260 262" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="260" y="235" width="200" height="55" rx="8" fill="#17164b" stroke="#3C2ECA"/>
+  <text x="360" y="257" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">运输中</text>
+  <text x="360" y="275" text-anchor="middle" fill="#a1a1aa" font-size="10">物流轨迹 · 已签收</text>
+  <path d="M460 262 L485 262" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="485" y="235" width="200" height="55" rx="8" fill="#11231e" stroke="#1DC981"/>
+  <text x="585" y="257" text-anchor="middle" fill="#1DC981" font-size="12" font-weight="600">已签收 · 完成</text>
+  <text x="585" y="275" text-anchor="middle" fill="#a1a1aa" font-size="10">售后调整 / 部分退款另行回写</text>
+
+  <rect x="35" y="320" width="200" height="55" rx="8" fill="#17164b" stroke="#3C2ECA"/>
+  <text x="135" y="342" text-anchor="middle" fill="#e5e5e5" font-size="12" font-weight="600">入渠道云仓</text>
+  <text x="135" y="360" text-anchor="middle" fill="#a1a1aa" font-size="10">待发货 → 已入云仓</text>
+  <path d="M235 347 L260 347" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="260" y="320" width="200" height="55" rx="8" fill="#241d0d" stroke="#EFAA17"/>
+  <text x="360" y="342" text-anchor="middle" fill="#EFAA17" font-size="12" font-weight="600">待渠道提货</text>
+  <text x="360" y="360" text-anchor="middle" fill="#a1a1aa" font-size="10">平台欠渠道的货 · 与云仓同源</text>
+  <path d="M460 347 L485 347" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="485" y="320" width="200" height="55" rx="8" fill="#11231e" stroke="#1DC981"/>
+  <text x="585" y="342" text-anchor="middle" fill="#1DC981" font-size="12" font-weight="600">已提货 · 完成</text>
+  <text x="585" y="360" text-anchor="middle" fill="#a1a1aa" font-size="10">云仓待提货数量同步 -1</text>
+
+  <line x1="40" y1="410" x2="680" y2="410" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="432" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">货源选择不改变平台交付状态</text>
+  <rect x="60" y="455" width="180" height="58" rx="8" fill="#151522" stroke="#303047"/>
+  <text x="150" y="478" text-anchor="middle" fill="#e5e5e5" font-size="11" font-weight="600">平台仓发货</text>
+  <text x="150" y="496" text-anchor="middle" fill="#a1a1aa" font-size="9">库存充足 → 直接发货</text>
+  <rect x="270" y="455" width="180" height="58" rx="8" fill="#151522" stroke="#303047"/>
+  <text x="360" y="478" text-anchor="middle" fill="#e5e5e5" font-size="11" font-weight="600">订单进货</text>
+  <text x="360" y="496" text-anchor="middle" fill="#a1a1aa" font-size="9">生成平台采购单 → 按指定地址供货</text>
+  <rect x="480" y="455" width="180" height="58" rx="8" fill="#151522" stroke="#303047"/>
+  <text x="570" y="478" text-anchor="middle" fill="#e5e5e5" font-size="11" font-weight="600">采购入仓</text>
+  <text x="570" y="496" text-anchor="middle" fill="#a1a1aa" font-size="9">入库完成 → 回到待发货</text>
+
+  <line x1="40" y1="548" x2="680" y2="548" stroke="#4B3FE3" stroke-width="1" opacity="0.4"/>
+  <text x="360" y="570" text-anchor="middle" fill="#6f6fff" font-size="14" font-weight="500">渠道订单 · 监督视图（平台不代下单）</text>
+  <rect x="40" y="592" width="145" height="50" rx="8" fill="#241d0d" stroke="#EFAA17"/><text x="112" y="613" text-anchor="middle" fill="#EFAA17" font-size="11" font-weight="600">待渠道订货</text><text x="112" y="629" text-anchor="middle" fill="#a1a1aa" font-size="9">提醒抓紧订货</text>
+  <path d="M185 617 L205 617" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="205" y="592" width="145" height="50" rx="8" fill="#17164b" stroke="#3C2ECA"/><text x="277" y="613" text-anchor="middle" fill="#e5e5e5" font-size="11" font-weight="600">渠道处理中</text><text x="277" y="629" text-anchor="middle" fill="#a1a1aa" font-size="9">超时标红并提醒</text>
+  <path d="M350 617 L370 617" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="370" y="592" width="145" height="50" rx="8" fill="#17164b" stroke="#3C2ECA"/><text x="442" y="613" text-anchor="middle" fill="#e5e5e5" font-size="11" font-weight="600">渠道已发货</text><text x="442" y="629" text-anchor="middle" fill="#a1a1aa" font-size="9">渠道自己的出货单</text>
+  <path d="M515 617 L535 617" stroke="#52525B" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="535" y="592" width="145" height="50" rx="8" fill="#11231e" stroke="#1DC981"/><text x="607" y="613" text-anchor="middle" fill="#1DC981" font-size="11" font-weight="600">已完成</text><text x="607" y="629" text-anchor="middle" fill="#a1a1aa" font-size="9">只读监督结果</text>
+
+  <rect x="40" y="685" width="640" height="105" rx="10" fill="#1a1a2e" stroke="#EFAA17" stroke-width="1.5"/>
+  <text x="360" y="710" text-anchor="middle" fill="#EFAA17" font-size="13" font-weight="600">边界规则</text>
+  <text x="60" y="735" fill="#a1a1aa" font-size="11">• 待采购、采购中、待入库属于「我的订单」进货单，不是平台订单状态</text>
+  <text x="60" y="755" fill="#a1a1aa" font-size="11">• 代发单保留归因渠道；拒绝时可转渠道自发，但平台不代渠道下单</text>
+  <text x="60" y="775" fill="#a1a1aa" font-size="11">• 平台订单不再展示“自营零售”；渠道客户订单统一归入渠道监督视图</text>
+</svg>
+<div class="footer">
+  <a href="index.html">← 返回索引</a>
+  <span class="rules">关联规则：订单管理新状态机 · 云仓提货同步 · 采购下沉</span>
+</div>
+</div>
+</body>
+</html>

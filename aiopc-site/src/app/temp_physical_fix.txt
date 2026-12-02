@@ -1,0 +1,5 @@
+Line 1967 contains garbled characters and should be:
+<p className="text-[11px] text-gray-400">每个你的收货地址都是你的虚拟实体仓</p>
+
+Currently shows as:
+<p className="text-[11px] text-gray-400">选择实体仓库地址 · 线下收货���提</p>

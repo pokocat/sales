@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { 
   ArrowLeft, Store, Package, TrendingUp, Sparkles, ShoppingCart, 
   Wallet, Calendar, Users, Award, CheckCircle, Target, FileText,
@@ -10,9 +11,210 @@ import { MiniAIMarketing } from './MiniAIMarketing';
 interface AgentPageProps {
   activePage: string;
   setActivePage: (page: string) => void;
+  channelSettlement?: boolean;
 }
 
-export const AgentPages: React.FC<AgentPageProps> = ({ activePage, setActivePage }) => {
+const channelBills = [
+  { id: 'CH-202612-01', period: '2026-12', date: '2026-12-01 至 2026-12-02', status: '待结算', items: [{ name: '商品销售分润', cents: 98000, orders: 12 }, { name: '团队佣金', cents: 60000, orders: 8 }] },
+  { id: 'CH-202611-02', period: '2026-11', date: '2026-11-16 至 2026-11-30', status: '已结算', items: [{ name: '商品销售分润', cents: 236000, orders: 28 }, { name: '团队佣金', cents: 144000, orders: 16 }] },
+  { id: 'CH-202611-01', period: '2026-11', date: '2026-11-01 至 2026-11-15', status: '已结算', items: [{ name: '商品销售分润', cents: 198000, orders: 24 }, { name: '团队佣金', cents: 102000, orders: 12 }] },
+];
+
+const channelTransactions = [
+  { desc: '商品销售分润', amount: '+¥245.00', time: '今天 14:32', type: '收入' },
+  { desc: '采购商品支付', amount: '-¥180.00', time: '今天 10:15', type: '支出' },
+  { desc: '团队佣金收益', amount: '+¥520.00', time: '昨天 18:20', type: '收入' },
+  { desc: '订单完成分润', amount: '+¥380.00', time: '昨天 15:45', type: '收入' },
+  { desc: '进货采购', amount: '-¥280.00', time: '前天 09:30', type: '支出' },
+];
+
+const formatChannelAmount = (cents: number) => `¥${(cents / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const channelBillTotal = (bill: typeof channelBills[number]) => bill.items.reduce((sum, item) => sum + item.cents, 0);
+const channelBillOrders = (bill: typeof channelBills[number]) => bill.items.reduce((sum, item) => sum + item.orders, 0);
+const channelBalance = 1284500;
+
+function ChannelSettlement({ onBack }: { onBack: () => void }) {
+  const [view, setView] = useState<'账单' | '流水'>('账单');
+  const [status, setStatus] = useState('全部');
+  const [period, setPeriod] = useState('');
+  const [activeBill, setActiveBill] = useState<typeof channelBills[number] | null>(null);
+  const billTrigger = useRef<HTMLButtonElement | null>(null);
+  const [withdrawals, setWithdrawals] = useState<{ cents: number; time: string }[]>([]);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [amount, setAmount] = useState('');
+  const [amountError, setAmountError] = useState('');
+  const frozen = withdrawals.reduce((sum, withdrawal) => sum + withdrawal.cents, 0);
+  const available = channelBalance - frozen;
+  const pending = channelBills.filter((bill) => bill.status === '待结算').reduce((sum, bill) => sum + channelBillTotal(bill), 0);
+  const bills = channelBills.filter((bill) => (status === '全部' || bill.status === status) && (!period || bill.period === period));
+  const dialogClass = 'fixed left-1/2 top-1/2 z-[101] max-h-[85vh] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[24px] bg-white p-5 shadow-xl';
+  const submitWithdrawal = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const input = amount.trim();
+    const cents = Math.round(Number(input) * 100);
+    if (!/^\d+(?:\.\d{1,2})?$/.test(input) || cents <= 0) {
+      setAmountError('请输入大于 0 的金额，最多两位小数');
+      return;
+    }
+    if (cents > available) {
+      setAmountError('提现金额不能超过可用余额');
+      return;
+    }
+    const time = new Date().toLocaleString('zh-CN', { hour12: false });
+    setWithdrawals((current) => [{ cents, time }, ...current]);
+    setWithdrawOpen(false);
+    setView('流水');
+  };
+
+  return (
+    <div className="h-full overflow-y-auto bg-[#F5F7F9] pb-8 no-scrollbar">
+      <div className="rounded-b-[28px] bg-[#CCFF00] p-4 shadow-sm">
+        <div className="mb-4 flex items-center gap-3">
+          <button type="button" aria-label="返回工作台" onClick={onBack} className="flex h-8 w-8 items-center justify-center rounded-full bg-black/10">
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <h1 className="text-lg font-black">财务明细</h1>
+        </div>
+        <div className="flex items-center justify-between gap-2 rounded-[18px] bg-white/80 p-3">
+          <div>
+            <div className="flex items-center gap-1 text-xs font-bold text-black/60"><Wallet className="h-3.5 w-3.5" /> 可用余额</div>
+            <div className="mt-1 text-2xl font-black tabular-nums">{formatChannelAmount(available)}</div>
+          </div>
+          <Dialog.Root open={withdrawOpen} onOpenChange={(open) => {
+            if (open) { setAmount(''); setAmountError(''); }
+            setWithdrawOpen(open);
+          }}>
+            <Dialog.Trigger className="shrink-0 rounded-full bg-black px-3 py-2 text-xs font-black text-[#CCFF00]">申请提现</Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/45" />
+              <Dialog.Content className={dialogClass}>
+                <Dialog.Title className="text-base font-black">申请提现 · 演示</Dialog.Title>
+                <Dialog.Description className="mt-2 text-xs leading-relaxed text-gray-600">仅在当前页面演示冻结和审核状态，不读取或绑定收款账户，不会发起真实转账。</Dialog.Description>
+                <form onSubmit={submitWithdrawal} className="mt-4 space-y-3">
+                  <label className="block text-xs font-bold">
+                    提现金额（元）
+                    <input value={amount} onChange={(event) => { setAmount(event.target.value); setAmountError(''); }} inputMode="decimal" placeholder="0.00" aria-invalid={Boolean(amountError)} className="mt-1 block w-full rounded-xl border border-gray-200 p-3 text-sm" />
+                  </label>
+                  <div className="text-xs text-gray-600">可用余额 {formatChannelAmount(available)}</div>
+                  {amountError && <p role="alert" className="text-xs font-bold text-red-700">{amountError}</p>}
+                  <div className="grid grid-cols-2 gap-2">
+                    <Dialog.Close type="button" className="rounded-xl bg-gray-100 py-2.5 text-xs font-bold">取消</Dialog.Close>
+                    <button type="submit" className="rounded-xl bg-black py-2.5 text-xs font-black text-[#CCFF00]">提交演示申请</button>
+                  </div>
+                </form>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
+        </div>
+        <dl className="mt-2 grid grid-cols-2 gap-2">
+          {[
+            { label: '待结算', value: formatChannelAmount(pending) },
+            { label: '冻结金额', value: formatChannelAmount(frozen) },
+            { label: '本月收入', value: '+¥8,520' },
+            { label: '本月支出', value: '-¥3,240' },
+          ].map(({ label, value }) => (
+            <div key={label} className="rounded-[14px] bg-white/80 px-3 py-2">
+              <dt className="text-[10px] font-bold text-black/60">{label}</dt>
+              <dd className="mt-0.5 text-sm font-black tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div aria-label="财务视图" role="group" className="mt-3 grid grid-cols-2 gap-1 rounded-[14px] bg-black/10 p-1">
+          {(['账单', '流水'] as const).map((item) => (
+            <button key={item} type="button" aria-pressed={view === item} onClick={() => setView(item)} className={`rounded-[10px] py-2 text-xs font-black ${view === item ? 'bg-black text-[#CCFF00] shadow-sm' : 'text-black/65'}`}>{item}</button>
+          ))}
+        </div>
+      </div>
+
+      <section className="space-y-2.5 p-4">
+        {view === '账单' ? (
+          <>
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-black">渠道结算账单</h2>
+              <span className="text-[10px] font-bold text-gray-500">示例数据</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 rounded-[16px] bg-white p-2 text-xs font-bold text-gray-700">
+              <label className="flex min-w-0 items-center gap-1 rounded-xl bg-[#F5F7F9] px-2 py-2">状态
+                <select value={status} onChange={(event) => setStatus(event.target.value)} className="min-w-0 flex-1 bg-transparent">
+                  <option>全部</option><option>待结算</option><option>已结算</option>
+                </select>
+              </label>
+              <label className="flex min-w-0 items-center gap-1 rounded-xl bg-[#F5F7F9] px-2 py-2">账期
+                <select value={period} onChange={(event) => setPeriod(event.target.value)} className="min-w-0 flex-1 bg-transparent">
+                  <option value="">全部账期</option>
+                  {[...new Set(channelBills.map((bill) => bill.period))].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </label>
+            </div>
+            {bills.length === 0 && <p className="rounded-[18px] bg-white p-5 text-center text-xs text-gray-600">当前筛选条件下没有账单</p>}
+            <Dialog.Root open={Boolean(activeBill)} onOpenChange={(open) => { if (!open) setActiveBill(null); }}>
+              {bills.map((bill) => (
+                <button key={bill.id} type="button" aria-haspopup="dialog" onClick={(event) => { billTrigger.current = event.currentTarget; setActiveBill(bill); }} className="block w-full rounded-[18px] border border-gray-100 bg-white p-3 text-left shadow-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-black">{bill.id}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${bill.status === '待结算' ? 'bg-[#CCFF00] text-black' : 'bg-gray-100 text-gray-700'}`}>{bill.status}</span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-bold text-gray-600">商品销售分润 + 团队佣金</div>
+                      <div className="mt-1 text-[10px] text-gray-500">{bill.date} · {channelBillOrders(bill)} 笔订单</div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1 text-sm font-black tabular-nums">
+                      {formatChannelAmount(channelBillTotal(bill))}<ChevronRight className="h-3.5 w-3.5 text-gray-400" />
+                    </div>
+                  </div>
+                </button>
+              ))}
+              {activeBill && (
+                <Dialog.Portal>
+                  <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/45" />
+                  <Dialog.Content className={dialogClass} onCloseAutoFocus={(event) => { event.preventDefault(); billTrigger.current?.focus(); }}>
+                    <Dialog.Title className="text-base font-black">对账详情</Dialog.Title>
+                    <Dialog.Description className="mt-1 text-xs text-gray-600">{activeBill.id} · {activeBill.status} · 示例账单</Dialog.Description>
+                    <div className="mt-3 rounded-[16px] bg-[#CCFF00] p-3">
+                      <div className="text-xs font-bold">结算金额</div>
+                      <div className="text-xl font-black tabular-nums">{formatChannelAmount(channelBillTotal(activeBill))}</div>
+                      <div className="mt-1 text-[11px] text-black/70">{activeBill.date} · {channelBillOrders(activeBill)} 笔订单</div>
+                    </div>
+                    <dl className="mt-3 divide-y divide-gray-100">
+                      {activeBill.items.map((item) => (
+                        <div key={item.name} className="flex items-center justify-between gap-2 py-2 text-xs font-bold">
+                          <dt>{item.name}<span className="ml-1 font-normal text-gray-500">{item.orders} 笔订单</span></dt>
+                          <dd className="tabular-nums">{formatChannelAmount(item.cents)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <Dialog.Close className="mt-3 w-full rounded-xl bg-black py-2.5 text-xs font-black text-[#CCFF00]">关闭详情</Dialog.Close>
+                  </Dialog.Content>
+                </Dialog.Portal>
+              )}
+            </Dialog.Root>
+          </>
+        ) : (
+          <>
+            <h2 className="text-sm font-black">近期流水</h2>
+            <div className="divide-y divide-gray-100 rounded-[18px] bg-white px-3 shadow-sm">
+              {[
+                ...withdrawals.map(({ cents, time }) => ({ desc: '演示提现冻结', amount: `-${formatChannelAmount(cents)}`, time, type: '待审核' })),
+                ...channelTransactions,
+              ].map((item, index) => (
+                <div key={`${item.desc}-${index}`} className="flex items-center justify-between gap-2 py-3">
+                  <div>
+                    <div className="text-xs font-bold">{item.desc}</div>
+                    <div className="mt-0.5 text-[10px] text-gray-500">{item.time} · {item.type}</div>
+                  </div>
+                  <div className={`text-sm font-black tabular-nums ${item.type === '收入' ? 'text-green-700' : 'text-gray-900'}`}>{item.amount}</div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export const AgentPages: React.FC<AgentPageProps> = ({ activePage, setActivePage, channelSettlement }) => {
   // STEP 1: 商品货源相关
   if (activePage === "product_selection") {
     return (
@@ -196,6 +398,7 @@ export const AgentPages: React.FC<AgentPageProps> = ({ activePage, setActivePage
   }
 
   if (activePage === "financial_details") {
+    if (channelSettlement) return <ChannelSettlement onBack={() => setActivePage("workspace")} />;
     return (
       <div className="h-full bg-gray-50">
         <div className="sticky top-0 z-50 bg-black px-4 py-3">

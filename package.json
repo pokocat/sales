@@ -7,6 +7,7 @@
     "audit:miniapp-routes": "node scripts/audit-miniapp-routes.mjs",
     "build": "vite build",
     "dev": "vite --host 0.0.0.0 --port 5173 --strictPort",
+    "dev:boss-preview": "vite --host 127.0.0.1 --port 5175 --strictPort",
     "system-preview": "node scripts/system-preview.mjs"
   },
   "dependencies": {

@@ -11737,7 +11737,7 @@ export function MiniAppRender({
                     title: "订单中心",
                     subtitle: "Order Management",
                     level: "secondary",
-                    backTo: purchaseBackTo,
+                    backTo: workspaceRole === "agent" ? "workspace" : purchaseBackTo,
                   },
                   unified_shipping: {
                     title: "统一发货",
@@ -12441,7 +12441,7 @@ export function MiniAppRender({
                               <div className="w-1.5 h-1.5 rounded-full bg-[#CCFF00] animate-pulse"></div>
                               <span className="text-[10px] text-gray-300 font-bold uppercase tracking-wider leading-none pb-[1px]">
                                 {workspaceRole === "agent"
-                                  ? "Profit Estimate"
+                                  ? "CHANNEL OVERVIEW · 示例数据"
                                   : workspaceRole === "supplier"
                                     ? supplierSchemeInfo[supplierScheme].name
                                     : platformSchemeDisplay[platformScheme]
@@ -12461,6 +12461,9 @@ export function MiniAppRender({
                                 : ".00"}
                             </span>
                           </div>
+                          {workspaceRole === "agent" && (
+                            <p className="mt-1 text-[9px] font-bold text-gray-500">本月预估收益 · 示例数据</p>
+                          )}
                         </div>
                         <div className="w-12 h-12 rounded-full bg-[#1A1A1A] border border-white/10 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300 relative overflow-hidden">
                           <div className="absolute inset-0 bg-[#CCFF00] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
@@ -12473,27 +12476,21 @@ export function MiniAppRender({
                           <>
                             <div>
                               <div className="text-[10px] text-gray-500 mb-0.5 font-medium">
-                                进货总额
+                                今日订单
                               </div>
-                              <div className="font-bold text-sm text-gray-200">
-                                ¥8.5w
-                              </div>
+                              <div className="font-bold text-sm text-gray-200">18 单</div>
                             </div>
                             <div>
                               <div className="text-[10px] text-gray-500 mb-0.5 font-medium">
-                                下级进货
+                                待处理
                               </div>
-                              <div className="font-bold text-sm text-gray-200">
-                                ¥3.2w
-                              </div>
+                              <div className="font-bold text-sm text-[#CCFF00]">3 项</div>
                             </div>
                             <div>
                               <div className="text-[10px] text-gray-500 mb-0.5 font-medium">
-                                库存货值
+                                本月成交
                               </div>
-                              <div className="font-bold text-sm text-gray-200">
-                                ¥12w
-                              </div>
+                              <div className="font-bold text-sm text-gray-200">¥8.5w</div>
                             </div>
                           </>
                         ) : workspaceRole === "supplier" ? (
@@ -12541,127 +12538,6 @@ export function MiniAppRender({
                         )}
                       </div>
                     </div>
-
-                    {/* Agent Scheme and Order Level Selectors - Only show for agent role */}
-                    {workspaceRole === "agent" && (
-                      <div className="mb-6">
-                        {/* Compact Row Selectors */}
-                        <div className="grid grid-cols-2 gap-3 mb-4">
-                          {/* Agent Scheme Dropdown */}
-                          <div className="relative">
-                            <label className="text-[10px] font-black text-gray-400 mb-1.5 px-1 uppercase tracking-wider block">
-                              运营方案
-                            </label>
-                            <div className="relative">
-                              <select
-                                value={agentScheme}
-                                onChange={(e) => {
-                                  setAgentScheme(e.target.value as any);
-                                  setActiveFlowStep(0);
-                                }}
-                                className="w-full appearance-none bg-white border-2 border-gray-200 rounded-xl px-3 py-2.5 pr-8 text-[11px] font-bold text-gray-900 cursor-pointer hover:border-black focus:border-black focus:outline-none transition-all shadow-sm"
-                              >
-                                <option value="original">
-                                  原版 - 标准综合型
-                                </option>
-                                <option value="A">方案A - 货源驱动型</option>
-                                <option value="B">方案B - 团队驱动型</option>
-                                <option value="C">方案C - 营销驱动型 ⭐</option>
-                              </select>
-                              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                            </div>
-                          </div>
-
-                          {/* Order Level Dropdown */}
-                          <div className="relative">
-                            <label className="text-[10px] font-black text-gray-400 mb-1.5 px-1 uppercase tracking-wider block">
-                              订单量级
-                            </label>
-                            <div className="relative">
-                              <select
-                                value={orderLevel}
-                                onChange={(e) =>
-                                  setOrderLevel(e.target.value as any)
-                                }
-                                className="w-full appearance-none bg-white border-2 border-gray-200 rounded-xl px-3 py-2.5 pr-8 text-[11px] font-bold text-gray-900 cursor-pointer hover:border-black focus:border-black focus:outline-none transition-all shadow-sm"
-                              >
-                                <option value="light">
-                                  轻量级 (&lt;50单/天)
-                                </option>
-                                <option value="standard">
-                                  标准级 (50-200单)
-                                </option>
-                                <option value="professional">
-                                  专业级 (&gt;200单/天)
-                                </option>
-                              </select>
-                              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Agent Scheme Info Card */}
-                        <motion.div
-                          key={agentScheme}
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-3 border border-gray-200"
-                        >
-                          <div className="flex items-start gap-2">
-                            <div className="w-8 h-8 rounded-lg bg-black text-[#CCFF00] flex items-center justify-center shrink-0">
-                              <Sparkles className="w-4 h-4" />
-                            </div>
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
-                                <h4 className="text-[11px] font-black text-gray-900">
-                                  {agentScheme === "C"
-                                    ? "方案C - 营销驱动型"
-                                    : agentScheme === "A"
-                                      ? "方案A - 货源驱动型"
-                                      : agentScheme === "B"
-                                        ? "方案B - 团队驱动型"
-                                        : "原版 - 标准综合型"}
-                                </h4>
-                                {agentScheme === "C" && (
-                                  <span className="text-[8px] px-1.5 py-0.5 bg-[#CCFF00] text-black font-black rounded-full">
-                                    推荐
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-[9px] text-gray-600 leading-relaxed">
-                                {agentScheme === "C"
-                                  ? "专注内容营销和私域裂变，适合新媒体运营能力强的渠道商。4个STEP流程，高效简洁。"
-                                  : agentScheme === "A"
-                                    ? "强调选品能力和库存周转，适合有供应链优势的渠道商。5个STEP流程，精细化管理。"
-                                    : agentScheme === "B"
-                                      ? "重视团队裂变和社群运营，适合社交能力强的渠道商。5个STEP流程，团队导向。"
-                                      : "平衡各个环节，适合普通渠道日常运营。4个STEP流程，全面覆盖。"}
-                              </p>
-                              <div className="flex items-center gap-2 mt-2">
-                                <span className="text-[8px] text-gray-500">
-                                  {agentScheme === "C" ||
-                                  agentScheme === "original"
-                                    ? "4个STEP"
-                                    : "5个STEP"}
-                                </span>
-                                <span className="text-[8px] text-gray-300">
-                                  |
-                                </span>
-                                <span className="text-[8px] text-gray-500">
-                                  {agentScheme === "C"
-                                    ? "23-25项功能"
-                                    : agentScheme === "A"
-                                      ? "22-30项功能"
-                                      : agentScheme === "B"
-                                        ? "25-27项功能"
-                                        : "17-25项功能"}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </motion.div>
-                      </div>
-                    )}
 
                     {/* Function Modules */}
                     <div className="pt-[0px] pr-[0px] pb-[32px] pl-[0px] px-[0px] py-[24px]">
@@ -15535,6 +15411,10 @@ export function MiniAppRender({
                       onBack={() => setActivePage("workspace")}
                     />
                   </div>
+                ) : activePage === "order_management" && workspaceRole === "agent" ? (
+                  <div className="h-full relative z-0">
+                    <AgentDataPages activePage={activePage} setActivePage={setActivePage} />
+                  </div>
                 ) : activePage === "order_management" ||
                   activePage === "smart_order_center" ? (
                   <div className="h-full relative z-0">
@@ -15963,6 +15843,7 @@ export function MiniAppRender({
                     <AgentPages
                       activePage={activePage}
                       setActivePage={setActivePage}
+                      channelSettlement={workspaceRole === "agent"}
                     />
                     <AgentTeamPages
                       activePage={activePage}
